@@ -32,7 +32,10 @@ targets:
     sources: [Sources/NoteCraftCore]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.notecraft.core
+        PRODUCT_BUNDLE_IDENTIFIER: ch.skyware.notescraft.core
+        # App Store validation wants the version keys in every embedded framework's Info.plist.
+        MARKETING_VERSION: '1.0'
+        CURRENT_PROJECT_VERSION: '1'
   NoteCraft:
     type: application
     supportedDestinations: [iOS]
