@@ -98,6 +98,8 @@
     var onPull: (Double) -> Void
     // Counts up when something outside asks for the notebook to be fitted to the width of the view.
     var fitRequest = 0
+    // A step of zoom from the keyboard (⌘+, ⌘−).
+    var zoomRequest = ZoomRequest()
     var onAppend: () -> Void
     var onTrailingReached: () -> Void
     var content: (Int, CGSize) -> AnyView
@@ -216,6 +218,12 @@
         refreshHosts()
       }
       if let old, old.fitRequest != new.fitRequest { fit(animated: true) }
+      if let old, old.zoomRequest != new.zoomRequest, laidOut, new.infinite != true {
+        zoomIndicator.show(zoom: Double(zoom))
+        scroll.setZoomScale(
+          min(scroll.maximumZoomScale, max(scroll.minimumZoomScale, zoom * new.zoomRequest.factor)),
+          animated: true)
+      }
       // The page was chosen somewhere else (sidebar, page number, a new page): go there. A page
       // the scroll view itself reported is where it already is.
       if new.selectedIndex != lastSelected {

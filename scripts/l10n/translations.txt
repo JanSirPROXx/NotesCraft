@@ -520,6 +520,8 @@ Writing the PDF… ‖ PDF wird geschrieben … ‖ Écriture du PDF… ‖ Escr
 Yellow ‖ Gelb ‖ Jaune ‖ Amarillo ‖ Giallo
 Your notes. Your folder. ‖ Deine Notizen. Dein Ordner. ‖ Vos notes. Votre dossier. ‖ Tus notas. Tu carpeta. ‖ I tuoi appunti. La tua cartella.
 Your templates ‖ Deine Vorlagen ‖ Vos modèles ‖ Tus plantillas ‖ I tuoi modelli
+Zoom In ‖ Vergrößern ‖ Zoom avant ‖ Acercar ‖ Ingrandisci
+Zoom Out ‖ Verkleinern ‖ Zoom arrière ‖ Alejar ‖ Riduci
 Zoom %lld percent ‖ Zoom %lld Prozent ‖ Zoom %lld pour cent ‖ Zoom %lld por ciento ‖ Zoom %lld per cento
 “%@” belongs to the themes that come with the app. Choose another id. ‖ „%@“ gehört zu den Themes, die mit der App kommen. Wähle eine andere ID. ‖ « %@ » fait partie des thèmes fournis avec l’app. Choisissez un autre identifiant. ‖ «%@» pertenece a los temas que vienen con la app. Elige otro id. ‖ «%@» appartiene ai temi inclusi con l’app. Scegli un altro id.
 “%@” in the pack is damaged. ‖ „%@“ im Paket ist beschädigt. ‖ « %@ » dans le pack est endommagé. ‖ «%@» del paquete está dañado. ‖ «%@» nel pacchetto è danneggiato.

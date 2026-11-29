@@ -182,6 +182,7 @@ struct Workspace: View {
   @State private var documentZoom = 1.0
   // Counts up to ask the notebook view to fit the pages to its width (⌘0).
   @State private var fitRequest = 0
+  @State private var zoomRequest = ZoomRequest()
   @State private var zoom = 1.0
   @State private var zoomBase = 1.0
   @State private var customColor = Color.black
@@ -268,7 +269,7 @@ struct Workspace: View {
         },
         onZoom: { documentZoom = $0 },
         onPull: { pagePullProgress = $0 },
-        fitRequest: fitRequest,
+        fitRequest: fitRequest, zoomRequest: zoomRequest,
         onAppend: {
           if let last = notebook.pages.last { appendPage(InkGestures.blankPage(matching: last)) }
         },
@@ -712,6 +713,7 @@ struct Workspace: View {
       nextPage: { activePage = min(notebook.pages.count - 1, activePage + 1) },
       addPage: { insertPage(InkGestures.blankPage(matching: page), .after) },
       fitToWidth: { fitRequest += 1 },
+      zoomBy: { zoomRequest = ZoomRequest(id: zoomRequest.id + 1, factor: $0) },
       canGoBack: activePage > 0,
       canGoForward: activePage < notebook.pages.count - 1)
   }
