@@ -61,6 +61,7 @@
 		5FB3F6D7D5D4A247F692DBF7 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 197E1B13953424E7468F53A0 /* ZipArchive.swift */; };
 		63503593570D1D8CDF937F25 /* CalculationEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C472370B5CC4EB7E758E048D /* CalculationEditor.swift */; };
 		65313890752FF7D8DA1AF779 /* TapeControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3320D0796E2A29337CE30FA5 /* TapeControls.swift */; };
+		658E12C79F9837D5522E8C9E /* Features.swift in Sources */ = {isa = PBXBuildFile; fileRef = E217624559E3C70A8030FFDF /* Features.swift */; };
 		6C4E643AF11E2A4A6EDC89D4 /* PageTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37B21641AEDCABD54630F887 /* PageTiles.swift */; };
 		6DC2701A9A23835EB4B7A1E0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 437EE9067DD04A314D81236E /* Localizable.xcstrings */; };
 		6F3BD3BB6DA25666D01D1146 /* SymbolNet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD7DEA63D417BEF38F2950BA /* SymbolNet.swift */; };
@@ -318,6 +319,7 @@
 		DC0F0A9A567741EBB11E3961 /* ElementClip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElementClip.swift; sourceTree = "<group>"; };
 		DCBBD880B488E8E9D9F78307 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		DD7DEA63D417BEF38F2950BA /* SymbolNet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolNet.swift; sourceTree = "<group>"; };
+		E217624559E3C70A8030FFDF /* Features.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features.swift; sourceTree = "<group>"; };
 		E4E7637FF2DA7272FB45FB93 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		E53FA053B01B52E525809AEF /* Scribble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scribble.swift; sourceTree = "<group>"; };
 		E59A75E5C1571D5B562A3732 /* SymbolNetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolNetTests.swift; sourceTree = "<group>"; };
@@ -364,6 +366,7 @@
 				DC0F0A9A567741EBB11E3961 /* ElementClip.swift */,
 				3CB304711543F998B0B73322 /* EraseSession.swift */,
 				9C19A734D3C3F9CA037ECA28 /* Export.swift */,
+				E217624559E3C70A8030FFDF /* Features.swift */,
 				9B5E65BF43B80AFC81DD50F6 /* FountainInk.swift */,
 				7498B04DDA06141A375AD880 /* ImportEngine.swift */,
 				6468239C62CD91E6D4D35465 /* InkSmoother.swift */,
@@ -753,6 +756,7 @@
 				7EC54F90D9D3B6D387946D28 /* EraseSession.swift in Sources */,
 				E5DC9E12CF6CA923CCE91B44 /* Export.swift in Sources */,
 				4DEA93063A5925307BE753BB /* Expression.swift in Sources */,
+				658E12C79F9837D5522E8C9E /* Features.swift in Sources */,
 				95091443F52CEA62893DEBA9 /* FountainInk.swift in Sources */,
 				402A5233AF586A01C487D525 /* Gathering.swift in Sources */,
 				D8660DADAEC9BDCA2C609364 /* Glyphs.swift in Sources */,
@@ -982,7 +986,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = notescraft;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.skyware.notescraft;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1059,7 +1063,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = notescraft;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.skyware.notescraft;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;

@@ -43,12 +43,13 @@ import Testing
   #expect(try JSONDecoder().decode(TextBox.self, from: box).calculation == nil)
 }
 
+// The pen is on the bar only in a build that has `Features.calculatorPen` (the 1.0 release has not).
 @Test func theCalculatorToolIsOnTheBarWithoutMovingTheOthers() {
   let tools = ToolbarLayout.standard.visible
-  #expect(tools.contains(.calculator))
+  #expect(tools.contains(.calculator) == Features.calculatorPen)
   #expect(tools.first == .pen)
   #expect(tools.last == .readOnly)
   // A bar saved before the calculator existed gets it at the end of the known tools.
   let old = ToolbarLayout(storedOrder: "pen,eraser,highlighter", storedHidden: "")
-  #expect(old.order.contains(.calculator))
+  #expect(old.order.contains(.calculator) == Features.calculatorPen)
 }

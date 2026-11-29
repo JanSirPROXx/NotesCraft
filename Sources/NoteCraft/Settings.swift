@@ -190,7 +190,7 @@ struct SettingsView: View {
         pencilSection
         gestureSection
         toolbarSection
-        calculatorSection
+        if Features.calculatorPen { calculatorSection }
         languageSection
         appearanceSection
         if let storage { storageSection(storage) }

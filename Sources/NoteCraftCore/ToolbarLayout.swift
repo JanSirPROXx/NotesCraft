@@ -7,7 +7,7 @@ public struct ToolbarLayout: Equatable, Sendable {
   public var order: [InkTool]
   public var hidden: Set<InkTool>
 
-  public static let standard = ToolbarLayout(order: InkTool.allCases, hidden: [])
+  public static var standard: ToolbarLayout { ToolbarLayout(order: InkTool.available, hidden: []) }
 
   public init(order: [InkTool], hidden: Set<InkTool>) {
     self.order = order
@@ -15,12 +15,15 @@ public struct ToolbarLayout: Equatable, Sendable {
   }
 
   public init(storedOrder: String, storedHidden: String) {
+    let available = InkTool.available
+    // A tool this build does not offer (the bar was saved by a build that had it) is ignored too.
     func tools(_ stored: String) -> [InkTool] {
       stored.split(separator: ",").compactMap { InkTool(rawValue: String($0)) }
+        .filter { available.contains($0) }
     }
     var seen = Set<InkTool>()
     var order = tools(storedOrder).filter { seen.insert($0).inserted }
-    order += InkTool.allCases.filter { !seen.contains($0) }
+    order += available.filter { !seen.contains($0) }
     self.order = order
     hidden = Set(tools(storedHidden))
   }
