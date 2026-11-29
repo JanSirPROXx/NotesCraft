@@ -1,7 +1,8 @@
 import XCTest
 
 // Produces the App Store screenshots. It is only meant to be run by `scripts/screenshots.sh`,
-// which boots a 13-inch iPad simulator, runs this test and exports the attachments. The debug app
+// which boots a simulator (13-inch iPad by default, an iPhone with DEVICE=...), runs this test and
+// exports the attachments. The debug app
 // fills each new document with a sample page (`--screenshot-scenes`).
 final class ScreenshotTour: XCTestCase {
   @MainActor func testTour() throws {
@@ -14,9 +15,9 @@ final class ScreenshotTour: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = [
       "--ui-test-reset-input", "--screenshot-scenes=notes,circuit,graph,whiteboard",
+      "--ui-test-storage=Study",
     ]
     app.launch()
-    chooseFreshStorageFolder(app, folderName: "Study")
     let documents: [(kind: String, untitled: String, name: String, shot: String)] = [
       ("Notebook", "Untitled Notebook", "Physics Notes", "1-notes"),
       ("Notebook", "Untitled Notebook", "Circuit Lab", "2-circuit"),

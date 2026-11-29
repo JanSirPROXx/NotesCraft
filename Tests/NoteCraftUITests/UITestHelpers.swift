@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 extension XCTestCase {
@@ -22,14 +23,29 @@ extension XCTestCase {
   @MainActor func chooseFreshStorageFolder(_ app: XCUIApplication, folderName: String? = nil) {
     XCTAssertTrue(app.buttons["chooseStorageFolder"].waitForExistence(timeout: 10))
     app.buttons["chooseStorageFolder"].tap()
-    let localStorage = app.cells["DOC.sidebar.item.On My iPad"]
-    if !localStorage.waitForExistence(timeout: 15) {
+    if UIDevice.current.userInterfaceIdiom == .pad {
+      let localStorage = app.cells["DOC.sidebar.item.On My iPad"]
+      if !localStorage.waitForExistence(timeout: 15) {
+        let browse = app.buttons["Browse"].firstMatch
+        if browse.exists { browse.tap() }
+      }
+      XCTAssertTrue(localStorage.waitForExistence(timeout: 30), app.debugDescription)
+      localStorage.tap()
+      app.buttons["New Folder"].tap()
+    } else {
+      // The iPhone's picker has no sidebar. It opens on Recents (or where it was last left); the
+      // Browse tab, or the back button that is called Browse, leads to the list of places.
       let browse = app.buttons["Browse"].firstMatch
-      if browse.exists { browse.tap() }
+      XCTAssertTrue(browse.waitForExistence(timeout: 15), app.debugDescription)
+      browse.tap()
+      let local = app.staticTexts["On My iPhone"].firstMatch
+      XCTAssertTrue(local.waitForExistence(timeout: 15), app.debugDescription)
+      local.tap()
+      let more = app.buttons["OverflowBarButtonItem"]
+      XCTAssertTrue(more.waitForExistence(timeout: 15), app.debugDescription)
+      more.tap()
+      app.buttons["New Folder"].tap()
     }
-    XCTAssertTrue(localStorage.waitForExistence(timeout: 30), app.debugDescription)
-    localStorage.tap()
-    app.buttons["New Folder"].tap()
     let field = app.textViews["DOC.inlineRenameField"]
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     let folderName = folderName ?? "NoteCraft Test " + UUID().uuidString.prefix(8)

@@ -170,7 +170,7 @@ struct SettingsView: View {
   @AppStorage(Preferences.pullToAddPage) private var pullToAddPage = true
   @AppStorage(Preferences.showPageIndicator) private var showPageIndicator = true
   @AppStorage(Preferences.showZoomIndicator) private var showZoomIndicator = true
-  @AppStorage(Preferences.pencilOnly) private var pencilOnly = true
+  @AppStorage(Preferences.pencilOnly) private var pencilOnly = Device.expectsPencil
   @AppStorage(Preferences.gpuInk) private var gpuInk = true
   @AppStorage(Preferences.holdToShape) private var holdToShape = true
   @AppStorage(Preferences.scratchToErase) private var scratchToErase = true
@@ -249,7 +249,8 @@ struct SettingsView: View {
 
   private var pencilSection: some View {
     Section {
-      Toggle("Apple Pencil only", isOn: $pencilOnly)
+      // An iPhone or a Mac has no Pencil: the finger (or the pointer) always draws.
+      if Device.expectsPencil { Toggle("Apple Pencil only", isOn: $pencilOnly) }
       Toggle("Fast GPU ink", isOn: $gpuInk)
     } header: {
       Text("Apple Pencil")

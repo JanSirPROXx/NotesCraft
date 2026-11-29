@@ -83,7 +83,7 @@ struct Workspace: View {
   @State private var highlighterOnly = false
   @State private var autoDeselect = false
   @State private var straightHighlight = false
-  @AppStorage(Preferences.pencilOnly) private var pencilOnly = true
+  @AppStorage(Preferences.pencilOnly) private var pencilOnly = Device.expectsPencil
   @AppStorage(Preferences.holdToShape) private var holdToShape = true
   @AppStorage(Preferences.scratchToErase) private var scratchToErase = true
   @AppStorage(Preferences.circleToLasso) private var circleToLasso = true

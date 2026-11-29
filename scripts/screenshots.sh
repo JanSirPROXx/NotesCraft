@@ -2,10 +2,11 @@
 # Renders the App Store screenshots: iPad 13" (2064x2752) on a simulator, from sample pages that
 # the debug build fills in (ScreenshotTour + --screenshot-scenes). Output: docs/screenshots/appstore/.
 # Usage: scripts/screenshots.sh   (DEVICE="iPad Pro 13-inch (M5)" by default)
+#        DEVICE="iPhone 17 Pro Max" OUT=docs/screenshots/appstore-iphone scripts/screenshots.sh
 set -eu
 cd "$(dirname "$0")/.."
 device="${DEVICE:-iPad Pro 13-inch (M5)}"
-out="docs/screenshots/appstore"
+out="${OUT:-docs/screenshots/appstore}"
 raw="build/screenshots-raw"
 result="build/screenshots.xcresult"
 

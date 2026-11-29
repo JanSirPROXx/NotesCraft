@@ -43,6 +43,18 @@ struct VaultRoot: View {
     }
     .task {
       await vault.restoreLastStorage()
+      #if DEBUG
+        // UI tests and the screenshot tour start with a storage folder in the app's own Documents
+        // instead of driving the system's folder picker (which differs on iPhone, iPad and Mac).
+        if vault.root == nil,
+          let argument = CommandLine.arguments.first(where: { $0.hasPrefix("--ui-test-storage=") })
+        {
+          let name = String(argument.dropFirst("--ui-test-storage=".count))
+          let folder = URL.documentsDirectory.appending(path: name, directoryHint: .isDirectory)
+          try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+          await vault.choose(folder)
+        }
+      #endif
       restoringStorage = false
     }
     .sheet(item: $vault.lockedPDF) { entry in PDFUnlockSheet(vault: vault, entry: entry) }
@@ -118,6 +130,7 @@ struct VaultRoot: View {
 struct Library: View {
   @Bindable var vault: VaultController
   let chooseFolder: () -> Void
+  @Environment(\.compactWidth) private var compact
   @AppStorage("libraryList") private var list = false
   @State private var search = ""
   @State private var favoritesOnly = false
@@ -221,7 +234,7 @@ struct Library: View {
   }
   // The documents of the folder, or of the favorites or the trash.
   private var documents: some View {
-    VStack(alignment: .leading, spacing: 28) {
+    VStack(alignment: .leading, spacing: compact ? 16 : 28) {
       header
       controls
       if vault.busy { ProgressView("Working…").tint(Color.theme(.textPrimary)) }
@@ -246,8 +259,12 @@ struct Library: View {
           }
         } else {
           LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 170, maximum: 250), spacing: 38)],
-            alignment: .leading, spacing: 42
+            columns: [
+              GridItem(
+                .adaptive(minimum: compact ? 140 : 170, maximum: compact ? 200 : 250),
+                spacing: compact ? 18 : 38)
+            ],
+            alignment: .leading, spacing: compact ? 28 : 42
           ) {
             ForEach(filtered) { entry in card(entry) }
           }.padding(.top, 24).padding(.bottom, 30)
@@ -362,74 +379,105 @@ struct Library: View {
       ).background(selected ? Color.theme(.surfaceRaised) : .clear, in: Capsule())
     }.foregroundStyle(Color.theme(.textPrimary))
   }
-  private var header: some View {
-    HStack {
-      if !sidebar {
-        Button {
-          sidebar = true
-        } label: {
-          Symbol("sidebar.left")
-        }.buttonStyle(.plain)
-      }
-      Menu {
-        Button("Documents", systemImage: Icon.name("folder")) {
-          trashVisible = false
-          favoritesOnly = false
-          marketplaceVisible = false
-          if let root = vault.root { Task { await vault.navigate(root) } }
-        }.accessibilityIdentifier("showDocuments")
-        Button("Favorites", systemImage: Icon.name("star")) {
-          trashVisible = false
-          favoritesOnly = true
-          marketplaceVisible = false
+  // On a narrow screen the title gets the row with the settings gear and the search field a row of
+  // its own; side by side they leave the title a few letters.
+  @ViewBuilder private var header: some View {
+    if compact {
+      VStack(spacing: 12) {
+        HStack(spacing: 12) {
+          headerLead
+          libraryTitle
+          Spacer(minLength: 0)
+          settingsButton
         }
-        Button("Trash", systemImage: Icon.name("trash")) {
-          trashVisible = true
-          favoritesOnly = false
-          marketplaceVisible = false
-        }.accessibilityIdentifier("showTrash")
-        Button("Marketplace", systemImage: Icon.name("storefront")) {
-          marketplaceVisible = true
-        }.accessibilityIdentifier("showMarketplaceMenu")
-      } label: {
-        Symbol("folder.badge.gearshape")
+        searchField
       }
-      .accessibilityLabel("Library locations")
-      if !trashVisible && !favoritesOnly && vault.folder?.vaultPath != vault.root?.vaultPath {
-        Button {
-          if let folder = vault.folder {
-            Task { await vault.navigate(folder.deletingLastPathComponent()) }
-          }
-        } label: {
-          Symbol("chevron.left").font(.theme(19)).frame(width: 42, height: 42)
-            .background(Color.theme(.field), in: Circle())
-        }.buttonStyle(.plain)
+    } else {
+      HStack {
+        headerLead
+        libraryTitle
+        Spacer()
+        searchField
       }
-      Text(
-        trashVisible
-          ? tr("Trash")
-          : favoritesOnly
-            ? tr("Favorites")
-            : vault.folder?.vaultPath == vault.root?.vaultPath
-              ? tr("Documents") : vault.folder?.lastPathComponent ?? tr("Documents")
-      ).font(.theme(32, .semibold)).lineLimit(1)
-      Spacer()
-      HStack(spacing: 10) {
-        Symbol("magnifyingglass")
-        TextField("Search", text: $search).frame(maxWidth: 180).accessibilityLabel("Search library")
-        if !search.isEmpty {
-          Button {
-            search = ""
-          } label: {
-            Symbol("xmark.circle.fill")
-          }.buttonStyle(.plain).accessibilityLabel("Clear search")
-        }
-      }.padding(12).background(Color.theme(.field), in: Capsule()).overlay(
-        Capsule().stroke(Color.theme(.separator)))
     }
   }
+  @ViewBuilder private var headerLead: some View {
+    if !sidebar {
+      Button {
+        sidebar = true
+      } label: {
+        Symbol("sidebar.left")
+      }.buttonStyle(.plain)
+    }
+    Menu {
+      Button("Documents", systemImage: Icon.name("folder")) {
+        trashVisible = false
+        favoritesOnly = false
+        marketplaceVisible = false
+        if let root = vault.root { Task { await vault.navigate(root) } }
+      }.accessibilityIdentifier("showDocuments")
+      Button("Favorites", systemImage: Icon.name("star")) {
+        trashVisible = false
+        favoritesOnly = true
+        marketplaceVisible = false
+      }
+      Button("Trash", systemImage: Icon.name("trash")) {
+        trashVisible = true
+        favoritesOnly = false
+        marketplaceVisible = false
+      }.accessibilityIdentifier("showTrash")
+      Button("Marketplace", systemImage: Icon.name("storefront")) {
+        marketplaceVisible = true
+      }.accessibilityIdentifier("showMarketplaceMenu")
+    } label: {
+      Symbol("folder.badge.gearshape")
+    }
+    .accessibilityLabel("Library locations")
+    if !trashVisible && !favoritesOnly && vault.folder?.vaultPath != vault.root?.vaultPath {
+      Button {
+        if let folder = vault.folder {
+          Task { await vault.navigate(folder.deletingLastPathComponent()) }
+        }
+      } label: {
+        Symbol("chevron.left").font(.theme(19)).frame(width: 42, height: 42)
+          .background(Color.theme(.field), in: Circle())
+      }.buttonStyle(.plain)
+    }
+  }
+  private var libraryTitle: some View {
+    Text(
+      trashVisible
+        ? tr("Trash")
+        : favoritesOnly
+          ? tr("Favorites")
+          : vault.folder?.vaultPath == vault.root?.vaultPath
+            ? tr("Documents") : vault.folder?.lastPathComponent ?? tr("Documents")
+    ).font(.theme(compact ? 26 : 32, .semibold)).lineLimit(1)
+  }
+  private var searchField: some View {
+    HStack(spacing: 10) {
+      Symbol("magnifyingglass")
+      TextField("Search", text: $search).frame(maxWidth: compact ? .infinity : 180)
+        .accessibilityLabel("Search library")
+      if !search.isEmpty {
+        Button {
+          search = ""
+        } label: {
+          Symbol("xmark.circle.fill")
+        }.buttonStyle(.plain).accessibilityLabel("Clear search")
+      }
+    }.padding(12).background(Color.theme(.field), in: Capsule()).overlay(
+      Capsule().stroke(Color.theme(.separator)))
+  }
+  private var settingsButton: some View {
+    Button {
+      settingsSheet = true
+    } label: {
+      Symbol("gearshape").font(.theme(21))
+    }.buttonStyle(.plain).accessibilityLabel("Settings")
+  }
   private var controls: some View {
-    HStack(spacing: 20) {
+    HStack(spacing: compact ? 16 : 20) {
       if trashVisible {
         Text("Deleted items").foregroundStyle(secondary)
       } else {
@@ -437,15 +485,22 @@ struct Library: View {
           Button("Name") { sortNewest = false }
           Button("Last modified") { sortNewest = true }
         } label: {
-          Label(sortNewest ? "Last modified" : "Name", systemImage: Icon.name("line.3.horizontal.decrease"))
-        }.foregroundStyle(secondary)
+          if compact {
+            Symbol("line.3.horizontal.decrease").font(.theme(20)).frame(width: 36, height: 36)
+          } else {
+            Label(
+              sortNewest ? "Last modified" : "Name",
+              systemImage: Icon.name("line.3.horizontal.decrease"))
+          }
+        }.foregroundStyle(secondary).accessibilityLabel(sortNewest ? "Last modified" : "Name")
       }
       Spacer()
       if !trashVisible && !favoritesOnly {
         Button {
           newPopover.toggle()
         } label: {
-          Label("New", systemImage: Icon.name("plus")).font(.theme(17)).padding(.horizontal, 20)
+          Label("New", systemImage: Icon.name("plus")).font(.theme(17)).lineLimit(1)
+            .fixedSize().padding(.horizontal, 20)
             .padding(
               .vertical, 12
             ).background(blue, in: Capsule())
@@ -466,11 +521,7 @@ struct Library: View {
       } label: {
         Symbol("arrow.clockwise").font(.theme(20))
       }.buttonStyle(.plain).accessibilityLabel("Refresh folder")
-      Button {
-        settingsSheet = true
-      } label: {
-        Symbol("gearshape").font(.theme(21))
-      }.buttonStyle(.plain).accessibilityLabel("Settings")
+      if !compact { settingsButton }
     }
   }
   private var newMenu: some View {
