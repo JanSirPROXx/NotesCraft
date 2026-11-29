@@ -40,9 +40,18 @@ extension XCTestCase {
     // The return key already ends editing; tapping the keyboard's hide button raced with it
     // closing. Waiting for Open to become hittable below covers a keyboard that stays up.
     let open = app.buttons["Open"]
-    let tappable = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "hittable == true"), object: open)
-    XCTAssertEqual(XCTWaiter.wait(for: [tappable], timeout: 20), .completed, app.debugDescription)
+    // A fresh expectation per wait: one that has timed out cannot be waited on again.
+    func tappable() -> XCTNSPredicateExpectation {
+      XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: open)
+    }
+    // On a freshly erased simulator the typed return does not always end the rename; the keyboard's
+    // own Done key does.
+    if XCTWaiter.wait(for: [tappable()], timeout: 4) != .completed {
+      let done = app.keyboards.buttons["Done"].firstMatch
+      if done.exists { done.tap() }
+    }
+    XCTAssertEqual(
+      XCTWaiter.wait(for: [tappable()], timeout: 20), .completed, app.debugDescription)
     open.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
   }
 }
