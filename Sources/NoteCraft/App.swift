@@ -47,7 +47,7 @@ struct NoteDocument: FileDocument {
     #endif
   }
   var body: some Scene {
-    WindowGroup("NotesCraft") { ThemedRoot { VaultRoot() }.readsCompactWidth() }
+    WindowGroup("NotesCraft") { ThemedRoot { VaultRoot() }.readsCompactWidth().pinsWindowSizeForTests() }
       .commands { WorkspaceCommands() }
   }
 }

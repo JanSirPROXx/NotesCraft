@@ -1,0 +1,16 @@
+{
+  "iphone": {
+    "en-US": { "1-notes": ["Write like on paper.", "Wherever you are."] },
+    "de-DE": { "1-notes": ["Schreib wie auf Papier.", "Wo du auch bist."] },
+    "fr-FR": { "1-notes": ["Écrivez comme sur papier.", "Où que vous soyez."] },
+    "es-ES": { "1-notes": ["Escribe como en papel.", "Estés donde estés."] },
+    "it": { "1-notes": ["Scrivi come su carta.", "Ovunque tu sia."] }
+  },
+  "mac": {
+    "en-US": { "1-notes": ["Write like on paper.", "Now on your Mac."] },
+    "de-DE": { "1-notes": ["Schreib wie auf Papier.", "Jetzt auch auf dem Mac."] },
+    "fr-FR": { "1-notes": ["Écrivez comme sur papier.", "Aussi sur votre Mac."] },
+    "es-ES": { "1-notes": ["Escribe como en papel.", "Ahora también en Mac."] },
+    "it": { "1-notes": ["Scrivi come su carta.", "Ora anche su Mac."] }
+  }
+}

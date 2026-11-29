@@ -15,7 +15,7 @@ final class ScreenshotTour: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = [
       "--ui-test-reset-input", "--screenshot-scenes=notes,circuit,graph,whiteboard",
-      "--ui-test-storage=Study",
+      "--ui-test-storage=Study", "--ui-test-window=1280x800",
     ]
     app.launch()
     let documents: [(kind: String, untitled: String, name: String, shot: String)] = [
@@ -50,15 +50,21 @@ final class ScreenshotTour: XCTestCase {
       app.buttons[document.name].firstMatch.tap()
       XCTAssertTrue(canvas.waitForExistence(timeout: 15))
       Thread.sleep(forTimeInterval: 3)
-      capture(document.shot)
+      capture(document.shot, of: app)
       app.buttons["Documents"].tap()
     }
     Thread.sleep(forTimeInterval: 1.5)
-    capture("5-library")
+    capture("5-library", of: app)
   }
 
-  @MainActor private func capture(_ name: String) {
-    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+  @MainActor private func capture(_ name: String, of app: XCUIApplication) {
+    // The Mac build is shot as its window, which the debug app pins to an App Store size.
+    #if targetEnvironment(macCatalyst)
+      let screenshot = app.windows.firstMatch.screenshot()
+    #else
+      let screenshot = XCUIScreen.main.screenshot()
+    #endif
+    let attachment = XCTAttachment(screenshot: screenshot)
     attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)

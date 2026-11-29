@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		003CBC8CC7C6D712ADD0ADE9 /* CalculatorGatheringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A3331D4F2BFA13A9B21251B /* CalculatorGatheringTests.swift */; };
+		05C7F7FC215EA6BC32D17D03 /* ScreenshotTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F4C8BFD47E8EEBD9510B9FB /* ScreenshotTour.swift */; };
 		09A3CCC7CD2B29965035D363 /* RepositoryCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A88AAE207F5544C088D5C /* RepositoryCatalogTests.swift */; };
 		0BA2E3D90A8BC321067A382D /* PageInsertUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9813A10A49C979EBB25CF3 /* PageInsertUITests.swift */; };
 		0E2795E90A38662D48D1EB94 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940A74F57C8C2CF21AC1D574 /* Library.swift */; };
@@ -60,6 +61,7 @@
 		5D7AA9EB523F9D21689C6FAA /* TileGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8269ECE70D39556F15E0F34 /* TileGrid.swift */; };
 		5DB1043CC0543974FE336326 /* catalog in Resources */ = {isa = PBXBuildFile; fileRef = D31BE9C98A214A2EF277813C /* catalog */; };
 		5FB3F6D7D5D4A247F692DBF7 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 197E1B13953424E7468F53A0 /* ZipArchive.swift */; };
+		62173AF7B9952EAECA2A86FE /* UITestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCA52BBAAC8F192B96DBAA8 /* UITestHelpers.swift */; };
 		63503593570D1D8CDF937F25 /* CalculationEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C472370B5CC4EB7E758E048D /* CalculationEditor.swift */; };
 		65313890752FF7D8DA1AF779 /* TapeControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3320D0796E2A29337CE30FA5 /* TapeControls.swift */; };
 		658E12C79F9837D5522E8C9E /* Features.swift in Sources */ = {isa = PBXBuildFile; fileRef = E217624559E3C70A8030FFDF /* Features.swift */; };
@@ -155,6 +157,13 @@
 			remoteGlobalIDString = 53849A59B7FDB2A200D75D2C;
 			remoteInfo = NoteCraftCore;
 		};
+		D252B19BB9E9989FC10A2054 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9B0E8B0E05415D248315EBAE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 432F61E7C7276151B8695075;
+			remoteInfo = NoteCraft;
+		};
 		D3885ECDAC576D2A46E943A3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9B0E8B0E05415D248315EBAE /* Project object */;
@@ -244,6 +253,7 @@
 		47DCF6CF473CF56BFA50D712 /* ZipArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchiveTests.swift; sourceTree = "<group>"; };
 		48B754F3B2834AAA98C7E9B6 /* ThemeFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeFile.swift; sourceTree = "<group>"; };
 		491817940CCD75660ABADCE6 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		4A6722F614D47F7F8AEA4E60 /* NoteCraftMacUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NoteCraftMacUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4B40F8C2E15CFA183B980586 /* NoteCraftCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = NoteCraftCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		4DB5560A047881908A4D5C7E /* PageInsertionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageInsertionTests.swift; sourceTree = "<group>"; };
 		5065DAF78CF6E5410A820AA1 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -558,6 +568,7 @@
 				157E94B041AAC1E2E6506F3D /* NoteCraft.app */,
 				4B40F8C2E15CFA183B980586 /* NoteCraftCore.framework */,
 				94C1C0961B9A833880D81FB8 /* NoteCraftCoreTests.xctest */,
+				4A6722F614D47F7F8AEA4E60 /* NoteCraftMacUITests.xctest */,
 				13F4D36FF592085842FF6302 /* NoteCraftUITests.xctest */,
 			);
 			name = Products;
@@ -624,6 +635,24 @@
 			productReference = 4B40F8C2E15CFA183B980586 /* NoteCraftCore.framework */;
 			productType = "com.apple.product-type.framework";
 		};
+		659DCA327F5C8D7A10733049 /* NoteCraftMacUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 09D2E5D79FE7DD02B9991331 /* Build configuration list for PBXNativeTarget "NoteCraftMacUITests" */;
+			buildPhases = (
+				D84B6320514FD55D4D3FE7F9 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7EB21864228BE33469F6F1DE /* PBXTargetDependency */,
+			);
+			name = NoteCraftMacUITests;
+			packageProductDependencies = (
+			);
+			productName = NoteCraftMacUITests;
+			productReference = 4A6722F614D47F7F8AEA4E60 /* NoteCraftMacUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		A60E630F27D8B4ACDCFE9250 /* NoteCraftUITests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = CC0AEEF575BC9924A7C8E3B5 /* Build configuration list for PBXNativeTarget "NoteCraftUITests" */;
@@ -660,6 +689,10 @@
 					53849A59B7FDB2A200D75D2C = {
 						ProvisioningStyle = Automatic;
 					};
+					659DCA327F5C8D7A10733049 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = 432F61E7C7276151B8695075;
+					};
 					A60E630F27D8B4ACDCFE9250 = {
 						ProvisioningStyle = Automatic;
 						TestTargetID = 432F61E7C7276151B8695075;
@@ -687,6 +720,7 @@
 				432F61E7C7276151B8695075 /* NoteCraft */,
 				53849A59B7FDB2A200D75D2C /* NoteCraftCore */,
 				44D5DBA70B2E643F71A388A9 /* NoteCraftCoreTests */,
+				659DCA327F5C8D7A10733049 /* NoteCraftMacUITests */,
 				A60E630F27D8B4ACDCFE9250 /* NoteCraftUITests */,
 			);
 		};
@@ -865,6 +899,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D84B6320514FD55D4D3FE7F9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				05C7F7FC215EA6BC32D17D03 /* ScreenshotTour.swift in Sources */,
+				62173AF7B9952EAECA2A86FE /* UITestHelpers.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -882,6 +925,11 @@
 			isa = PBXTargetDependency;
 			target = 432F61E7C7276151B8695075 /* NoteCraft */;
 			targetProxy = D3885ECDAC576D2A46E943A3 /* PBXContainerItemProxy */;
+		};
+		7EB21864228BE33469F6F1DE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 432F61E7C7276151B8695075 /* NoteCraft */;
+			targetProxy = D252B19BB9E9989FC10A2054 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -973,7 +1021,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Config/NoteCraft-Mac.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Config/NoteCraft-Mac-Debug.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
@@ -1132,6 +1180,26 @@
 			};
 			name = Release;
 		};
+		E5E1C2B02F9C0FED72344451 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.notecraft.NoteCraftMacUITests;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = NoteCraft;
+			};
+			name = Release;
+		};
 		E918CF705C3D51EEEB682ED9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C333D04D3D29C51678F60A9F /* Signing.xcconfig */;
@@ -1203,6 +1271,26 @@
 			};
 			name = Debug;
 		};
+		FA503F440C84BFBFBFF77D5E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.notecraft.NoteCraftMacUITests;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = NoteCraft;
+			};
+			name = Debug;
+		};
 		FF58B4CFB7BDDC628F8C8AB3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1226,6 +1314,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		09D2E5D79FE7DD02B9991331 /* Build configuration list for PBXNativeTarget "NoteCraftMacUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA503F440C84BFBFBFF77D5E /* Debug */,
+				E5E1C2B02F9C0FED72344451 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		3976CFD019F2613C2634B496 /* Build configuration list for PBXNativeTarget "NoteCraftCore" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

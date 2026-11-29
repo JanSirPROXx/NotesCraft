@@ -83,15 +83,15 @@ def fit(draw, text, face, size, limit):
     return font(face, size)
 
 
-def headline(canvas, lines, ink):
+def headline(canvas, lines, ink, top=150, max_size=132):
     d = ImageDraw.Draw(canvas)
     limit = W - 220
-    first = fit(d, lines[0], BOLD, 132, limit)
-    second = fit(d, lines[1], DEMI, 132, limit)
+    first = fit(d, lines[0], BOLD, max_size, limit)
+    second = fit(d, lines[1], DEMI, max_size, limit)
     # Both lines use the smaller of the two sizes so they read as one block.
     size = min(first.size, second.size)
     first, second = font(BOLD, size), font(DEMI, size)
-    y = 150
+    y = top
     for text, f, colour in ((lines[0], first, ink), (lines[1], second, ink + "CC")):
         x = (W - d.textlength(text, font=f)) / 2
         d.text((x, y), text, font=f, fill=colour)

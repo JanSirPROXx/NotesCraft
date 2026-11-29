@@ -54,3 +54,27 @@ extension View {
   // Put once at the root: below it `@Environment(\.compactWidth)` says whether the window is narrow.
   func readsCompactWidth() -> some View { modifier(CompactWidthReader()) }
 }
+
+extension View {
+  // Debug builds of the Mac app take `--ui-test-window=1280x800` and fix the window at that size, so
+  // the screenshot tour gets a window that is exactly an App Store Mac screenshot (16:10).
+  func pinsWindowSizeForTests() -> some View {
+    #if DEBUG && targetEnvironment(macCatalyst)
+      onAppear {
+        guard
+          let argument = CommandLine.arguments.first(where: { $0.hasPrefix("--ui-test-window=") })
+        else { return }
+        let parts = argument.dropFirst("--ui-test-window=".count).split(separator: "x")
+          .compactMap { Double($0) }
+        guard parts.count == 2 else { return }
+        let size = CGSize(width: parts[0], height: parts[1])
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+          scene.sizeRestrictions?.minimumSize = size
+          scene.sizeRestrictions?.maximumSize = size
+        }
+      }
+    #else
+      self
+    #endif
+  }
+}

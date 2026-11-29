@@ -52,6 +52,10 @@ targets:
     dependencies:
       - target: NoteCraftCore
     settings:
+      configs:
+        Debug:
+          # The shipped sandbox plus a folder for the screenshot snapshots (see WorkspaceCommands.swift).
+          'CODE_SIGN_ENTITLEMENTS[sdk=macosx*]': Config/NoteCraft-Mac-Debug.entitlements
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # iPhone and iPad; the iPad stays the reference layout, the iPhone uses the compact one.
@@ -120,6 +124,15 @@ targets:
     sources: [Tests/NoteCraftUITests]
     dependencies:
       - target: NoteCraft
+  # The Mac build is only driven for its screenshots; the other UI tests use iOS-only gestures.
+  NoteCraftMacUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [macCatalyst]
+    sources:
+      - path: Tests/NoteCraftUITests
+        includes: [ScreenshotTour.swift, UITestHelpers.swift]
+    dependencies:
+      - target: NoteCraft
 schemes:
   NoteCraft:
     build:
@@ -135,3 +148,10 @@ schemes:
         NoteCraftUITests: [test]
     test:
       targets: [NoteCraftUITests]
+  NoteCraft-Mac:
+    build:
+      targets:
+        NoteCraft: all
+        NoteCraftMacUITests: [test]
+    test:
+      targets: [NoteCraftMacUITests]
