@@ -122,7 +122,7 @@ struct WorkspaceTab: Identifiable {
       // Validate the new location before releasing the current folder's access.
       _ = try await files.list(url)
       let bookmark = try url.bookmarkData(
-        options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
+        options: Self.bookmarkCreation, includingResourceValuesForKeys: nil, relativeTo: nil)
       let existing = storages.firstIndex { $0.id == storageID || $0.path == url.vaultPath }
       let storage = SavedStorage(
         id: existing.map { storages[$0].id } ?? UUID(),
@@ -153,10 +153,20 @@ struct WorkspaceTab: Identifiable {
       self.error = error.localizedDescription
     }
   }
+  // A sandboxed Mac app can only reach a folder again through a security-scoped bookmark; on iOS the
+  // minimal bookmark of the picker's URL is what keeps access.
+  #if targetEnvironment(macCatalyst)
+    private static let bookmarkCreation: URL.BookmarkCreationOptions = [.withSecurityScope]
+    private static let bookmarkResolution: URL.BookmarkResolutionOptions = [.withSecurityScope]
+  #else
+    private static let bookmarkCreation: URL.BookmarkCreationOptions = [.minimalBookmark]
+    private static let bookmarkResolution: URL.BookmarkResolutionOptions = []
+  #endif
   private func resolveBookmark(_ data: Data) throws -> URL {
     var stale = false
     return try URL(
-      resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+      resolvingBookmarkData: data, options: Self.bookmarkResolution, relativeTo: nil,
+      bookmarkDataIsStale: &stale)
   }
   func selectStorage(_ storage: SavedStorage) async {
     do { await choose(try resolveBookmark(storage.bookmark), storageID: storage.id) } catch {

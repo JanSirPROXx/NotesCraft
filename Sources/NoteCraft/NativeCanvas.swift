@@ -598,6 +598,16 @@ enum PencilAction {
       guard squeeze.phase == .ended else { return }
       perform(UIPencilInteraction.preferredSqueezeAction)
     }
+    // A finger on the iPhone or iPad and a click of the mouse or trackpad on the Mac ink, tap and hold
+    // the same way; only Apple Pencil is told apart.
+    static func isFingerLike(_ touch: UITouch) -> Bool {
+      touch.type == .direct || (Device.isMac && touch.type == .indirectPointer)
+    }
+    static var fingerTouchTypes: [NSNumber] {
+      var types = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+      if Device.isMac { types.append(NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)) }
+      return types
+    }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
       guard let configuration else { return }
       configuration.onTouchDown?()
@@ -614,7 +624,7 @@ enum PencilAction {
         // A finger never inks while Pencil-only is on, but it must still operate objects:
         // tapping images/text/elements and dragging an existing lasso selection.
         guard activeTouch == nil,
-          let touch = touches.first(where: { $0.type == .direct && $0.majorRadius < 60 })
+          let touch = touches.first(where: { Self.isFingerLike($0) && $0.majorRadius < 60 })
         else { return }
         let operatesObjects =
           [.readOnly, .image, .text, .elements].contains(configuration.tool)
@@ -774,7 +784,7 @@ enum PencilAction {
         return
       }
       // A finger that is allowed to ink would otherwise leave a dot behind the menu.
-      if activeTouch?.type == .direct {
+      if let touch = activeTouch, Self.isFingerLike(touch) {
         resetInput()
         activeTouch = nil
         setNeedsDisplay()
@@ -797,23 +807,23 @@ enum PencilAction {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch)
       -> Bool
     {
-      touch.type == .direct && touch.majorRadius < 60 && activeTouch?.type != .pencil
+      Self.isFingerLike(touch) && touch.majorRadius < 60 && activeTouch?.type != .pencil
     }
     func configureScrolling() {
       let board = configuration?.viewport != nil
       if boardPan.view == nil {
         boardPan.minimumNumberOfTouches = 2
-        boardPan.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
-        boardPinch.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        boardPan.allowedTouchTypes = Self.fingerTouchTypes
+        boardPinch.allowedTouchTypes = Self.fingerTouchTypes
         boardPan.delegate = self
         boardPinch.delegate = self
         addGestureRecognizer(boardPan)
         addGestureRecognizer(boardPinch)
-        fingerTap.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        fingerTap.allowedTouchTypes = Self.fingerTouchTypes
         fingerTap.cancelsTouchesInView = false
         fingerTap.delegate = self
         addGestureRecognizer(fingerTap)
-        fingerHold.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        fingerHold.allowedTouchTypes = Self.fingerTouchTypes
         fingerHold.minimumPressDuration = 0.6
         fingerHold.allowableMovement = 12
         fingerHold.cancelsTouchesInView = false
@@ -913,14 +923,17 @@ enum PencilAction {
     // opted-in app that overruns its half frame drops frames. Older systems keep the CADisplayLink.
     private var updateLink: AnyObject?
     private func updateLowLatencyDispatch() {
-      guard #available(iOS 18.0, *), let link = updateLink as? UIUpdateLink else { return }
-      let inking =
-        activeTouch?.type == .pencil
-        && [.pen, .highlighter].contains(configuration?.tool)
-        && input.moveStart == nil
-      link.wantsLowLatencyEventDispatch = inking
-      link.requiresContinuousUpdates = inking
-      link.isEnabled = inking
+      // UIUpdateLink does not exist in Mac Catalyst, where there is no Pencil to dispatch early.
+      #if !targetEnvironment(macCatalyst)
+        guard #available(iOS 18.0, *), let link = updateLink as? UIUpdateLink else { return }
+        let inking =
+          activeTouch?.type == .pencil
+          && [.pen, .highlighter].contains(configuration?.tool)
+          && input.moveStart == nil
+        link.wantsLowLatencyEventDispatch = inking
+        link.requiresContinuousUpdates = inking
+        link.isEnabled = inking
+      #endif
     }
     private func updateDisplayLink() {
       displayLink?.isPaused =
@@ -933,7 +946,9 @@ enum PencilAction {
       displayLink?.invalidate()
       displayLink = nil
       displayTarget = nil
-      if #available(iOS 18.0, *), let link = updateLink as? UIUpdateLink { link.isEnabled = false }
+      #if !targetEnvironment(macCatalyst)
+        if #available(iOS 18.0, *), let link = updateLink as? UIUpdateLink { link.isEnabled = false }
+      #endif
       updateLink = nil
       guard window != nil else {
         activeTouch = nil
@@ -956,15 +971,17 @@ enum PencilAction {
       link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
       link.add(to: .main, forMode: .common)
       displayLink = link
-      if #available(iOS 18.0, *) {
-        let update = UIUpdateLink(view: self)
-        // Low-latency dispatch hands the freshest Pencil samples to this action in the middle of
-        // the frame; drawing here is what gets them on screen a frame earlier.
-        update.addAction { [weak self] _, _ in
-          MainActor.assumeIsolated { self?.renderLiveInkIfNeeded() }
+      #if !targetEnvironment(macCatalyst)
+        if #available(iOS 18.0, *) {
+          let update = UIUpdateLink(view: self)
+          // Low-latency dispatch hands the freshest Pencil samples to this action in the middle of
+          // the frame; drawing here is what gets them on screen a frame earlier.
+          update.addAction { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.renderLiveInkIfNeeded() }
+          }
+          updateLink = update
         }
-        updateLink = update
-      }
+      #endif
       updateDisplayLink()
     }
     func measurement(_ touch: UITouch) -> (pressure: Double, altitude: Double) {
