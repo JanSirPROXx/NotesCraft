@@ -1,0 +1,112 @@
+{
+  "en-US": {
+    "1-notes": [
+      "Write like on paper.",
+      "With Apple Pencil."
+    ],
+    "2-circuit": [
+      "Draw what you think.",
+      "Lines that snap clean."
+    ],
+    "3-graph": [
+      "Plot it by hand.",
+      "On paper of your choice."
+    ],
+    "4-whiteboard": [
+      "Room for every idea.",
+      "Whiteboards and stickers."
+    ],
+    "5-library": [
+      "Your notes, your files.",
+      "No account. No ads."
+    ]
+  },
+  "de-DE": {
+    "1-notes": [
+      "Schreib wie auf Papier.",
+      "Mit dem Apple Pencil."
+    ],
+    "2-circuit": [
+      "Zeichne, was du denkst.",
+      "Striche werden sauber."
+    ],
+    "3-graph": [
+      "Von Hand geplottet.",
+      "Auf Papier deiner Wahl."
+    ],
+    "4-whiteboard": [
+      "Platz für jede Idee.",
+      "Whiteboards und Sticker."
+    ],
+    "5-library": [
+      "Deine Notizen, deine Dateien.",
+      "Kein Konto. Keine Werbung."
+    ]
+  },
+  "fr-FR": {
+    "1-notes": [
+      "Écrivez comme sur papier.",
+      "Avec l’Apple Pencil."
+    ],
+    "2-circuit": [
+      "Dessinez vos idées.",
+      "Des traits bien nets."
+    ],
+    "3-graph": [
+      "Tracez à la main.",
+      "Sur le papier de votre choix."
+    ],
+    "4-whiteboard": [
+      "Une place pour chaque idée.",
+      "Tableaux blancs."
+    ],
+    "5-library": [
+      "Vos notes, vos fichiers.",
+      "Sans compte, sans pub."
+    ]
+  },
+  "es-ES": {
+    "1-notes": [
+      "Escribe como en papel.",
+      "Con el Apple Pencil."
+    ],
+    "2-circuit": [
+      "Dibuja lo que piensas.",
+      "Trazos que se enderezan."
+    ],
+    "3-graph": [
+      "Traza a mano.",
+      "En el papel que elijas."
+    ],
+    "4-whiteboard": [
+      "Espacio para cada idea.",
+      "Pizarras y pegatinas."
+    ],
+    "5-library": [
+      "Tus notas, tus archivos.",
+      "Sin cuenta ni anuncios."
+    ]
+  },
+  "it": {
+    "1-notes": [
+      "Scrivi come su carta.",
+      "Con Apple Pencil."
+    ],
+    "2-circuit": [
+      "Disegna ciò che pensi.",
+      "Linee sempre nitide."
+    ],
+    "3-graph": [
+      "Traccia a mano.",
+      "Sulla carta che preferisci."
+    ],
+    "4-whiteboard": [
+      "Spazio per ogni idea.",
+      "Lavagne e adesivi."
+    ],
+    "5-library": [
+      "Le tue note, i tuoi file.",
+      "Nessun account."
+    ]
+  }
+}
