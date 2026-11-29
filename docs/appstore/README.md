@@ -44,6 +44,10 @@ otherwise publish that file on any public page and change `privacy_url.txt`.
 - **Copyright:** `© 2026 Skyware`.
 - **Store art:** `python3 scripts/store_art.py` builds the five headline screenshots per locale from the raw
   screenshots (`scripts/screenshots.sh`) and `docs/appstore/headlines.json`, into `build/store-art/<locale>/`.
+  `python3 scripts/store_banners.py` builds the product page header (3840 x 1646) and the search result image
+  (3840 x 2560) from the `banner-header` / `banner-search` entries of the same file into `build/store-banners/`
+  (`--guides` draws Apple's art safe areas). Upload them in Asset Library > Upload Creative Assets, then pick them
+  per language under Product Page Information > Header and Search Results.
 
 ## Review notes (paste into "App Review Information")
 

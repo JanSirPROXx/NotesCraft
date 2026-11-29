@@ -19,6 +19,15 @@
     "5-library": [
       "Your notes, your files.",
       "No account. No ads."
+    ],
+    "banner-header": [
+      "Write like on paper.",
+      "With Apple Pencil."
+    ],
+    "banner-search": [
+      "Your notes,",
+      "your files.",
+      "No account. No ads."
     ]
   },
   "de-DE": {
@@ -40,6 +49,15 @@
     ],
     "5-library": [
       "Deine Notizen, deine Dateien.",
+      "Kein Konto. Keine Werbung."
+    ],
+    "banner-header": [
+      "Schreib wie auf Papier.",
+      "Mit dem Apple Pencil."
+    ],
+    "banner-search": [
+      "Deine Notizen,",
+      "deine Dateien.",
       "Kein Konto. Keine Werbung."
     ]
   },
@@ -63,6 +81,15 @@
     "5-library": [
       "Vos notes, vos fichiers.",
       "Sans compte, sans pub."
+    ],
+    "banner-header": [
+      "Écrivez comme sur papier.",
+      "Avec l’Apple Pencil."
+    ],
+    "banner-search": [
+      "Vos notes,",
+      "vos fichiers.",
+      "Sans compte, sans pub."
     ]
   },
   "es-ES": {
@@ -85,6 +112,15 @@
     "5-library": [
       "Tus notas, tus archivos.",
       "Sin cuenta ni anuncios."
+    ],
+    "banner-header": [
+      "Escribe como en papel.",
+      "Con el Apple Pencil."
+    ],
+    "banner-search": [
+      "Tus notas,",
+      "tus archivos.",
+      "Sin cuenta ni anuncios."
     ]
   },
   "it": {
@@ -106,6 +142,15 @@
     ],
     "5-library": [
       "Le tue note, i tuoi file.",
+      "Nessun account."
+    ],
+    "banner-header": [
+      "Scrivi come su carta.",
+      "Con Apple Pencil."
+    ],
+    "banner-search": [
+      "Le tue note,",
+      "i tuoi file.",
       "Nessun account."
     ]
   }
