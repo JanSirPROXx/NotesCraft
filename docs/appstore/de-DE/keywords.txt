@@ -1,1 +1,1 @@
-Notizen,Notizbuch,Skizze,Whiteboard,Markdown,Tagebuch,Taschenrechner,Scan,Studium,Zeichnen,Tinte
+Notizen,Notizbuch,Skizze,Whiteboard,Markdown,Tagebuch,Vorlesung,Scan,Studium,Zeichnen,Tinte

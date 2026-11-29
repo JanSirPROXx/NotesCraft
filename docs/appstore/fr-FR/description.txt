@@ -8,9 +8,6 @@ NotesCraft est un carnet pour iPad et Apple Pencil qui garde vos notes là où v
 • Autocollants, zones de texte, images et vos propres éléments réutilisables
 • Papier de nombreux styles, pages verticales ou horizontales, tableaux blancs
 
-STYLO CALCULATRICE
-Écrivez un calcul à la main, terminez-le par = et la réponse s’écrit à côté. La reconnaissance s’exécute sur l’iPad et affiche un ? quand elle n’est pas sûre, au lieu de deviner. Apprenez-lui votre écriture dans les Réglages.
-
 TRAVAILLER AVEC DES PDF
 • Annotez le PDF d’origine à l’encre et au texte ; les autres apps voient des annotations standard
 • Remplissez des formulaires PDF, ouvrez des PDF protégés par mot de passe, suivez liens et sommaire

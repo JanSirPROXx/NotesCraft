@@ -8,9 +8,6 @@ SCHREIBEN WIE AUF PAPIER
 • Sticker, Textfelder, Bilder und eigene, wiederverwendbare Elemente
 • Papier in vielen Stilen, Seiten senkrecht oder waagerecht, Whiteboards
 
-RECHENSTIFT
-Schreibe eine Rechnung von Hand, beende sie mit = und die Antwort steht daneben. Die Erkennung läuft auf dem iPad und zeigt ein ?, wenn sie sich nicht sicher ist, statt zu raten. In den Einstellungen kannst du ihr deine eigene Handschrift beibringen.
-
 MIT PDFs ARBEITEN
 • Das Original-PDF mit Tinte und Text kommentieren; andere Apps sehen Standard-Anmerkungen
 • PDF-Formulare ausfüllen, passwortgeschützte PDFs öffnen, Links und Inhaltsverzeichnis nutzen

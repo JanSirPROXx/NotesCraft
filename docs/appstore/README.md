@@ -18,10 +18,9 @@ python3 scripts/appstore_check.py   # limits, missing fields, repeated keywords,
 | `release_notes.txt` | What's New | 4000 |
 | `support_url.txt`, `privacy_url.txt` | Support and privacy policy URL | https |
 
-Rules for the text: it says only what the app does today; the Calculator pen is described as what it is (it
-shows `?` rather than guess), nothing is promised about accuracy; no other app's name appears; the terms match the
-ones in the app (`Boutique` in French, `Marktplatz` in German, `Rechenstift`, `Stylo calculatrice`,
-`Lápiz calculadora`, `Penna calcolatrice`). Keywords do not repeat words from the name or subtitle, which Apple
+Rules for the text: it says only what the app does today; the Calculator pen is not mentioned while
+`Features.calculatorPen` is off (the 1.0 release); no other app's name appears; the terms match the
+ones in the app (`Boutique` in French, `Marktplatz` in German). Keywords do not repeat words from the name or subtitle, which Apple
 indexes already. When a feature changes, change all five.
 
 The privacy policy URL points at `docs/PRIVACY.md` on GitHub, which only works while the repository is public;
@@ -40,7 +39,11 @@ otherwise publish that file on any public page and change `privacy_url.txt`.
 - **Platform:** iPad only. The listing needs 13-inch iPad screenshots (2064 × 2752); `scripts/screenshots.sh` makes
   them in English. The other locales use the English screenshots until localized ones are made (the tour and its sample
   pages are English).
-- **Copyright:** `© 2026 <your name or company>`.
+- **Price:** paid app, one-time purchase of CHF 5 (Pricing and Availability; can be changed at any time without a
+  new version). No in-app purchases, no subscriptions.
+- **Copyright:** `© 2026 Skyware`.
+- **Store art:** `python3 scripts/store_art.py` builds the five headline screenshots per locale from the raw
+  screenshots (`scripts/screenshots.sh`) and `docs/appstore/headlines.json`, into `build/store-art/<locale>/`.
 
 ## Review notes (paste into "App Review Information")
 
@@ -49,8 +52,7 @@ otherwise publish that file on any public page and change `privacy_url.txt`.
 > Drawing with a finger is off by default (Apple Pencil draws); it can be switched on in Settings ▸ Apple Pencil (turn "Apple Pencil only" off). The camera
 > is used only for scanning paper documents into a notebook. The Marketplace (sidebar) downloads free themes, stickers
 > and templates from a public GitHub folder; the app also contains the starter packs, so it works offline. The language
-> follows the iPad and can be changed in Settings ▸ Language. The "Calculator pen" (tool bar, +/− icon) reads a
-> handwritten calculation ending in "=".
+> follows the iPad and can be changed in Settings ▸ Language.
 
 ## What only the account holder can do
 

@@ -1,6 +1,6 @@
 # NotesCraft Privacy Policy
 
-_Effective date: 2 November 2026_
+_Effective date: 29 November 2026_
 
 NotesCraft is a note-taking app for iPad. It works on your device and does not collect, transmit or
 share any personal data. The only time it goes online is when you open the Marketplace (see below). This
@@ -27,11 +27,6 @@ in Settings.
 
 **Photos.** When you insert a picture, the app uses Apple's photo picker. NotesCraft only receives
 the pictures you select and does not get access to the rest of your library.
-
-**Calculator pen.** When you write a calculation with the calculator pen, the strokes are read by a
-small recognizer that is part of the app and runs on your device. Nothing you write is sent anywhere.
-It is either a small pretrained network that comes with the app or the shapes you taught it; the
-network was trained before it was bundled and never learns from what you write.
 
 **Settings.** Preferences such as the selected pen, colours, scribble and layout options, and your
 last reading position in each document are kept in the app's local settings on the device.
@@ -83,6 +78,6 @@ date. Changes that affect data handling will be described in the app's release n
 
 ## Contact
 
-Questions about this policy: **[contact email]**
+Questions about this policy: **hello@skyware.ch**
 
-**[Developer name / company, postal address if required in your country]**
+**Skyware, Switzerland**
