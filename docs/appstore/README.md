@@ -52,6 +52,9 @@ otherwise publish that file on any public page and change `privacy_url.txt`.
 
 ## Review notes (paste into "App Review Information")
 
+After the Guideline 2.1 "Information Needed" message of 30 Nov 2026 the notes are longer and come with a
+screen recording: use [`review-notes.md`](review-notes.md). The short text below was the first submission's.
+
 > NotesCraft is a notebook for iPad, iPhone and Mac (Apple Pencil is recommended on iPad). It needs no account and no sign-in. Notes are saved as files in a
 > folder the reviewer chooses on first launch (any folder in the Files app, for example "On My iPhone", or in Finder on the Mac).
 > On iPad, drawing with a finger is off by default (Apple Pencil draws); it can be switched on in Settings ▸ Apple Pencil (turn "Apple Pencil only" off). On iPhone and Mac the finger or the mouse draws. The camera
