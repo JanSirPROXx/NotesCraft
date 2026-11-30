@@ -1,4 +1,4 @@
-NotesCraft es un cuaderno para iPad y Apple Pencil que guarda tus notas donde tú quieras: en archivos normales dentro de una carpeta que eliges, en el iPad, en iCloud Drive o con otro proveedor de la app Archivos. Sin cuenta, sin anuncios, sin seguimiento.
+NotesCraft es un cuaderno para iPad, iPhone y Mac que guarda tus notas donde tú quieras: en archivos normales dentro de una carpeta que eliges, en el dispositivo, en iCloud Drive o con otro proveedor. Sin cuenta, sin anuncios, sin seguimiento.
 
 ESCRIBE COMO EN PAPEL
 • Pluma estilográfica, bolígrafo, pincel y lápiz, con presión e inclinación
@@ -25,4 +25,4 @@ TUYO
 • Funciona sin conexión; solo el Mercado usa la red
 • English, Deutsch, Français, Español e Italiano: eliges el idioma en Ajustes
 
-Se recomienda Apple Pencil. Dibujar con el dedo se puede activar en Ajustes.
+En el iPad se recomienda Apple Pencil. En el iPhone y en el Mac se dibuja con el dedo o con el ratón; en el iPad, dibujar con el dedo se puede activar en Ajustes.

@@ -1,6 +1,6 @@
 # NoteCraft – Agent Guide
 
-Clean-room, native Swift notebook app for iPad and Apple Pencil (the package also builds on macOS, only as the host for `swift test`), modelled on the classic
+Clean-room, native Swift notebook app for iPad and Apple Pencil, also running on iPhone and on the Mac as Mac Catalyst (the package also builds on macOS with AppKit, only as the host for `swift test`), modelled on the classic
 GoodNotes workflow. Product scope and philosophy live in [`Plan.md`](Plan.md); user-facing
 behaviour in [`README.md`](README.md); file format in [`docs/FORMAT.md`](docs/FORMAT.md);
 remaining feature gaps in [`docs/PARITY.md`](docs/PARITY.md).
@@ -106,6 +106,15 @@ English, German, French, Spanish and Italian; the iPad's language by default, Se
 
 Open documents are closed from the ✕ on their tab (`closeTab`, id `closeTab`) and from the ✕ in the library's open-documents list (`closeOpenDocument`); closing saves first. Files are picked with `FilePicker` (a UIKit `UIDocumentPickerViewController`), not `.fileImporter`: a SwiftUI importer attached under another presentation (the library's sheets, a menu) is silently dropped, which is how "Import PDF" in the ⋯ menu once did nothing. Only macOS keeps `.fileImporter`.
 
+## Platforms: iPad, iPhone, Mac
+
+One app target (`NoteCraft`, bundle ID `ch.skyware.notescraft`) for iPhone and iPad (`TARGETED_DEVICE_FAMILY` `1,2`) and for the Mac as Mac Catalyst, so one App Store Connect record sells all three (universal purchase). The iPad with Apple Pencil is the reference for ink feel and layout; do not trade it for the others.
+- `Platform.swift`: `Device.isPhone` / `isMac` / `expectsPencil` and the `compactWidth` environment value (a narrow window: an iPhone upright, Slide Over; read once at the root, `readsCompactWidth()`). The Library has its own narrow header and a two-column grid; the editor already scrolls its bars.
+- Input: only the iPad starts with Pencil-only drawing (`Device.expectsPencil`); on an iPhone the finger inks and two fingers move the page, on the Mac a click of the mouse or trackpad inks (`DrawingView.isFingerLike`, `.indirectPointer`). Scrolling and zoom surfaces keep `.direct` only, so a drag with the mouse draws and the scroll wheel, trackpad and ⌘+ / ⌘− (Page menu) move and zoom the paper.
+- The Mac build is sandboxed (`Config/NoteCraft-Mac.entitlements`: user-selected read/write, app-scope bookmarks, network client). Storage folders are remembered through a security-scoped bookmark there (`VaultController.bookmarkCreation`), the minimal bookmark on iOS. Mac Catalyst has no `UIUpdateLink` (guarded in `DrawingView`) and no camera scanner (the button is disabled where `VNDocumentCameraViewController.isSupported` is false). The UI renders in the scaled-iPad idiom (77 %), which is why a 1280 x 800 pt Mac window is 1663 x 1039 pt of UIKit.
+- Debug builds take `--ui-test-storage=<name>` (a storage folder in the app's Documents, no system folder picker) and, on the Mac, `--ui-test-window=<w>x<h>` (window size in UIKit points). The Mac Debug build also has a Debug menu with "Save Window Snapshot" (⌘⌥⇧9), which draws the key window at 2x into `/private/tmp/notecraft-shots/<n>.png`, the only folder its entitlements (`NoteCraft-Mac-Debug.entitlements`) add.
+- XCUITest cannot be run for the Mac from here (macOS asks for an automation approval), and `NoteCraftUITests` use iOS-only gestures: the Mac is checked by launching the app and by the snapshot. `NoteCraftMacUITests` holds only the screenshot tour for when automation is allowed.
+
 ## Build and test
 
 ```sh
@@ -114,6 +123,10 @@ swift test                       # core, rendering and vault tests (macOS)
 xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad \
   -destination 'platform=iOS Simulator,name=iPad Pro 11-inch (M5)' build
 xcodebuild ... test              # includes the iPad UI tests
+xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad \
+  -destination 'platform=iOS Simulator,name=iPhone 17' build           # iPhone
+xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad \
+  -destination 'platform=macOS,variant=Mac Catalyst' build             # Mac
 ```
 
 ## Conventions

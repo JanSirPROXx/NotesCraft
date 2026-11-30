@@ -1,8 +1,8 @@
-# iOS App Store release
+# App Store release (iPhone, iPad and Mac)
 
 One-time setup (needs the Apple Developer account, cannot be scripted):
 
-1. App Store Connect → Apps → **+** → New App. Platform iOS, bundle ID `ch.skyware.notescraft`
+1. App Store Connect → Apps → **+** → New App. Platform iOS (the Mac is added later with **Add Platform** → macOS on the same record), bundle ID `ch.skyware.notescraft`
    (register it under Certificates, Identifiers & Profiles first if it is missing), choose a SKU.
 2. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and set `DEVELOPMENT_TEAM`
    (gitignored; never commit signing details).
@@ -14,10 +14,13 @@ One-time setup (needs the Apple Developer account, cannot be scripted):
 4. App Privacy: "Data Not Collected" matches the app (no backend, no analytics, no accounts).
    `Sources/NoteCraft/PrivacyInfo.xcprivacy` declares the required-reason APIs in use
    (UserDefaults `CA92.1`, file timestamps `C617.1`/`3B52.1`); update it when adding such APIs.
-5. Screenshots: iPad 13" (2064×2752) is required. The app is iPad only (`TARGETED_DEVICE_FAMILY` is `2`),
-   so no iPhone screenshots are needed. `scripts/screenshots.sh` renders them on the "iPad Pro 13-inch (M5)"
-   simulator into `docs/screenshots/appstore/` (the debug build fills each new document with a sample page,
-   see `ScreenshotScenes.swift`; Release builds contain none of it). Re-run it after UI changes.
+5. Screenshots: iPad 13" (2064×2752), iPhone 6.9" (1320×2868) and Mac (2880×1800 or 2560×1600) are required, one set per
+   language. The raw shots come from `scripts/screenshots.sh` (iPad: "iPad Pro 13-inch (M5)" simulator into
+   `docs/screenshots/appstore/`; iPhone: `DEVICE="iPhone 17 Pro Max" OUT=docs/screenshots/appstore-iphone scripts/screenshots.sh`)
+   and, for the Mac, from the debug app's "Save Window Snapshot" (see AGENTS.md, Platforms) into
+   `docs/screenshots/appstore-mac/` (the debug build fills each new document with a sample page, see
+   `ScreenshotScenes.swift`; Release builds contain none of it). `scripts/store_art.py` (iPad) and
+   `scripts/store_art_devices.py iphone|mac` turn them into the store images. Re-run after UI changes.
 6. Export compliance is answered in `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`).
 
 Before each release:
@@ -37,9 +40,10 @@ Each release:
 ```sh
 # bump MARKETING_VERSION in project.yml for a new version, then
 xcodegen generate
-scripts/release-ios.sh        # tests, archives, uploads; build number defaults to a timestamp
+scripts/release-ios.sh        # iPhone and iPad: tests, archives, uploads; build number defaults to a timestamp
+scripts/release-mac.sh        # the Mac build (Mac Catalyst), same record; its own build number
 ```
 
 Then pick the processed build in App Store Connect, test it through TestFlight, and submit for review.
 Review notes worth including: the app opens `.notecraft` packages from the Files app, the camera is used only
-for scanning paper documents, and drawing with a finger is off by default (Apple Pencil draws).
+for scanning paper documents, and on the iPad drawing with a finger is off by default (Apple Pencil draws); on the iPhone and the Mac the finger or the mouse draws.

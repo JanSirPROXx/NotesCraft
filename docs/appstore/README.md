@@ -36,9 +36,10 @@ otherwise publish that file on any public page and change `privacy_url.txt`.
 - **Export compliance:** no non-exempt encryption (`ITSAppUsesNonExemptEncryption` is `NO` in the Info.plist).
 - **Privacy manifest:** `Sources/NoteCraft/PrivacyInfo.xcprivacy` (no tracking, no collected data; UserDefaults and
   file-timestamp reasons).
-- **Platform:** iPad only. The listing needs 13-inch iPad screenshots (2064 × 2752); `scripts/screenshots.sh` makes
-  them in English. The other locales use the English screenshots until localized ones are made (the tour and its sample
-  pages are English).
+- **Platforms:** iPhone and iPad (one iOS version, universal) and Mac (a macOS version of the same record, built as Mac Catalyst,
+  same bundle ID). Screenshots: iPad 13" (2064 × 2752), iPhone 6.9" (1320 × 2868) and Mac (2880 × 1800); each language has its own
+  set (`scripts/store_art.py`, `scripts/store_art_devices.py`). Mac (Apple silicon) and Vision Pro availability of the *iOS* app stay
+  unticked: the Mac has its own build.
 - **Price:** paid app, one-time purchase of CHF 5 (Pricing and Availability; can be changed at any time without a
   new version). No in-app purchases, no subscriptions.
 - **Copyright:** `© 2026 Skyware`.
@@ -51,9 +52,9 @@ otherwise publish that file on any public page and change `privacy_url.txt`.
 
 ## Review notes (paste into "App Review Information")
 
-> NotesCraft is an iPad notebook for Apple Pencil. It needs no account and no sign-in. Notes are saved as files in a
-> folder the reviewer chooses on first launch (any folder in the Files app, for example "On My iPad").
-> Drawing with a finger is off by default (Apple Pencil draws); it can be switched on in Settings ▸ Apple Pencil (turn "Apple Pencil only" off). The camera
+> NotesCraft is a notebook for iPad, iPhone and Mac (Apple Pencil is recommended on iPad). It needs no account and no sign-in. Notes are saved as files in a
+> folder the reviewer chooses on first launch (any folder in the Files app, for example "On My iPhone", or in Finder on the Mac).
+> On iPad, drawing with a finger is off by default (Apple Pencil draws); it can be switched on in Settings ▸ Apple Pencil (turn "Apple Pencil only" off). On iPhone and Mac the finger or the mouse draws. The camera
 > is used only for scanning paper documents into a notebook. The Marketplace (sidebar) downloads free themes, stickers
 > and templates from a public GitHub folder; the app also contains the starter packs, so it works offline. The language
 > follows the iPad and can be changed in Settings ▸ Language.
