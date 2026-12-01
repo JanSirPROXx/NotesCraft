@@ -1186,8 +1186,13 @@ struct Workspace: View {
           }
         },
         onLongPress: { point in
+          // A bar with nothing to paste only gets in the way of the pen.
+          guard !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty) else {
+            return false
+          }
           activePage = index
           pasteSpot = (index, point)
+          return true
         },
         onLoopHold: circleToLasso && tool == .pen
           ? { point in

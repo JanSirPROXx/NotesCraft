@@ -43,7 +43,9 @@ By default only Apple Pencil draws; one finger scrolls notebooks or pans whitebo
 Fingers still operate everything else: tap tools and objects, and drag an existing lasso selection (or its resize/rotate handles). Finger drawing can be enabled explicitly in Settings. The first Pencil contact
 restores Pencil-only ink; fingers then navigate. Pencil owns its active stroke, other contacts cannot replace it,
 and scrolling/pinch gestures are suspended while the Pencil is down. Broad direct
-contacts are filtered. Disable Apple Pencil only in Settings to draw with fingers. Without Pencil-only mode, two fingers scroll while drawing; one finger scrolls in
+contacts are filtered. A hand resting on the page is not a finger: taps and holds only count for a single
+fingertip, so a resting hand never opens the Paste bar under the pen. Hold one finger on the page to paste
+what was copied; with nothing copied, a hold shows nothing. Disable Apple Pencil only in Settings to draw with fingers. Without Pencil-only mode, two fingers scroll while drawing; one finger scrolls in
 read-only mode. Double-tap a supported Pencil to switch between the eraser and the previous
 tool.
 

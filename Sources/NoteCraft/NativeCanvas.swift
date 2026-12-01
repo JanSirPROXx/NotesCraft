@@ -19,7 +19,9 @@ import SwiftUI
   var onTransformSelection: ((SelectionTransform) -> Void)? = nil
   var onSelectionMenu: (() -> Void)? = nil
   // A long finger press on empty paper (document point), e.g. to offer "Paste" there.
-  var onLongPress: ((Point) -> Void)? = nil
+  // True when the owner showed something for the hold (the paste bar); only then does a finger that
+  // was inking give up its stroke.
+  var onLongPress: ((Point) -> Bool)? = nil
   // The pen was held still where it came down (document point). True when that was a press on a
   // loop that has just become a selection, so the touch must not leave a dot behind.
   var onLoopHold: ((Point) -> Bool)? = nil
@@ -609,6 +611,9 @@ enum PencilAction {
       return types
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+      // A contact whose end this view never heard of (it went to another view) must not count.
+      fingersDown = fingersDown.filter { $0.phase != .ended && $0.phase != .cancelled }
+      for touch in touches where Self.isFingerLike(touch) { fingersDown.insert(touch) }
       guard let configuration else { return }
       configuration.onTouchDown?()
       let pencil = touches.first { $0.type == .pencil }
@@ -681,6 +686,7 @@ enum PencilAction {
       invalidateInk()
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+      fingersDown.subtract(touches)
       guard let touch = activeTouch, touches.contains(touch) else { return }
       InkActivity.shared.ended()
       append(touch)
@@ -698,6 +704,7 @@ enum PencilAction {
       if let inkRect { setNeedsDisplay(inkRect) } else { setNeedsDisplay() }
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+      fingersDown.subtract(touches)
       guard let touch = activeTouch, touches.contains(touch) else { return }
       InkActivity.shared.ended()
       // What the eraser already wiped from the screen has to stay gone; dropping the gesture would
@@ -763,7 +770,7 @@ enum PencilAction {
     private lazy var fingerTap = UITapGestureRecognizer(
       target: self, action: #selector(fingerTapped(_:)))
     @objc private func fingerTapped(_ gesture: UITapGestureRecognizer) {
-      guard gesture.state == .ended, let configuration, activeTouch == nil,
+      guard gesture.state == .ended, let configuration, activeTouch == nil, isFingertip(alone: false),
         configuration.tool == .lasso || configuration.calculator
           // A finger that inks reaches the tape through `finish`; peeling twice would cover it again.
           || (configuration.tool == .tape && (configuration.pencilOnly || pencilSeen))
@@ -775,8 +782,23 @@ enum PencilAction {
     }
     private lazy var fingerHold = UILongPressGestureRecognizer(
       target: self, action: #selector(fingerHeld(_:)))
+    // The contacts of fingers (and of a hand) on this page right now, and the one the finger tap
+    // or hold follows.
+    private var fingersDown: Set<UITouch> = []
+    private weak var gestureTouch: UITouch?
+    // Larger than a fingertip pressed firmly, smaller than the heel or edge of a hand.
+    static let fingertipRadius: CGFloat = 32
+    // A hand resting on the glass between two lines is a still contact, which is all a long press
+    // is. Taken for one, it put the paste bar right above the hand, where the pen comes down next,
+    // and the first touch of the pen went to the bar instead of the paper. A tap or a hold is a
+    // fingertip: a broad contact is a hand, and so is more than one contact for a hold.
+    private func isFingertip(alone: Bool) -> Bool {
+      guard let touch = gestureTouch, touch.majorRadius <= Self.fingertipRadius else { return false }
+      return !alone || fingersDown.count <= 1
+    }
     @objc private func fingerHeld(_ gesture: UILongPressGestureRecognizer) {
-      guard gesture.state == .began, let configuration, let onLongPress = configuration.onLongPress
+      guard gesture.state == .began, let configuration, let onLongPress = configuration.onLongPress,
+        isFingertip(alone: true)
       else { return }
       let p = gesture.location(in: self)
       let scale = bounds.width / configuration.page.dimensions.x
@@ -788,6 +810,7 @@ enum PencilAction {
       {
         return
       }
+      guard onLongPress(point) else { return }
       // A finger that is allowed to ink would otherwise leave a dot behind the menu.
       if let touch = activeTouch, Self.isFingerLike(touch) {
         InkActivity.shared.ended()
@@ -795,7 +818,6 @@ enum PencilAction {
         activeTouch = nil
         setNeedsDisplay()
       }
-      onLongPress(point)
     }
     private lazy var boardPan = UIPanGestureRecognizer(
       target: self, action: #selector(panBoard(_:)))
@@ -813,7 +835,12 @@ enum PencilAction {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch)
       -> Bool
     {
-      Self.isFingerLike(touch) && touch.majorRadius < 60 && activeTouch?.type != .pencil
+      let accepted =
+        Self.isFingerLike(touch) && touch.majorRadius < 60 && activeTouch?.type != .pencil
+      if accepted, gestureRecognizer === fingerHold || gestureRecognizer === fingerTap {
+        gestureTouch = touch
+      }
+      return accepted
     }
     func configureScrolling() {
       let board = configuration?.viewport != nil
