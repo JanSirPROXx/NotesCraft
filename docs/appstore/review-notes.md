@@ -11,8 +11,8 @@ universal build with iPhone and Mac goes up instead, change the first sentence a
 1. Record the screen on a **physical iPad** with the newest iPadOS (Control Center ▸ Screen Recording),
    starting at the Home Screen with a tap on the app icon. Keep it to 2 to 3 minutes: choose the
    storage folder, create a notebook, write with Apple Pencil, change colour and thickness, eraser,
-   lasso, a shape (draw a line, hold still), insert an image, search, import a PDF and write on it,
-   export as PDF, open Settings. The app has no account, no user content shared with others and no
+   lasso, a shape (draw a line, hold still), search, import a lecture PDF and write on its slides,
+   write out a maths exercise by hand, export as PDF, open Settings. The app has no account, no user content shared with others and no
    paid content inside the app, so the three flows Apple lists do not apply; say so in the video's
    first words or in a caption.
 2. Upload the video somewhere that needs no login (an unlisted link) and put the link on the first
@@ -26,14 +26,14 @@ universal build with iPhone and Mac goes up instead, change the first sentence a
 Screen recording on a physical iPad with Apple Pencil, latest iPadOS, starting with launching the app: <LINK>
 
 PURPOSE AND AUDIENCE
-NotesCraft is a handwriting notebook for iPad and Apple Pencil, for students, teachers and professionals who take notes by hand, annotate PDFs and want their notebooks as ordinary files. It replaces paper notebooks and loose printouts with one place to write, draw, search and export. It is a paid app (one-time purchase); there are no in-app purchases and no subscriptions.
+NotesCraft is a handwriting notebook for iPad and Apple Pencil, made for students. It is used to take notes directly on the PDF slides of a lecture and to work through maths by hand: exercises, derivations and proofs, with a pen, an eraser, shapes for diagrams and graphs, and a lasso to move or resize what was written. It replaces paper notebooks and printed slides with one place to write, search and export, and every notebook is an ordinary file in Files or iCloud Drive that the student keeps. It is a paid app (one-time purchase); there are no in-app purchases and no subscriptions.
 
 HOW TO TRY IT (no account, no sign-in and no demo data are needed)
 1. Launch the app and choose a storage folder on first start, for example "On My iPad". Notes are saved as files in that folder.
 2. Tap New and create a notebook, then open it.
 3. Write with Apple Pencil. If no Pencil is at hand: Settings > Apple Pencil > turn off "Apple Pencil only"; a finger then draws and two fingers scroll and zoom. (With "Apple Pencil only" on, which is the default on iPad, a finger moves the page and does not draw.)
 4. Try the pen colours and thickness in the bar, the eraser, the lasso (circle some ink, then drag it), Shapes (draw a line or circle and hold the tip still for half a second to straighten it), Text, Images, Search and Export as PDF.
-5. To annotate a PDF, use Import and pick any PDF from the Files app; no sample file is needed. The ink is saved into the PDF.
+5. To annotate lecture slides, use Import and pick any PDF from the Files app (for example a presentation exported from Keynote or PowerPoint); no sample file is needed. Write on the slides as on paper; the ink is saved into the PDF and Export gives a PDF with the notes on it.
 6. The Marketplace (in the library's sidebar) offers free themes, stickers and page templates; Get installs one.
 
 EXTERNAL SERVICES
