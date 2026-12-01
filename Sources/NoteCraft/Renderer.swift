@@ -786,8 +786,16 @@ actor DocumentRenderWorker {
   private var covers: [String: (Date, Data)] = [:]
   private var coverOrder: [String] = []
 
-  func exportPDF(_ package: NotebookPackage) throws -> Data {
-    try autoreleasepool { try PDFEditor.export(package) }
+  // `yielding`: the export of an autosave runs for seconds on a long document, so between two pages
+  // it gives way while the pen is writing instead of taking CPU from the ink.
+  func exportPDF(_ package: NotebookPackage, yielding: Bool = false) throws -> Data {
+    try autoreleasepool {
+      try PDFEditor.export(
+        package,
+        afterPage: yielding
+          ? { _ in InkActivity.shared.waitUntilIdle(grace: .milliseconds(300), maxWait: .seconds(1)) }
+          : nil)
+    }
   }
 
   func cover(_ entry: VaultEntry) async throws -> Data? {

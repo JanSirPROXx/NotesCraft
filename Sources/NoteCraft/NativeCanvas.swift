@@ -635,7 +635,10 @@ enum PencilAction {
         resetInput()
         activeTouch = touch
       }
-      if let activeTouch { append(activeTouch) }
+      if let activeTouch {
+        InkActivity.shared.began()
+        append(activeTouch)
+      }
       if configuration.tool == .pen { invalidateInk() }
       // A finger that grabbed a selection handle must move it instead of scrolling the page.
       if input.moveStart != nil { configureScrolling() }
@@ -679,6 +682,7 @@ enum PencilAction {
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
       guard let touch = activeTouch, touches.contains(touch) else { return }
+      InkActivity.shared.ended()
       append(touch)
       // Measured before `finish` empties the samples. The committed stroke is drawn into the page
       // cache by the model update, which repaints the same box; this covers the moment before.
@@ -695,6 +699,7 @@ enum PencilAction {
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
       guard let touch = activeTouch, touches.contains(touch) else { return }
+      InkActivity.shared.ended()
       // What the eraser already wiped from the screen has to stay gone; dropping the gesture would
       // bring the ink back as soon as the page is redrawn.
       if configuration?.tool == .eraser, input.moveStart == nil, !samples.isEmpty {
@@ -785,6 +790,7 @@ enum PencilAction {
       }
       // A finger that is allowed to ink would otherwise leave a dot behind the menu.
       if let touch = activeTouch, Self.isFingerLike(touch) {
+        InkActivity.shared.ended()
         resetInput()
         activeTouch = nil
         setNeedsDisplay()

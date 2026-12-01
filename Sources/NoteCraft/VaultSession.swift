@@ -98,6 +98,8 @@ struct WorkspaceTab: Identifiable {
   }
   @ObservationIgnored let files = VaultFiles()
   @ObservationIgnored let packages = PackageStore()
+  // What the autosave waits for; a test brings its own so it does not hold up other tests.
+  @ObservationIgnored var inkActivity = InkActivity.shared
   @ObservationIgnored private var listGeneration = 0
   var active: VaultSession? { sessions.first { $0.id == activeID } }
   var tabs: [WorkspaceTab] {
@@ -432,14 +434,28 @@ struct WorkspaceTab: Identifiable {
     session.generation += 1
     session.dirty = true
     session.status = tr("Unsaved changes")
+    scheduleSave(session)
+  }
+  // The autosave after a pause in the edits. It is the heaviest thing the app does on its own (the
+  // whole notebook is encoded again, a PDF is exported again), so it runs at a low priority and
+  // starts only when the pen has been up for a moment: a save that begins as the next stroke does
+  // takes the frames that stroke needs. Leaving the app, closing and switching documents still
+  // save at once.
+  private func scheduleSave(_ session: VaultSession) {
     session.saveTask?.cancel()
-    session.saveTask = Task {
+    let activity = inkActivity
+    session.saveTask = Task(priority: .utility) {
       try? await Task.sleep(for: .milliseconds(600))
       guard !Task.isCancelled else { return }
-      await save(session)
+      await activity.idle(grace: .seconds(1), maxWait: .seconds(10))
+      guard !Task.isCancelled else { return }
+      await save(session, background: true)
     }
   }
-  func save(_ session: VaultSession) async {
+  // `background`: the debounced autosave. Whatever was written while it ran is saved by the next
+  // scheduled one, not by an immediate second pass, which on a long document would be a second
+  // export started under the pen for as long as the writing goes on.
+  func save(_ session: VaultSession, background: Bool = false) async {
     guard session.entryKind != .image, session.dirty, !session.saving, !managing else { return }
     session.saving = true
     session.status = tr("Saving…")
@@ -456,7 +472,7 @@ struct WorkspaceTab: Identifiable {
         session.stamp = try await files.write(
           Data(session.markdown.utf8), to: session.url, expected: session.stamp)
       case .pdf:
-        let pdf = try await DocumentRenderWorker.shared.exportPDF(snapshot)
+        let pdf = try await DocumentRenderWorker.shared.exportPDF(snapshot, yielding: background)
         session.stamp = try await files.write(pdf, to: session.url, expected: session.stamp)
         if let sidecar = session.sidecarURL {
           var editable = snapshot
@@ -481,7 +497,7 @@ struct WorkspaceTab: Identifiable {
     }
     session.saving = false
     if session.dirty && session.generation != generation && session.lastFailure == nil {
-      await save(session)
+      if background { scheduleSave(session) } else { await save(session) }
     }
   }
   func saveCopy(_ session: VaultSession) async {
