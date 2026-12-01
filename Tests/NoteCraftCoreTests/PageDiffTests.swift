@@ -114,3 +114,23 @@ private func area(_ change: PageChange) -> Rect? {
   // Well under a frame each, with room for a busy machine.
   #expect(ContinuousClock.now - start < .seconds(1))
 }
+
+@Test func aPageWithOneStrokeOnTopAddsOneStroke() {
+  var old = Page()
+  old.strokes = [stroke(10, 10), stroke(40, 40)]
+  var new = old
+  new.strokes.append(stroke(80, 80))
+  #expect(new.addsOneStroke(to: old))
+  #expect(!old.addsOneStroke(to: old), "nothing added")
+  #expect(!old.addsOneStroke(to: new), "a stroke taken away")
+
+  var moved = new
+  moved.strokes[0] = stroke(12, 10)
+  #expect(!moved.addsOneStroke(to: old), "an earlier stroke changed as well")
+  var typed = new
+  typed.texts = [TextBox(origin: Point(5, 5), text: "and a text")]
+  #expect(!typed.addsOneStroke(to: old), "something else on the page changed as well")
+  var two = new
+  two.strokes.append(stroke(120, 120))
+  #expect(!two.addsOneStroke(to: old), "two strokes")
+}

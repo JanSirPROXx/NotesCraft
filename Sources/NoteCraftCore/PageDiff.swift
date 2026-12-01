@@ -90,3 +90,15 @@ public enum PageDiff {
       height: max(a.y + a.height, b.y + b.height) - minY)
   }
 }
+
+extension Page {
+  // Whether this page is `old` with one stroke added on top and nothing else changed. The canvas
+  // asks this for every committed stroke, on pages of thousands of strokes, so it is answered
+  // without copying them.
+  public func addsOneStroke(to old: Page) -> Bool {
+    guard strokes.count == old.strokes.count + 1 else { return false }
+    var rest = self
+    rest.strokes = old.strokes
+    return rest == old && strokes.dropLast().elementsEqual(old.strokes)
+  }
+}

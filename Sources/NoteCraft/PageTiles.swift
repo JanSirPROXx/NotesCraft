@@ -381,7 +381,14 @@
           let c = context(for: tile.id)
         {
           let size = grid.pixelSize(of: tile.id)
+          // The bitmap is empty, so the old picture is copied, not blended: blending ran alpha
+          // arithmetic over every pixel of the tile for each stroke, the largest single cost of
+          // committing one.
+          c.saveGState()
+          c.setBlendMode(.copy)
+          c.interpolationQuality = .none
           c.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+          c.restoreGState()
           applyPageTransform(c, tile.id)
           draw(c)
           store(c.makeImage(), in: tile)

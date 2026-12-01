@@ -55,6 +55,8 @@ struct WorkspaceTab: Identifiable {
   var lastSavedGeneration: UInt64 = 0
   var lastFailure: String?
   @ObservationIgnored var saveTask: Task<Void, Never>?
+  // The page last written to the reading positions, so a stroke on the same page writes nothing.
+  @ObservationIgnored var rememberedPage: UUID?
   init(url: URL, kind: VaultEntryKind, package: NotebookPackage, stamp: FileStamp? = nil) {
     self.url = url
     self.entryKind = kind
@@ -259,7 +261,13 @@ struct WorkspaceTab: Identifiable {
     else { return }
     let pages = session.document.package.notebook.pages
     let index = min(max(0, index), pages.count - 1)
+    // Every stroke makes its page the active one and ends up here. Decoding, encoding and writing
+    // all reading positions for a page that did not change cost a slice of every stroke.
+    guard session.currentPageIndex != index || session.rememberedPage != pages[index].id else {
+      return
+    }
     session.currentPageIndex = index
+    session.rememberedPage = pages[index].id
     var positions = readingPositions
     positions[session.url.vaultPath] = ReadingPosition(pageID: pages[index].id, index: index)
     readingPositions = positions
@@ -432,8 +440,11 @@ struct WorkspaceTab: Identifiable {
   func changed(_ session: VaultSession) {
     guard session.entryKind != .image else { return }
     session.generation += 1
-    session.dirty = true
-    session.status = tr("Unsaved changes")
+    // Observed properties notify on every write, also of the same value: written once per stroke
+    // they would redraw whatever shows them.
+    if !session.dirty { session.dirty = true }
+    let unsaved = tr("Unsaved changes")
+    if session.status != unsaved { session.status = unsaved }
     scheduleSave(session)
   }
   // The autosave after a pause in the edits. It is the heaviest thing the app does on its own (the

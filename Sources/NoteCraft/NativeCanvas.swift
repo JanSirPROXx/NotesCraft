@@ -57,11 +57,17 @@ import SwiftUI
 extension CanvasConfiguration {
   // What the canvas tells accessibility and UI tests; the calculations are named only when there are some.
   static func accessibilitySummary(of page: Page) -> String {
-    let answers = page.texts.filter { $0.calculation != nil }.count
-    let tapes = page.tapes
-    return "\(page.strokes.count - tapes.count) strokes"
+    // Asked for every page on screen at every update: one pass, nothing copied.
+    let answers = page.texts.reduce(0) { $0 + ($1.calculation != nil ? 1 : 0) }
+    var tapes = 0
+    var covered = 0
+    for stroke in page.strokes where stroke.isTape {
+      tapes += 1
+      if stroke.isCover { covered += 1 }
+    }
+    return "\(page.strokes.count - tapes) strokes"
       + (answers > 0 ? ", \(answers) calculations" : "")
-      + (tapes.isEmpty ? "" : ", \(tapes.count) tapes, \(tapes.filter(\.isCover).count) covered")
+      + (tapes == 0 ? "" : ", \(tapes) tapes, \(covered) covered")
   }
   var accessibilitySummary: String { Self.accessibilitySummary(of: page) }
   // Pens whose width follows the pen through a model; nil for the others.
@@ -1213,9 +1219,7 @@ extension DrawingView {
       new.page.strokes.last == pending, !Self.goesUnderTape(pending, on: new.page),
       let context = cachedPage?.context
     {
-      var previous = new.page
-      previous.strokes.removeLast()
-      if previous == old.page {
+      if new.page.addsOneStroke(to: old.page) {
         PageRenderer.stroke(pending, in: context)
         // Shapes bring handles and fills of their own; only plain ink has a tight box.
         guard pending.tool == .pen, pending.shape == nil else { return nil }
@@ -1238,9 +1242,7 @@ extension DrawingView {
       if let pending = input.pendingStroke, pending.tool == .pen || pending.tool == .shapes,
         input.moveStart == nil, new.page.strokes.last == pending
       {
-        var previous = new.page
-        previous.strokes.removeLast()
-        if previous == old.page {
+        if new.page.addsOneStroke(to: old.page) {
           tiles.append(pending)
           // On top for a moment, so the ink does not blink away, then the tiles are drawn again
           // with the tape over it.
