@@ -441,7 +441,13 @@
         if built >= 1 {
           deferred = true
           let placeholder = placeholders[id] ?? makePlaceholder(id)
-          placeholder.frame = frame
+          if placeholder.frame != frame {
+            placeholder.frame = frame
+            // With its outline given, the shadow is drawn without an offscreen pass.
+            if placeholder.layer.shadowOpacity > 0 {
+              placeholder.layer.shadowPath = UIBezierPath(rect: placeholder.bounds).cgPath
+            }
+          }
           continue
         }
         built += 1

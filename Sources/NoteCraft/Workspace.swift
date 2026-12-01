@@ -1307,10 +1307,14 @@ struct Workspace: View {
         importFile(.success(url))
         return true
       }
-      .frame(width: w, height: boardHeight ?? (w * p.dimensions.y / p.dimensions.x)).background(
-        .white
-      ).shadow(
-        color: Color.black.opacity(infinite ? 0 : 0.10), radius: infinite ? 0 : 6, y: 2)
+      .frame(width: w, height: boardHeight ?? (w * p.dimensions.y / p.dimensions.x))
+      // The shadow belongs to a plain sheet behind the page, not to the page: on the page it made
+      // Core Animation render the whole page (tiles, overlay, the live ink) offscreen again for
+      // every frame of ink, scroll and zoom, just to find its outline.
+      .background {
+        Rectangle().fill(.white).shadow(
+          color: Color.black.opacity(infinite ? 0 : 0.10), radius: infinite ? 0 : 6, y: 2)
+      }
     }.id(p.id)
   }
   private var lastPageHasContent: Bool {
