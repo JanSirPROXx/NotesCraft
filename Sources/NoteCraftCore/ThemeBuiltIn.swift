@@ -7,28 +7,29 @@ extension Theme {
     return result
   }
 
-  // How the app has always looked: a near-black library and a blue bar over the notebook. It is
-  // also the theme every other theme falls back to for a color it does not set.
+  // How the app looks by default: a near-black library and an indigo bar over the notebook, with a
+  // teal-blue accent. It is also the theme every other theme falls back to for a color it does not
+  // set.
   public static let classic: Theme = {
     var theme = Theme(
       id: "app.notecraft.classic", name: "Classic",
       light: palette([
         .background: "#F2F2F7", .surface: "#FFFFFF", .surfaceRaised: "#E5E5EA", .field: "#E3E3E8",
         .separator: "#D1D1D6", .textPrimary: "#1C1C1E", .textSecondary: "#6C6C70",
-        .textTertiary: "#8E8E93", .accent: "#0A6EC4", .accentText: "#FFFFFF",
-        .secondaryAccent: "#1B8FCF", .favorite: "#E0A100", .danger: "#D93025",
-        .editorSurround: "#D8DADD", .tabBar: "#DCE3EF", .toolBar: "#EEF2F8",
-        .toolBarText: "#1F335C", .toolSelection: "#2B4A78", .toolSelectionText: "#FFFFFF",
+        .textTertiary: "#8E8E93", .accent: "#067793", .accentText: "#FFFFFF",
+        .secondaryAccent: "#1BA1BB", .favorite: "#E0A100", .danger: "#D93025",
+        .editorSurround: "#D8DADD", .tabBar: "#E0E2F0", .toolBar: "#F1F2F9",
+        .toolBarText: "#292C57", .toolSelection: "#3A4073", .toolSelectionText: "#FFFFFF",
         .quickBar: "#FFFFFF", .quickBarText: "#1C1C1E", .quickBarOutline: "#0000002E",
         .sheet: "#F2F2F7", .sheetText: "#1C1C1E", .sheetSecondaryText: "#6C6C70",
       ]),
       dark: palette([
         .background: "#060606", .surface: "#0E0E0E", .surfaceRaised: "#2E2E2E", .field: "#1C1C1C",
         .separator: "#2E2E2E", .textPrimary: "#FFFFFF", .textSecondary: "#A1A1A1",
-        .textTertiary: "#737373", .accent: "#057AC7", .accentText: "#FFFFFF",
-        .secondaryAccent: "#32ADE6", .favorite: "#FFCC00", .danger: "#FF453A",
-        .editorSurround: "#1B1C1D", .tabBar: "#1F335C", .toolBar: "#2B4A78",
-        .toolBarText: "#FFFFFF", .toolSelection: "#FFFFFFD9", .toolSelectionText: "#1F335C",
+        .textTertiary: "#737373", .accent: "#047B95", .accentText: "#FFFFFF",
+        .secondaryAccent: "#3CCADD", .favorite: "#FFCC00", .danger: "#FF453A",
+        .editorSurround: "#1B1C1D", .tabBar: "#292C57", .toolBar: "#3A4073",
+        .toolBarText: "#FFFFFF", .toolSelection: "#FFFFFFD9", .toolSelectionText: "#292C57",
         .quickBar: "#292B2E", .quickBarText: "#FFFFFF", .quickBarOutline: "#FFFFFF2E",
         .sheet: "#1C1C1E", .sheetText: "#FFFFFF", .sheetSecondaryText: "#98989F",
       ]))
