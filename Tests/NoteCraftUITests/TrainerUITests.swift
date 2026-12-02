@@ -26,7 +26,8 @@ final class TrainerUITests: XCTestCase {
   @MainActor func testWritingOnThePadDoesNotMoveIt() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
-    app.launchArguments = ["--ui-test-reset-input"]
+    // The trainer is part of the calculator pen, which the 1.0 release leaves out.
+    app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
     app.launch()
     openTrainer(app)
 
@@ -55,7 +56,8 @@ final class TrainerUITests: XCTestCase {
   @MainActor func testTheTrainerSaysWhichRecognizerReads() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
-    app.launchArguments = ["--ui-test-reset-input"]
+    // The trainer is part of the calculator pen, which the 1.0 release leaves out.
+    app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
     app.launch()
     openTrainer(app)
     let use = app.buttons["trainerUsePersonal"]
