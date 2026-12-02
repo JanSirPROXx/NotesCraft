@@ -1,195 +1,32 @@
 # NotesCraft
 
-A clean-room native Swift notebook app for iPad and Apple Pencil. No third-party runtime
-libraries, account system, proprietary cloud service, or AI features. Notes are portable
-`.notecraft` packages, alongside ordinary PDFs and Markdown files. Choose a storage folder
-on launch, including an existing Obsidian vault or a connected file provider.
+Handwritten notes for iPad, iPhone and Mac, saved as ordinary files in a folder you choose.
+No account, no ads, no tracking.
 
-<img src="docs/screenshots/new-menu.png" width="760" alt="NotesCraft Documents library and New menu on iPad">
+<p align="center">
+  <img src="docs/screenshots/readme/ipad-notes.jpg" width="32%" alt="Handwritten physics notes on iPad">
+  <img src="docs/screenshots/readme/ipad-circuit.jpg" width="32%" alt="Circuit diagram with cleaned-up lines on iPad">
+  <img src="docs/screenshots/readme/ipad-graph.jpg" width="32%" alt="Hand-drawn function graph on grid paper on iPad">
+</p>
+
+## How it works
+
+1. **Pick a folder** on your device, in iCloud Drive or with another file provider.
+2. **Write** with Apple Pencil on iPad, or with a finger or mouse on iPhone and Mac. Hold a stroke to turn it into a clean shape, scribble over ink to erase it.
+3. **Keep your files.** Notebooks and whiteboards are open `.notecraft` packages, PDFs are annotated directly and Markdown stays Markdown.
+
+<p align="center">
+  <img src="docs/screenshots/readme/ipad-whiteboard.jpg" width="37%" alt="Whiteboard mind map with stickers on iPad">
+  <img src="docs/screenshots/readme/iphone-notes.jpg" width="22.8%" alt="The same physics notes on iPhone">
+  <img src="docs/screenshots/readme/ipad-library.jpg" width="37%" alt="Document library on iPad">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/readme/mac-notes.jpg" width="100%" alt="NotesCraft on the Mac">
+</p>
 
 ## Build
 
-Requires Xcode 16 or newer with Swift 6, macOS 14 / iPadOS 17 or newer.
+Open `NoteCraft.xcodeproj` in Xcode 16 or newer and run the `NoteCraft-iPad` scheme.
 
-- Open `NoteCraft.xcodeproj`, select the NoteCraft-iPad scheme and an iPad destination.
-- To run on a physical device, choose your own signing team in Xcode.
-- `swift test` runs core, rendering and vault integration tests on macOS (the package builds there only as a test host; the app itself is iPad only).
-- The `NoteCraft-iPad` scheme runs the folder-picker, drawing and whiteboard UI test on an iPad simulator.
-- Optional: `xcodegen generate` regenerates the checked-in project from `project.yml`.
-
-## Workflow
-
-On both Mac and iPad, choose a storage folder first. The Documents library shows the
-folder's existing files and subfolders, with a dark sidebar, favorites, search, grid/list
-views and document previews. Each item has a visible actions menu for rename, move,
-duplicate and Move to Trash. Breadcrumbs navigate parent folders; sorting and grid/list
-choice persist. Trash stores files and folders inside `.notecraft-trash` in the selected
-vault. Restore returns an item to its original path and refuses to replace existing files.
-Permanent deletion and Empty Trash have confirmation dialogs. Moving a PDF also moves
-its editable sidecar; open sessions and favorites follow renamed/moved paths. New creates notebooks, whiteboards, Markdown documents or
-folders in the current directory; Import copies files into that directory. A remembered
-folder can be opened explicitly on the next launch. Connecting a vault does not import,
-convert or rewrite its existing files.
-
-Open PDFs to annotate the original file. Autosave writes standard PDF ink and text
-annotations, preserving existing annotations. A hidden adjacent `.filename.pdf.notecraft`
-package keeps the original background and editable NoteCraft objects; a SHA-256 digest
-invalidates it if another app changes the PDF. Markdown edits save UTF-8 directly to the
-original `.md` file, preserving wiki links as text. Markdown preview uses Apple's Markdown
-renderer, rather than Obsidian-specific plugins. Opening an image creates a separate
-editable notebook, preserving the image file.
-
-By default only Apple Pencil draws; one finger scrolls notebooks or pans whiteboards.
-Fingers still operate everything else: tap tools and objects, and drag an existing lasso selection (or its resize/rotate handles). Finger drawing can be enabled explicitly in Settings. The first Pencil contact
-restores Pencil-only ink; fingers then navigate. Pencil owns its active stroke, other contacts cannot replace it,
-and scrolling/pinch gestures are suspended while the Pencil is down. Broad direct
-contacts are filtered. A hand resting on the page is not a finger: taps and holds only count for a single
-fingertip, so a resting hand never opens the Paste bar under the pen. Hold one finger on the page to paste
-what was copied; with nothing copied, a hold shows nothing. Disable Apple Pencil only in Settings to draw with fingers. Without Pencil-only mode, two fingers scroll while drawing; one finger scrolls in
-read-only mode. Double-tap a supported Pencil to switch between the eraser and the previous
-tool.
-
-Draw a shape and hold the tip still for about 0.45 seconds to clean it up: lines, circles and
-ellipses, rectangles, diamonds, triangles, right angles, arrows (shaft plus two barbs in one
-stroke), arcs and half circles, and any open or closed polyline, which keeps its corners and
-straightens its sides. A smooth curve (a graph, an S-bend, a curved arrow with its head drawn in
-the same stroke) becomes a clean spline through your path: jitter is averaged out, peaks and end
-points stay where you drew them. Handwriting, loops and sharp zigzags are left alone. Continue dragging before lifting to
-resize the shape; closed shapes retain their center. Scribble back and forth over handwriting
-with the pen to erase it in one undoable step. The scribble sweeps out a zone whose reach follows
-how tightly it was drawn: a small scrub is precise, a big loose one also catches ink it did not
-quite touch. A stroke is erased whole, from pen down to pen up, never in pieces: one with at
-least 80 % of its length inside the zone goes, and so does a longer line (a wire, an underline)
-that was scribbled over on several sweeps. The ink that will go turns
-red while you scribble. A loose scribble across nothing but long lines stays ink, so a symbol
-drawn over a wire is not mistaken for an eraser gesture. After an uncertain case a "Keep as ink"
-button appears for a few seconds; Settings sets the hint to Off, When unsure or Always.
-Both gestures can be disabled in Settings. Circle to lasso: draw a loop around ink with the pen as usual, lift, then hold the pen still on the loop for about half a second; the loop turns into a lasso selection of what it encloses and touches (the loop itself leaves the page), and the pen returns once the selection is dismissed. A circle around a word stays a circle unless it is held; Settings switches the gesture off. The eraser shows its reach as a ring that follows the pencil (and hovers with it on
-supported iPads), and it sweeps the path between samples so a quick swipe leaves nothing
-behind. Lasso handwriting, images and text, then drag inside the selection to
-move the group with a live preview; release commits one undoable change.
-
-Notebooks scroll vertically by default, like Goodnotes, and pinching zooms the whole document
-(50 % to 600 %) around your fingers, so every page is at the same zoom. Settings switches to
-horizontal pages: a swipe then settles on exactly one page (zoomed in, swipes pan inside the page and a swipe from its edge turns to the next page at the same zoom), and swiping past the last page turns the
-blank page waiting there into a real one with the previous page's paper, orientation and
-dimensions; undo removes it. At the bottom of a vertical notebook, pull upward beyond the end and
-hold for a moment to append the same kind of page. Opening or closing the page sidebar, rotating the
-iPad or entering Split View keeps the page and the place on it. In finger-drawing mode use
-two fingers; with Pencil-only or read-only mode use one finger. On Mac, continue scrolling
-downward at the end with the trackpad. The new page retains
-the format but does not duplicate PDF content. Whiteboards support finger pan and two-finger
-pinch zoom on iPad (pan uses two fingers unless Pencil-only mode is enabled), and trackpad scrolling/magnification on Mac. Whiteboard export fits the
-content, including objects outside the initial page area. Open documents appear in the
-workspace tab strip on both platforms. Changes autosave after a short pause and when
-returning to the library. Failed saves keep changes in memory and show an error; concurrent
-external changes are rejected instead of overwritten.
-
-Select a toolbar tool; tap it again for settings. The pen supports fountain, ballpoint,
-brush and pencil styles (the pencil is graphite with a paper grain that stays fixed to the page, wider when pressed harder or laid on its side), pressure/tilt, fountain tip sharpness, pressure sensitivity and flatness with a live
-preview, stroke stabilization, custom colors, hex entry and three persistent thickness
-presets. Erasure supports precision splits and whole strokes, with highlighter-only and
-auto-deselect options. Highlighter ink renders beneath pen ink. Closed shapes support fill.
-Lasso filters select handwriting, images and text, with cut/copy/paste, deletion, recoloring,
-direct corner resize and rotation handles, cropped PNG export and a named reusable element
-library. Elements preserve handwriting, images and rotated text across notebooks and vaults. Text boxes support font,
-size, alignment, width, border and background; with the text tool, touch a box to select it and drag it to move it; its handles widen, scale and rotate it, a tap on the selected box edits it, and a tap beside it lets go. Images can
-be imported from Files or Photos, dropped as file URLs, moved, pinched and rotated.
-
-Tape is for learning by covering the answer. Pick the tape tool and draw a strip over a word, a
-formula or a whole line: it lies on top of everything on the page (ink, images, text boxes, a
-PDF) and hides it. Tap a strip to peel it back, tap it again to cover it; in read-only mode a
-tap does the same, so a page can be studied without a tool in hand. The eye in the bar reveals
-or covers every strip on the page for the next round. A strip is straight by default (nearly
-level or upright becomes exactly so) or follows the pen, and comes in four patterns, any color
-and any width. The eraser takes what can be seen: a covered strip goes as a whole and the
-writing it hid stays, a peeled strip lets the eraser through to the writing. Strips are moved,
-recolored and deleted with the lasso, and "Remove all tape on this page" is in the tool's
-settings. An exported PDF shows what the notebook shows: covered stays covered.
-
-Infinite scrolling (Settings, off by default) turns a notebook into one continuous vertical
-sheet: pages join without gaps, and a blank page is quietly appended below as soon as the last
-page holds anything, so writing never runs out of room. Page zoom is disabled in this mode.
-
-The thumbnail button reveals pages and bookmarks; its context menu inserts, duplicates,
-reorders and deletes pages. Horizontal navigation snaps to one page. The plus button opens paper templates.
-Settings ▸ Appearance sets Light, Dark or System, the accent and second color, and the theme: Classic, Sepia, Mono, or any theme added from Files (a folder with a theme.json, fonts and icons; see [docs/THEMES.md](docs/THEMES.md)). A theme changes colors, type, icons and how round things are, never what the app does.
-
-The library has a free **Marketplace**: themes, sticker packs, page templates and planners from a community catalog that is just a folder in this repository (`catalog/`). Browse by Home, Work, Study and Life, search, save packs for later, get one with a tap, and take it away again. Templates are offered in *New page*; a planner starts a notebook of its own. Every download is checked against the size and SHA-256 in the index, a pack never holds code, and anyone can add one with a pull request: see [docs/MARKETPLACE.md](docs/MARKETPLACE.md).
-
-Use the overflow menu for import, scan, paste, PDF forms, paper and page actions, and Settings. Settings (also the gear in the library) holds the preferences in one sheet: scrolling direction, infinite scrolling, adding pages by pulling past the last one, the page number and zoom indicators, Apple Pencil only, fast GPU ink, the pen gestures, stroke stabilization, which tools the toolbar shows and in what order, where undo and redo sit, the storage folder and the version.
-Navigate document opens a page-number jump, bookmarks and a PDF table of contents.
-PDF export retains outlines and remaps internal links after page reordering; links to
-removed pages are disabled. Export (toolbar or ⋯ menu) asks for the current page or the whole notebook and makes one PDF with the pages in notebook order; it renders off the main actor with a progress bar and can be cancelled.
-Fill PDF forms edits text fields, choices and checkboxes on the current page as an undoable
-change. Read-only fields, radio buttons and signatures are not edited.
-Password-protected PDFs prompt for a password and create an unlocked working PDF copy,
-leaving the encrypted original unchanged. Passwords are not stored.
-iPad scanning uses VisionKit on supported physical hardware. Read-only mode follows PDF
-links. PDF import appends backgrounds with original dimensions; multi-page PDF export
-retains vector ink, text and the original PDF backgrounds. Search covers text boxes and embedded PDF text, with page results and highlighted matches.
-
-<img src="docs/screenshots/trash.png" width="760" alt="Recoverable trash with Restore and Undo on iPad">
-
-## Architecture
-
-- **NoteCraftCore**: Codable, Sendable notebook/page/ink types, point transforms,
-  bounded-depth quadtree, lasso, erasure, shape recognition, package codec and actor I/O.
-- **NoteCraft**: SwiftUI folder library and observable document sessions, workspace and settings,
-  UIKit/AppKit pointer bridge, shared CoreGraphics rendering and PDFKit import.
-- **Tests**: Swift Testing coverage for package round trips and integrity, coordinate
-  transforms, spatial queries, selection, erasure, concurrent conflict-safe writes,
-  original PDF dimensions, searchable vector text, import and PNG rendering.
-
-Coordinates are PDF points. A page in the notebook is drawn as tiles at the density it is seen
-at, whiteboards cache existing ink in one CoreGraphics layer; active samples render directly in
-a native view. iPad input consumes coalesced Pencil
-samples with pressure and altitude. UI is main-actor isolated with Swift 6 concurrency
-checking. See [the format specification](docs/FORMAT.md).
-
-## Current boundaries
-
-The app implements the local folder, notebook, whiteboard, PDF and Markdown workflow;
-it does not yet provide every Goodnotes feature. There are no account, marketplace or
-collaboration features. Undo history stays with each open document. Library search matches
-filenames/titles; workspace search matches text boxes and embedded PDF text. Scanned pages
-and handwriting are not searchable yet. See [the parity audit](docs/PARITY.md) for remaining work.
-
-120 Hz is requested on supported iPads, but physical Pencil latency and palm rejection
-still need device measurement. PDF export runs off the main actor, but PDFKit holds a whole document in memory while
-it writes it (roughly 30 MB per page full of handwriting, measured on macOS), so notebooks of
-hundreds of full pages need measuring on a device. PDF saves and editable sidecars are separate coordinated
-writes, not a single transaction; a mismatched sidecar is ignored on reopen. PDFs containing
-images or filled shapes use a generated visual page with preserved native annotations.
-Encrypted originals remain unchanged; editing uses an explicitly unlocked copy.
-Advanced forms (including radio groups, signatures and scripted calculations), destinations
-in unusual rotated PDFs with generated appearance pages and provider-specific conflict
-recovery need further work. Simulator UI tests exercise folder selection, notebook creation,
-finger drawing, erasing, undo, continued-page creation and reopening.
-Automated tests also cover existing-file protection,
-external-change detection, editable PDF round trips and canvas rendering.
-
-## Contributing
-
-Open an issue describing a reproducible problem or proposed feature. Keep changes small,
-run `swift test`, and build both platform destinations. Preserve PDF-point coordinates,
-package compatibility, native APIs and clean-room provenance. Explain non-obvious
-engineering decisions in comments; avoid describing self-evident syntax. Contributions
-must use original code and assets, without proprietary Goodnotes source or artwork.
-
-## License
-
-MIT. Goodnotes is a trademark of its respective owner. NoteCraft is independent and
-is not affiliated with or endorsed by Goodnotes.
-
-## Shapes, stickers, text and images
-
-- **Shapes** tool: pick a shape (line, arrow, right angle, rectangle, circle, triangle, …) and tap the
-  page or drag to size it. Freehand mode snaps clear lines, rectangles, circles, triangles and right
-  angles, turns smooth curves into clean splines and leaves anything else as ink.
-- Shapes, stickers, images and text boxes share one editor: drag to move, corners scale, edge handles
-  stretch, the top handle rotates (snapping to 15°). The bar below the selection recolors, deletes and
-  opens the full menu (line width, fill, order, duplicate, save as element).
-- **Elements** tool: vector stickers, emoji and saved elements; tap the page to place one.
-- **Text** tool: tap to type in a small box right on the page; the slider icon opens font options.
-- Paper background: pattern and paper color, for one page or all non-PDF pages.
+[Guide](docs/GUIDE.md) · [File format](docs/FORMAT.md) · [MIT License](LICENSE)

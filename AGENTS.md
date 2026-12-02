@@ -2,7 +2,7 @@
 
 Clean-room, native Swift notebook app for iPad and Apple Pencil, also running on iPhone and on the Mac as Mac Catalyst (the package also builds on macOS with AppKit, only as the host for `swift test`), modelled on the classic
 GoodNotes workflow. Product scope and philosophy live in [`Plan.md`](Plan.md); user-facing
-behaviour in [`README.md`](README.md); file format in [`docs/FORMAT.md`](docs/FORMAT.md);
+behaviour in [`docs/GUIDE.md`](docs/GUIDE.md); file format in [`docs/FORMAT.md`](docs/FORMAT.md);
 remaining feature gaps in [`docs/PARITY.md`](docs/PARITY.md).
 
 ## Guardrails (from Plan.md)
