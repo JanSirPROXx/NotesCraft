@@ -317,8 +317,8 @@ struct Workspace: View {
   private var page: Page { notebook.pages[min(activePage, notebook.pages.count - 1)] }
   private var editorContent: some View {
     VStack(spacing: 0) {
-      tabBar
-      toolBar
+      RedrawGate(key: tabBarKey) { tabBar($0) }.equatable()
+      RedrawGate(key: toolBarKey, always: settings) { toolBar($0) }.equatable()
       if searchVisible { searchBar }
       HStack(spacing: 0) {
         if thumbnails && !narrow { pageSidebar.ignoresSafeArea(.container, edges: .bottom) }
@@ -337,10 +337,12 @@ struct Workspace: View {
       }
       .overlay(alignment: .top) {
         // In Split View or Slide Over the bar can be wider than the window: it then scrolls.
-        ViewThatFits(in: .horizontal) {
-          contextualToolBar
-          ScrollView(.horizontal, showsIndicators: false) { contextualToolBar.padding(.horizontal, 8) }
-        }.padding(.top, 8)
+        RedrawGate(key: quickBarKey, always: shapesPalette || tapePatterns) { key in
+          ViewThatFits(in: .horizontal) {
+            contextualToolBar(key)
+            ScrollView(.horizontal, showsIndicators: false) { contextualToolBar(key).padding(.horizontal, 8) }
+          }
+        }.equatable().padding(.top, 8)
       }
       .overlay(alignment: .bottom) {
         if pagePullProgress > 0 {
@@ -356,6 +358,65 @@ struct Workspace: View {
     }
     .background(Color.theme(.background)).foregroundStyle(Color.theme(.textPrimary)).tint(accent)
     .frame(minHeight: 500)
+  }
+  // What the bars above the page show (`RedrawGate`). Every value a bar reads for its looks has to
+  // be here; its actions read the workspace's state when they run.
+  private struct TabBarKey: Equatable {
+    var tabs: [WorkspaceTab]
+    var title: String
+    var whiteboard: Bool
+    var closable: Bool
+  }
+  private var tabBarKey: TabBarKey {
+    TabBarKey(
+      tabs: tabs, title: notebook.title, whiteboard: notebook.kind == .whiteboard,
+      closable: onCloseTab != nil)
+  }
+  private struct ToolBarKey: Equatable {
+    var tools: [InkTool]
+    var tool: InkTool
+    var bookmarked: Bool
+    var pdfPage: Bool
+    var canPaste: Bool
+    var singlePage: Bool
+  }
+  private var toolBarKey: ToolBarKey {
+    ToolBarKey(
+      tools: toolbarLayout.visible, tool: tool, bookmarked: page.bookmarked,
+      pdfPage: page.backgroundPDF != nil,
+      canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
+      singlePage: notebook.pages.count == 1)
+  }
+  private struct QuickBarKey: Equatable {
+    var tool: InkTool
+    var undoRedo: UndoRedoPosition
+    var canUndo: Bool
+    var canRedo: Bool
+    var shapeKind: ShapeKind?
+    var fillShapes: Bool
+    var penStyle: PenStyle
+    var color: InkColor
+    var width: Double
+    var widths: [Double]
+    var straightTape: Bool
+    var tapePattern: TapePattern
+    var tapeOnPage: Bool
+    var coveredTapeOnPage: Bool
+    var eraserMode: EraserMode
+    var selectInk: Bool
+    var selectImages: Bool
+    var selectTexts: Bool
+  }
+  private var quickBarKey: QuickBarKey {
+    QuickBarKey(
+      tool: tool, undoRedo: undoRedoPosition, canUndo: !undoStack.isEmpty,
+      canRedo: !redoStack.isEmpty, shapeKind: shapeKind, fillShapes: fillShapes,
+      penStyle: penStyle, color: color, width: width, widths: widthSlots.wrappedValue,
+      straightTape: straightTape, tapePattern: tapePattern,
+      // Only the tape tool shows them, and looking costs a pass over the page.
+      tapeOnPage: tool == .tape && pageHasTape, coveredTapeOnPage: tool == .tape && pageHasCoveredTape,
+      eraserMode: eraserMode, selectInk: selectInk, selectImages: selectImages,
+      selectTexts: selectTexts)
   }
   private var syncedContent: some View {
     pageSyncedContent
@@ -526,7 +587,7 @@ struct Workspace: View {
       selection.formIntersection(ids)
     }
   }
-  private var documentMenu: some View {
+  private func documentMenu(_ key: ToolBarKey) -> some View {
     Menu {
       Button("Rename notebook", systemImage: Icon.name("pencil")) {
         titleDraft = notebook.title
@@ -536,7 +597,7 @@ struct Workspace: View {
         .accessibilityIdentifier("documentNavigatorMenu")
       Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
         pdfForms = true
-      }.disabled(page.backgroundPDF == nil)
+      }.disabled(!key.pdfPage)
       Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
         .accessibilityIdentifier("exportMenu")
       Divider()
@@ -550,10 +611,10 @@ struct Workspace: View {
           !VNDocumentCameraViewController.isSupported)
       #endif
       Button("Paper background", systemImage: Icon.name("square.grid.3x3")) { paperSheet = true }
-        .disabled(page.backgroundPDF != nil)
+        .disabled(key.pdfPage)
       Button("Add page", systemImage: Icon.name("plus")) { templateSheet = true }
       Button("Paste ink", systemImage: Icon.name("doc.on.clipboard")) { paste() }.disabled(
-        clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty)
+        !key.canPaste)
       Divider()
       Button("Settings", systemImage: Icon.name("gearshape")) { appSettings = true }
       Button("Delete current page", role: .destructive) {
@@ -561,13 +622,13 @@ struct Workspace: View {
           edit { $0.notebook.pages.remove(at: activePage) }
           activePage = min(activePage, notebook.pages.count - 1)
         }
-      }.disabled(notebook.pages.count == 1)
+      }.disabled(key.singlePage)
     } label: {
       Symbol("ellipsis").font(.theme(20)).hitTarget()
     }
     .accessibilityLabel("More")
   }
-  private var documentActions: some View {
+  private func documentActions(bookmarked: Bool) -> some View {
     HStack(spacing: 0) {
       Button {
         thumbnails.toggle()
@@ -584,7 +645,7 @@ struct Workspace: View {
       Button {
         edit { $0.notebook.pages[activePage].bookmarked.toggle() }
       } label: {
-        Symbol(page.bookmarked ? "bookmark.fill" : "bookmark").font(.theme(20))
+        Symbol(bookmarked ? "bookmark.fill" : "bookmark").font(.theme(20))
           .hitTarget()
       }.accessibilityLabel("Bookmark page")
     }
@@ -625,7 +686,7 @@ struct Workspace: View {
     }
   }
 
-  private var tabBar: some View {
+  private func tabBar(_ key: TabBarKey) -> some View {
     HStack(spacing: 0) {
       Button {
         if let onBack { onBack() } else { dismiss() }
@@ -637,9 +698,9 @@ struct Workspace: View {
 
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 0) {
-          if tabs.isEmpty { Text(notebook.title).padding(.horizontal, 20).frame(height: 34) }
-          ForEach(tabs) { tab in
-            let title = tab.selected ? notebook.title : tab.title
+          if key.tabs.isEmpty { Text(key.title).padding(.horizontal, 20).frame(height: 34) }
+          ForEach(key.tabs) { tab in
+            let title = tab.selected ? key.title : tab.title
             HStack(spacing: 0) {
               Button {
                 onSelectTab?(tab.id)
@@ -665,7 +726,7 @@ struct Workspace: View {
           }
         }
       }
-      if notebook.kind != .whiteboard {
+      if !key.whiteboard {
         Button {
           templateSheet = true
         } label: {
@@ -722,11 +783,11 @@ struct Workspace: View {
       canGoBack: activePage > 0,
       canGoForward: activePage < notebook.pages.count - 1)
   }
-  private var toolBar: some View {
+  private func toolBar(_ key: ToolBarKey) -> some View {
     GeometryReader { geometry in
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 8) {
-          documentActions
+          documentActions(bookmarked: key.bookmarked)
           Spacer(minLength: 16)
           Divider().frame(height: 24)
           ForEach(toolbarLayout.visible, id: \.self) { item in
@@ -755,7 +816,7 @@ struct Workspace: View {
           }
           Spacer(minLength: 8)
           exportButton
-          documentMenu
+          documentMenu(key)
         }.buttonStyle(.plain).frame(minWidth: max(0, geometry.size.width - 32)).padding(
           .horizontal, 16
         ).frame(height: 44)
@@ -763,25 +824,25 @@ struct Workspace: View {
     }.frame(height: 44).foregroundStyle(Color.theme(.toolBarText)).background(
       Color.theme(.toolBar))
   }
-  private var undoRedoButtons: some View {
+  private func undoRedoButtons(_ key: QuickBarKey) -> some View {
     HStack(spacing: 12) {
       Button {
         undo()
       } label: {
         Symbol("arrow.uturn.backward").font(.theme(19)).hitTarget(width: 42)
-      }.disabled(undoStack.isEmpty).help("Undo").accessibilityLabel("Undo").keyboardShortcut(
+      }.disabled(!key.canUndo).help("Undo").accessibilityLabel("Undo").keyboardShortcut(
         "z", modifiers: .command)
       Button {
         redo()
       } label: {
         Symbol("arrow.uturn.forward").font(.theme(19)).hitTarget(width: 42)
-      }.disabled(redoStack.isEmpty).help("Redo").accessibilityLabel("Redo").keyboardShortcut(
+      }.disabled(!key.canRedo).help("Redo").accessibilityLabel("Redo").keyboardShortcut(
         "z", modifiers: [.command, .shift])
     }
   }
-  private var contextualToolBar: some View {
+  private func contextualToolBar(_ key: QuickBarKey) -> some View {
     HStack(spacing: 12) {
-      if undoRedoPosition == .left { undoRedoButtons }
+      if undoRedoPosition == .left { undoRedoButtons(key) }
 
       if [.pen, .highlighter, .shapes, .calculator].contains(tool) {
         Divider().frame(height: 24)
@@ -832,7 +893,7 @@ struct Workspace: View {
           highlighter: tool == .highlighter)
       } else if tool == .tape {
         Divider().frame(height: 24)
-        tapeQuickControls
+        tapeQuickControls(key)
         Divider().frame(height: 24)
         QuickColorRow(color: colorBinding, accent: accent, palette: QuickPalette.tape)
         Divider().frame(height: 24)
@@ -857,7 +918,7 @@ struct Workspace: View {
         if [.pen, .highlighter, .shapes, .calculator, .tape, .eraser, .lasso].contains(tool) {
           Divider().frame(height: 24)
         }
-        undoRedoButtons
+        undoRedoButtons(key)
       }
     }.buttonStyle(.plain).font(.theme(16)).foregroundStyle(Color.theme(.quickBarText))
       .padding(.horizontal, 14).frame(height: 44)
@@ -868,7 +929,7 @@ struct Workspace: View {
   // Whether a strip on the page being read still hides something.
   private var pageHasCoveredTape: Bool { page.strokes.contains(where: \.isCover) }
   private var pageHasTape: Bool { page.strokes.contains(where: \.isTape) }
-  @ViewBuilder private var tapeQuickControls: some View {
+  @ViewBuilder private func tapeQuickControls(_ key: QuickBarKey) -> some View {
     Button {
       straightTape.toggle()
     } label: {
@@ -895,11 +956,12 @@ struct Workspace: View {
     Button {
       setTapes(revealed: pageHasCoveredTape)
     } label: {
-      Symbol(pageHasCoveredTape || !pageHasTape ? "eye" : "eye.slash").font(.theme(18))
+      Symbol(key.coveredTapeOnPage || !key.tapeOnPage ? "eye" : "eye.slash").font(.theme(18))
         .hitTarget(width: 38)
     }
-    .disabled(!pageHasTape).opacity(pageHasTape ? 1 : 0.4)
-    .accessibilityLabel(pageHasCoveredTape || !pageHasTape ? tr("Reveal all tape") : tr("Cover all tape"))
+    .disabled(!key.tapeOnPage).opacity(key.tapeOnPage ? 1 : 0.4)
+    .accessibilityLabel(
+      key.coveredTapeOnPage || !key.tapeOnPage ? tr("Reveal all tape") : tr("Cover all tape"))
     .accessibilityIdentifier("toggleAllTape")
   }
   @ViewBuilder private var toolSettings: some View {

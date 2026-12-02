@@ -26,7 +26,7 @@ struct OpenState: Codable, Equatable {
   var showLibrary = true
 }
 
-struct WorkspaceTab: Identifiable {
+struct WorkspaceTab: Identifiable, Equatable {
   let id: UUID
   var title: String
   var selected: Bool
