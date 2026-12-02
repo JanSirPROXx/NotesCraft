@@ -43,6 +43,8 @@ Rules that keep latency low:
 
 The notebook is one `UIScrollView` (`NotebookDocumentController` in `NotebookDocumentView.swift`) that scrolls and zooms all pages together. `NotebookLayout` (Core, pure) works out where the pages sit at zoom 1, which are near the view and which one is current, and keeps the reader's place across a resize through anchors; only the pages near the view are built, one per pass, with a blank sheet in place of the others. The pages report their place and zoom to SwiftUI only when the paper has come to rest. Whatever floats over the document while it moves (`PageIndicator`, `ZoomIndicator`, `PageScrubber`) is UIKit, because a SwiftUI state change per frame of a scroll or pinch costs a pass over every page on screen; the maths of the scrubber handle is `Scrubber` in Core. Pencil never moves the paper and nothing floating over it takes a Pencil touch.
 
+A stroke changes one page, so a page host is only given a new root view when its `PageViewState` changed (`refreshHosts`): its `CanvasConfiguration` compared by `sameState(as:)` (every value, and which optional callbacks are set; `PageViewStateTests` fails when a new property is not compared) plus what `Workspace.pageView` lays over the canvas. Anything new that `pageView` reads has to go into `PageViewState`, or other pages keep showing the old value. While a popover of the selection bar is open the page is always redrawn.
+
 A row (horizontal pages) is a pager with a shared zoom. `NotebookLayout` gives every page a cell as wide as the view at fit, and, once the page is wider than the view, the page plus a gap that closes with the zoom (`rowGap(atZoom:)`, a thin line when zoomed); the layout is made again for the zoom when a pinch ends. A page is turned by `release`: a drag that starts inside a zoomed page may only pan across that page (`dragRange` becomes the scroll view's inset, so the edge bounces), a drag that starts at the edge of the page may go on into the next one and turns it when it is fast (`flickSpeed`) or far enough, and a turn only moves the view sideways, so the zoom and the height stay. Fit is the same rule with a page that fills its cell.
 
 ## Settings
@@ -64,6 +66,8 @@ A free catalog of packs (`theme`, `sticker`, `template`, `planner`); the guide f
 ## Toolbar and tool state
 
 `Workspace.swift` owns tool state. `toolBar` (primary tools) and `contextualToolBar` (quick bar: undo/redo, pen style, colors, thickness presets) are SwiftUI. Every tappable control needs a minimum 44×44 pt hit area with an explicit `.contentShape`, because `.buttonStyle(.plain)` only hits drawn pixels.
+
+The tab bar, `toolBar` and `contextualToolBar` sit in a `RedrawGate` with a key (`TabBarKey`, `ToolBarKey`, `QuickBarKey`): SwiftUI draws a bar again only when its key changed, which a stroke never does (re-evaluating the bars for every stroke was half of its main-thread cost). A bar takes what it shows from its key, never from `document`, `page`, `notebook` or the undo history while it is drawn: those are observed and change with every stroke, which would redraw it past the gate. Its actions may read anything, they run later. A value a bar shows goes into its key; a popover with state of its own sets `always` while it is open. Measure such changes with `WritingProfileUITests` under the Time Profiler (40 strokes on a page of 1620).
 
 ## Calculator pen
 
