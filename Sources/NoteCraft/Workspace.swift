@@ -285,6 +285,11 @@ struct Workspace: View {
               slots[index], index: index, availableWidth: size.width + 56,
               availableHeight: size.height + 80
             ).allowsHitTesting(index < notebook.pages.count))
+        },
+        state: { index, size in
+          pageViewState(
+            slots[index], index: index, availableWidth: size.width + 56,
+            availableHeight: size.height + 80)
         }
       ).frame(width: geometry.size.width, height: geometry.size.height)
     #else
@@ -1266,12 +1271,8 @@ struct Workspace: View {
   )
     -> some View
   {
-    let fittedWidth =
-      availableHeight.map { max(120, ($0 - 80) * p.dimensions.x / p.dimensions.y) } ?? 780
-    let w =
-      boardHeight == nil
-      ? max(120, min(availableWidth - 56, fittedWidth)) * zoom : availableWidth
-    let viewScale = boardHeight == nil ? w / p.dimensions.x : boardViewport.scale
+    let (w, viewScale) = pageMetrics(
+      p, availableWidth: availableWidth, availableHeight: availableHeight, boardHeight: boardHeight)
     return VStack(spacing: 10) {
       NativeCanvas(
         configuration: canvasConfiguration(p, index: index, boardHeight: boardHeight, viewScale: viewScale))
@@ -1316,6 +1317,35 @@ struct Workspace: View {
           color: Color.black.opacity(infinite ? 0 : 0.10), radius: infinite ? 0 : 6, y: 2)
       }
     }.id(p.id)
+  }
+  // The width a page is drawn at and the scale from page units to that width.
+  private func pageMetrics(
+    _ p: Page, availableWidth: Double, availableHeight: Double?, boardHeight: Double?
+  ) -> (width: Double, viewScale: Double) {
+    let fittedWidth =
+      availableHeight.map { max(120, ($0 - 80) * p.dimensions.x / p.dimensions.y) } ?? 780
+    let w =
+      boardHeight == nil
+      ? max(120, min(availableWidth - 56, fittedWidth)) * zoom : availableWidth
+    return (w, boardHeight == nil ? w / p.dimensions.x : boardViewport.scale)
+  }
+  // Everything `pageView` reads for a page of the notebook view, so the view can tell whether the
+  // page has to be drawn again (`PageViewState`).
+  private func pageViewState(
+    _ p: Page, index: Int, availableWidth: Double, availableHeight: Double
+  ) -> PageViewState {
+    let (w, viewScale) = pageMetrics(
+      p, availableWidth: availableWidth, availableHeight: availableHeight, boardHeight: nil)
+    let active = index == activePage
+    return PageViewState(
+      canvas: canvasConfiguration(p, index: index, boardHeight: nil, viewScale: viewScale),
+      overlays: PageViewState.Overlays(
+        index: index, width: w, viewScale: viewScale, interactive: index < notebook.pages.count,
+        infinite: infinite, active: active, documentZoom: documentZoom,
+        pasteSpot: pasteSpot.flatMap { $0.index == index ? $0.point : nil },
+        canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
+        inlineText: active ? inlineText : nil,
+        popoverOpen: active && (selectionPalette || selectionMenuPresented)))
   }
   private var lastPageHasContent: Bool {
     InkGestures.blankPageNeeded(after: notebook.pages) != nil
@@ -2406,4 +2436,32 @@ struct ScribbleHint: Equatable {
   let page: Int
   let stroke: Stroke
   let revision: UInt64
+}
+
+// What a page of the notebook view shows and does: its canvas and what is laid over it. The notebook
+// view draws a page again only when this changed, so everything `Workspace.pageView` reads has to be
+// in here; a value that is missing leaves pages showing an old state.
+@MainActor struct PageViewState {
+  var canvas: CanvasConfiguration
+  var overlays: Overlays
+  struct Overlays: Equatable {
+    // The callbacks of the canvas act on the page at this index.
+    var index: Int
+    var width: Double
+    var viewScale: Double
+    var interactive: Bool
+    var infinite: Bool
+    var active: Bool
+    // The selection and paste bars are scaled back by the zoom.
+    var documentZoom: Double
+    var pasteSpot: Point?
+    var canPaste: Bool
+    var inlineText: InlineText?
+    // The popovers of the selection bar show state of their own: while one is open on the page,
+    // the page is always drawn again.
+    var popoverOpen: Bool
+  }
+  func isSame(as drawn: PageViewState) -> Bool {
+    !overlays.popoverOpen && overlays == drawn.overlays && canvas.sameState(as: drawn.canvas)
+  }
 }

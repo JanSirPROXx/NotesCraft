@@ -55,6 +55,45 @@ import SwiftUI
   var straightTape = true
 }
 extension CanvasConfiguration {
+  // Whether two configurations draw and behave alike: every value is equal and the same optional
+  // callbacks are there. The callbacks themselves cannot be compared; the owner makes them from the
+  // same state, which these values describe. The notebook view does not update a page whose
+  // configuration is the same (a stroke on one page would otherwise redo every page on screen).
+  func sameState(as other: CanvasConfiguration) -> Bool {
+    page == other.page && DrawingView.sameAssets(assets, other.assets) && tool == other.tool
+      && color == other.color && width == other.width && style == other.style
+      && pencilOnly == other.pencilOnly && selection == other.selection
+      && viewport == other.viewport && horizontalPages == other.horizontalPages
+      && holdToShape == other.holdToShape && scribblePreview == other.scribblePreview
+      && gpuInk == other.gpuInk && eraserMode == other.eraserMode
+      && highlighterOnly == other.highlighterOnly && searchHighlights == other.searchHighlights
+      && tip == other.tip && stabilization == other.stabilization && shapeKind == other.shapeKind
+      && calculator == other.calculator && calculatorActivities == other.calculatorActivities
+      && tapePattern == other.tapePattern && straightTape == other.straightTape
+      && callbacks == other.callbacks
+  }
+  // Which optional callbacks are set.
+  private var callbacks: [Bool] {
+    [
+      onViewportChange != nil, onTranslateSelection != nil, onTransformSelection != nil,
+      onSelectionMenu != nil, onLongPress != nil, onLoopHold != nil, onSelectObject != nil,
+      onTouchDown != nil, onPencilDetected != nil, onPencilAction != nil, onAppendPage != nil,
+      onPagePull != nil, onScrollActivity != nil,
+    ]
+  }
+  // Every stored property, for the test that keeps `sameState` complete: a new property has to be
+  // compared there and listed here.
+  static let comparedProperties: Set<String> = [
+    "page", "assets", "tool", "color", "width", "style", "pencilOnly", "selection", "viewport",
+    "horizontalPages", "holdToShape", "scribblePreview", "gpuInk", "eraserMode", "highlighterOnly",
+    "searchHighlights", "tip", "stabilization", "shapeKind", "calculator", "calculatorActivities",
+    "tapePattern", "straightTape", "onViewportChange", "onTranslateSelection",
+    "onTransformSelection", "onSelectionMenu", "onLongPress", "onLoopHold", "onSelectObject",
+    "onTouchDown", "onPencilDetected", "onPencilAction", "onAppendPage", "onPagePull",
+    "onScrollActivity",
+    // Always set, so there is nothing to compare.
+    "onStroke", "onGesture", "onTap",
+  ]
   // What the canvas tells accessibility and UI tests; the calculations are named only when there are some.
   static func accessibilitySummary(of page: Page) -> String {
     // Asked for every page on screen at every update: one pass, nothing copied.

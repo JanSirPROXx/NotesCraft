@@ -103,6 +103,10 @@
     var onAppend: () -> Void
     var onTrailingReached: () -> Void
     var content: (Int, CGSize) -> AnyView
+    // What the page at an index shows and does. A page whose state did not change is not drawn
+    // again: a stroke changes one page, and redoing every page on screen for it cost a fifth of
+    // the main thread's time per stroke.
+    var state: (Int, CGSize) -> PageViewState
 
     func makeUIViewController(context: Context) -> NotebookDocumentController {
       NotebookDocumentController()
@@ -124,6 +128,8 @@
     private var placeholders: [UUID: UIView] = [:]
     // The pixel density each page was last given; see `NativeCanvas`.
     private var scales: [UUID: CanvasDensity] = [:]
+    // The state each built page was last drawn with.
+    private var states: [UUID: PageViewState] = [:]
     private var props: NotebookDocumentView?
     private var layout = NotebookLayout(pageSizes: [], viewport: Point(0, 0), axis: .vertical)
     // The place the reader is at, as a page and how far through it, so a change of layout puts the
@@ -386,8 +392,11 @@
         tiles: max(1, screen * zoom))
     }
 
-    private func rootView(_ index: Int, _ id: UUID, _ size: CGSize) -> AnyView {
+    private func rootView(
+      _ index: Int, _ id: UUID, _ size: CGSize, state: PageViewState? = nil
+    ) -> AnyView {
       guard let props else { return AnyView(EmptyView()) }
+      states[id] = state ?? props.state(index, size)
       return AnyView(props.content(index, size).environment(\.canvasDensity, scales[id]))
     }
 
@@ -405,6 +414,7 @@
         host.removeFromParent()
         hosts[id] = nil
         scales[id] = nil
+        states[id] = nil
       }
       for (id, view) in placeholders where !wanted.contains(id) || hosts[id] != nil {
         view.removeFromSuperview()
@@ -501,7 +511,10 @@
       guard let props, layout.count == props.ids.count else { return }
       for (index, id) in props.ids.enumerated() {
         guard let host = hosts[id] else { continue }
-        host.rootView = rootView(index, id, host.view.frame.size)
+        let size = host.view.frame.size
+        let state = props.state(index, size)
+        if let drawn = states[id], state.isSame(as: drawn) { continue }
+        host.rootView = rootView(index, id, size, state: state)
       }
       syncHosts()
     }
