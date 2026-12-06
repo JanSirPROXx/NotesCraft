@@ -38,6 +38,80 @@ import Testing
   #expect(abs((moved.center.x - moved.width / 2) - 150) < 0.001, "The left edge must stay put")
 }
 
+@MainActor @Test func grabbingAShapeHandleOffCenterDoesNotJump() throws {
+  let stroke = Stroke.shape(
+    ShapeSpec(kind: .rectangle, center: Point(200, 200), width: 100, height: 60),
+    color: .ink, width: 2)
+  var page = Page()
+  page.strokes = [stroke]
+  var applied: SelectionTransform?
+  let view = canvas(page, selection: [stroke.id]) { applied = $0 }
+  drag(view, from: Point(244, 201), to: Point(264, 201))
+  let result = InkGestures.transform(page, ids: [stroke.id], by: try #require(applied))
+  #expect(result.strokes.first?.shape?.width == 120)
+}
+
+@MainActor @Test func draggingAnArrowEndCanPivotAndSnapWithoutMovingTheTail() throws {
+  let arrow = Stroke.shape(
+    ShapeSpec(kind: .arrow, center: Point(170, 200), width: 140, height: 0), color: .red, width: 3)
+  let box = Stroke.shape(
+    ShapeSpec(kind: .rectangle, center: Point(300, 280), width: 80, height: 60), color: .ink, width: 2)
+  var page = Page()
+  page.strokes = [arrow, box]
+  var applied: SelectionTransform?
+  let view = canvas(page, selection: [arrow.id]) { applied = $0 }
+  drag(view, from: Point(238, 200), to: Point(253, 264))
+  let result = InkGestures.transform(page, ids: [arrow.id], by: try #require(applied))
+  let changed = try #require(result.strokes.first)
+  #expect(changed.samples[0].point == Point(100, 200))
+  #expect(changed.samples[1].point == Point(260, 264))
+  #expect(changed.width == arrow.width)
+}
+
+@MainActor @Test func guidedSquarePreviewAndCommitUseTheSameGeometryAndFill() throws {
+  var committed: Stroke?
+  let view = DrawingView(frame: CGRect(x: 0, y: 0, width: 595, height: 842))
+  view.configuration = CanvasConfiguration(
+    page: Page(), assets: [:], tool: .shapes, color: .red, width: 3, style: .ballpoint,
+    pencilOnly: false, selection: [], onStroke: { committed = $0 }, onGesture: { _ in },
+    onTap: { _ in }, shapePreset: ShapeChoice(kind: .rectangle, equalSides: true),
+    fillShapes: true, shapeFillOpacity: 0.55)
+  view.accept(Sample(point: Point(100, 100)))
+  view.accept(Sample(point: Point(170, 125)))
+  view.invalidateInk()
+  let preview = try #require(view.input.guidedPreview)
+  view.finish()
+  let stroke = try #require(committed)
+  #expect(stroke.shape == preview.shape)
+  #expect(stroke.samples == preview.samples)
+  #expect(stroke.fillColor == preview.fillColor && stroke.fillColor == .red)
+  #expect(stroke.fillOpacity == preview.fillOpacity && stroke.fillOpacity == 0.55)
+  #expect(stroke.shape?.width == 70 && stroke.shape?.height == 70)
+}
+
+@MainActor @Test func highlighterAndFreehandShapeKeepTheirHeldGeometryOnLift() async throws {
+  for tool in [InkTool.shapes, .highlighter] {
+    var committed: Stroke?
+    let view = DrawingView(frame: CGRect(x: 0, y: 0, width: 595, height: 842))
+    view.configuration = CanvasConfiguration(
+      page: Page(), assets: [:], tool: tool, color: .red, width: 4, style: .ballpoint,
+      pencilOnly: false, selection: [], onStroke: { committed = $0 }, onGesture: { _ in },
+      onTap: { _ in }, fillShapes: tool == .shapes, straightHighlight: tool == .highlighter)
+    for point in [Point(100, 100), Point(160, 100), Point(160, 160), Point(100, 160), Point(100, 100)] {
+      view.accept(Sample(point: point))
+    }
+    let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+    while view.input.held == nil && ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(40))
+    }
+    let held = try #require(view.input.held)
+    #expect(held.shape?.kind == .rectangle)
+    view.finish()
+    #expect(committed == held)
+    #expect(committed?.tool == tool)
+  }
+}
+
 @MainActor @Test func draggingACornerScalesProportionallyAboutTheOppositeCorner() throws {
   let spec = ShapeSpec(kind: .rectangle, center: Point(200, 200), width: 100, height: 60)
   let stroke = Stroke.shape(spec, color: .ink, width: 2)

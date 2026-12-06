@@ -714,7 +714,8 @@ actor PageCacheWorker {
   private var pdfs: [(Data, PDFDocument)] = []
 
   func render(
-    _ page: Page, assets: [String: Data], rect: CGRect, resolution: Double, infinitePaper: Bool
+    _ page: Page, assets: [String: Data], rect: CGRect, resolution: Double, infinitePaper: Bool,
+    underlay: RenderedPage? = nil
   ) -> RenderedPage? {
     autoreleasepool {
       guard !Task.isCancelled else { return nil }
@@ -727,13 +728,20 @@ actor PageCacheWorker {
           bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue
             | CGBitmapInfo.byteOrder32Little.rawValue)
       else { return nil }
+      if let underlay {
+        c.draw(underlay.image, in: CGRect(x: 0, y: 0, width: width, height: height))
+      }
       // Page space is y-down; the first bitmap row is the top of the page.
       c.translateBy(x: 0, y: Double(height))
       c.scaleBy(x: resolution, y: -resolution)
       c.translateBy(x: -rect.minX, y: -rect.minY)
+      var content = page
+      if underlay != nil { content.images = [] }
       PageRenderer.renderContent(
-        page, assets: assets, in: c,
-        backgroundDocument: page.backgroundPDF.flatMap { assets[$0] }.flatMap { document($0) },
+        content, assets: assets, in: c,
+        backgroundDocument: underlay == nil
+          ? page.backgroundPDF.flatMap { assets[$0] }.flatMap { document($0) } : nil,
+        includeBackground: underlay == nil,
         paperBounds: infinitePaper ? rect : nil)
       return c.makeImage().map(RenderedPage.init)
     }

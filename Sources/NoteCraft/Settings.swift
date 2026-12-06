@@ -6,6 +6,7 @@ import SwiftUI
 enum Preferences {
   static let pencilOnly = "pencilOnlyDrawing"
   static let holdToShape = "holdToShape"
+  static let snapShapes = "snapShapes"
   static let scratchToErase = "scratchToErase"
   static let circleToLasso = "circleToLasso"
   static let gpuInk = "gpuInk"
@@ -173,6 +174,7 @@ struct SettingsView: View {
   @AppStorage(Preferences.pencilOnly) private var pencilOnly = Device.expectsPencil
   @AppStorage(Preferences.gpuInk) private var gpuInk = true
   @AppStorage(Preferences.holdToShape) private var holdToShape = true
+  @AppStorage(Preferences.snapShapes) private var snapShapes = true
   @AppStorage(Preferences.scratchToErase) private var scratchToErase = true
   @AppStorage(Preferences.scribbleHint) private var scribbleHint = ScribbleHintMode.sometimes
   @AppStorage(Preferences.circleToLasso) private var circleToLasso = true
@@ -273,6 +275,7 @@ struct SettingsView: View {
   private var gestureSection: some View {
     Section {
       Toggle("Draw and hold for shapes", isOn: $holdToShape)
+      Toggle("Snap to other shapes", isOn: $snapShapes).accessibilityIdentifier("snapShapesSetting")
       Toggle("Scribble to erase", isOn: $scratchToErase)
       Picker("Scribble hint", selection: $scribbleHint) {
         ForEach(ScribbleHintMode.allCases, id: \.self) { Text($0.title).tag($0) }

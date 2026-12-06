@@ -105,6 +105,10 @@ extension InkColor {
 }
 
 extension Stroke {
+  public var isClosedShape: Bool {
+    shape?.kind.isClosed ?? (tool == .shapes && samples.count > 3 && samples.first == samples.last)
+  }
+
   // A shape object: outline samples plus the spec that regenerates them.
   public static func shape(
     _ spec: ShapeSpec, color: InkColor, width: Double, fill: InkColor? = nil,
@@ -132,7 +136,7 @@ extension Stroke {
   }
   // Recoloring a solid sticker keeps its outline a shade darker than the fill.
   public mutating func recolor(_ ink: InkColor) {
-    if fillOpacity == 1 {
+    if shape?.kind.isSticker == true, fillOpacity == 1 {
       fillColor = ink
       color = ink.darkened()
     } else {
@@ -155,6 +159,12 @@ public enum ShapeGeometry {
     }
   }
 
+  // Bound the chord error in page points, so a large circle or corner stays smooth when zoomed.
+  private static func arcQuarterSteps(radius: Double) -> Int {
+    let step = 2 * acos(max(0, 1 - 0.018 / max(0.018, radius)))
+    return Int(min(128, max(8, ceil((.pi / 2) / step))))
+  }
+
   // Local coordinates: origin at the center, x right, y down, within ±w/2, ±h/2.
   private static func localOutline(_ kind: ShapeKind, w: Double, h: Double) -> [Point] {
     func box(_ unit: [Point]) -> [Point] { unit.map { Point($0.x * w, $0.y * h) } }
@@ -162,7 +172,7 @@ public enum ShapeGeometry {
     case .line:
       return [Point(-w / 2, 0), Point(w / 2, 0)]
     case .arrow:
-      let head = min(max(10, w * 0.25), 26)
+      let head = min(w * 0.42, max(10, w * 0.25), 26)
       return [
         Point(-w / 2, 0), Point(w / 2, 0), Point(w / 2 - head, -head * 0.55), Point(w / 2, 0),
         Point(w / 2 - head, head * 0.55),
@@ -180,6 +190,7 @@ public enum ShapeGeometry {
       ]
     case .roundedRectangle:
       let r = min(w, h) * 0.2
+      let steps = arcQuarterSteps(radius: r)
       var points: [Point] = []
       let corners = [
         (Point(w / 2 - r, -h / 2 + r), -Double.pi / 2), (Point(w / 2 - r, h / 2 - r), 0),
@@ -187,15 +198,16 @@ public enum ShapeGeometry {
         (Point(-w / 2 + r, -h / 2 + r), Double.pi),
       ]
       for (center, start) in corners {
-        for step in 0...8 {
-          let a = start + Double(step) / 8 * Double.pi / 2
+        for step in 0...steps {
+          let a = start + Double(step) / Double(steps) * Double.pi / 2
           points.append(Point(center.x + r * cos(a), center.y + r * sin(a)))
         }
       }
       return points
     case .ellipse:
-      return (0..<72).map {
-        let a = Double($0) / 72 * 2 * Double.pi
+      let steps = 4 * arcQuarterSteps(radius: max(w, h) / 2)
+      return (0..<steps).map {
+        let a = Double($0) / Double(steps) * 2 * Double.pi
         return Point(w / 2 * cos(a), h / 2 * sin(a))
       }
     case .triangle:
@@ -379,19 +391,147 @@ public enum ShapeGeometry {
 extension ShapeSpec {
   // The shape for a tap (default size, centered) or a drag from `a` to `b` (corner to corner,
   // or end to end for lines and arrows).
-  public static func dragged(_ kind: ShapeKind, from a: Point, to b: Point) -> ShapeSpec {
+  public static func dragged(
+    _ kind: ShapeKind, from a: Point, to b: Point, screenScale: Double = 1, placeOnTap: Bool = true,
+    equalSides: Bool = false
+  ) -> ShapeSpec {
     let distance = a.distance(to: b)
-    if distance < 10 {
-      let size = kind.defaultSize
+    if placeOnTap, distance * screenScale < 7 {
+      var size = kind.defaultSize
+      if equalSides, !kind.isLinear { size = Point(max(size.x, size.y), max(size.x, size.y)) }
       return ShapeSpec(kind: kind, center: a, width: size.x, height: size.y)
     }
-    let middle = Point((a.x + b.x) / 2, (a.y + b.y) / 2)
     if kind.isLinear {
-      return ShapeSpec(
-        kind: kind, center: middle, width: distance, height: 0,
-        rotation: ShapeRecognizer.snapAngle(atan2(b.y - a.y, b.x - a.x)))
+      return linear(kind, from: a, to: b, snapAngle: true)
     }
-    return ShapeSpec(
-      kind: kind, center: middle, width: max(12, abs(b.x - a.x)), height: max(12, abs(b.y - a.y)))
+    let minimum = 7 / screenScale
+    var width = max(minimum, abs(b.x - a.x))
+    var height = max(minimum, abs(b.y - a.y))
+    if equalSides {
+      width = max(width, height)
+      height = width
+    } else if [.rectangle, .roundedRectangle, .ellipse].contains(kind),
+      abs(b.x - a.x) >= minimum, abs(b.y - a.y) >= minimum,
+      min(width, height) > 0.91 * max(width, height)
+    {
+      width = (width + height) / 2
+      height = width
+    }
+    let center = Point(a.x + (b.x < a.x ? -width : width) / 2,
+      a.y + (b.y < a.y ? -height : height) / 2)
+    return ShapeSpec(kind: kind, center: center, width: width, height: height)
+  }
+
+  static func linear(_ kind: ShapeKind, from a: Point, to b: Point, snapAngle: Bool) -> ShapeSpec {
+    let distance = a.distance(to: b)
+    let raw = atan2(b.y - a.y, b.x - a.x)
+    let rotation = snapAngle ? ShapeRecognizer.snapAngle(raw) : raw
+    return ShapeSpec(kind: kind,
+      center: Point(a.x + distance / 2 * cos(rotation), a.y + distance / 2 * sin(rotation)),
+      width: distance, height: 0, rotation: rotation)
+  }
+}
+
+/// Geometry a line can join on the page: the ends of open shapes, or the outline of a closed one.
+/// The list is built once per gesture so a drag does not repeatedly walk a page of handwriting.
+public struct ShapeSnap: Sendable {
+  private struct Target: Sendable {
+    let box: Rect
+    let points: [Point]
+    let closed: Bool
+  }
+
+  private let targets: [Target]
+  private let covers: [Stroke]
+
+  public init(page: Page, excluding ids: Set<UUID> = []) {
+    targets = page.strokes.compactMap { stroke in
+      guard stroke.shape != nil || stroke.tool == .shapes, !stroke.isTape,
+        !ids.contains(stroke.id),
+        let first = stroke.samples.first, let last = stroke.samples.last, stroke.samples.count >= 2
+      else { return nil }
+      let closed = stroke.shape?.kind.isClosed ?? (first.point == last.point)
+      let points: [Point]
+      if let spec = stroke.shape, spec.kind.isLinear {
+        points = Array(spec.outline.prefix(2)) // The arrow tip, not the end of a barb.
+      } else {
+        points = closed ? stroke.samples.map(\.point)
+          : [first.point, stroke.samples[Self.openTip(in: stroke.samples)].point]
+      }
+      return Target(box: stroke.bounds, points: points, closed: closed)
+    }
+    covers = page.strokes.filter(\.isCover)
+  }
+
+  public func line(
+    _ kind: ShapeKind, from start: Point, to end: Point, tolerance: Double, snapStart: Bool = true
+  ) -> ShapeSpec {
+    let snappedStart = snapStart ? nearest(to: start, within: tolerance) ?? start : start
+    let a = snappedStart.distance(to: end) > tolerance / 2 ? snappedStart : start
+    if let b = nearest(to: end, within: tolerance), a.distance(to: b) > tolerance / 2 {
+      return ShapeSpec.linear(kind, from: a, to: b, snapAngle: false)
+    }
+    return ShapeSpec.linear(kind, from: a, to: end, snapAngle: true)
+  }
+
+  public func attachOpenPath(_ stroke: Stroke, tolerance: Double) -> Stroke {
+    guard stroke.shape == nil, let start = stroke.samples.first?.point else { return stroke }
+    let tip = Self.openTip(in: stroke.samples)
+    let end = stroke.samples[tip].point
+    guard start.distance(to: end) > tolerance else { return stroke }
+    let a = nearest(to: start, within: tolerance) ?? start
+    let b = nearest(to: end, within: tolerance) ?? end
+    guard (a != start || b != end), a.distance(to: b) > tolerance / 2 else { return stroke }
+    let length = ShapeRecognizer.pathLength(stroke.samples[...tip].map(\.point))
+    var result = stroke
+    var distance = 0.0
+    var last = start
+    for i in result.samples.indices {
+      let p = result.samples[i].point
+      distance += last.distance(to: p)
+      last = p
+      // Ease the correction out along the path; shifting just the tip leaves a kink.
+      let t = min(1, distance / length)
+      let weight = t * t * (3 - 2 * t)
+      result.samples[i].point = Point(p.x + (a.x - start.x) * (1 - weight) + (b.x - end.x) * weight,
+        p.y + (a.y - start.y) * (1 - weight) + (b.y - end.y) * weight)
+    }
+    return result
+  }
+
+  // A recognized curved arrow ends with tip → barb → tip → barb. Move the head as a unit.
+  private static func openTip(in samples: [Sample]) -> Int {
+    let count = samples.count
+    if count >= 5, samples[count - 4].point == samples[count - 2].point { return count - 4 }
+    return count - 1
+  }
+
+  private func nearest(to point: Point, within tolerance: Double) -> Point? {
+    let query = Rect(x: point.x - tolerance, y: point.y - tolerance,
+      width: 2 * tolerance, height: 2 * tolerance)
+    var closest: Point?
+    var distance = tolerance
+    func consider(_ candidate: Point) {
+      let gap = point.distance(to: candidate)
+      if gap < distance, !covers.contains(where: { $0.tapeCovers(candidate) }) {
+        closest = candidate
+        distance = gap
+      }
+    }
+    for target in targets.reversed() where target.box.intersects(query) {
+      if target.closed {
+        for (a, b) in zip(target.points, target.points.dropFirst()) {
+          let dx = b.x - a.x
+          let dy = b.y - a.y
+          let lengthSquared = dx * dx + dy * dy
+          guard lengthSquared > 0 else { continue }
+          let t = min(1, max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared))
+          consider(Point(a.x + t * dx, a.y + t * dy))
+        }
+      } else {
+        for endpoint in target.points { consider(endpoint) }
+      }
+    }
+    return closest
   }
 }

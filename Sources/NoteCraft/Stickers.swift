@@ -19,12 +19,14 @@ enum StickerCatalog {
 // Outline preview of a shape or sticker for palettes.
 struct ShapeIcon: View {
   let kind: ShapeKind
+  var equalSides = false
   var ink: InkColor = InkColor(red: 1, green: 1, blue: 1)
 
   var body: some View {
     Canvas { context, size in
       context.withCGContext { c in
-        let reference = kind.defaultSize
+        var reference = kind.defaultSize
+        if equalSides { reference.y = reference.x }
         let scale = (min(size.width, size.height) - 10) / max(reference.x, reference.y)
         let spec = ShapeSpec(
           kind: kind, center: Point(size.width / 2, size.height / 2),
@@ -37,8 +39,24 @@ struct ShapeIcon: View {
   }
 }
 
+struct ShapeChoice: Hashable {
+  var kind: ShapeKind
+  var equalSides = false
+
+  static let choices = ShapeKind.shapes.flatMap { kind in
+    let preset = ShapeChoice(kind: kind)
+    return kind == .rectangle || kind == .ellipse
+      ? [preset, ShapeChoice(kind: kind, equalSides: true)] : [preset]
+  }
+
+  var title: String {
+    if equalSides { return kind == .rectangle ? tr("Square") : tr("Circle") }
+    return kind.title
+  }
+}
+
 struct ShapePalette: View {
-  @Binding var selection: ShapeKind?
+  @Binding var selection: ShapeChoice?
   var onPick: () -> Void
 
   var body: some View {
@@ -52,30 +70,32 @@ struct ShapePalette: View {
           .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
           .padding(.horizontal, 10)
           .background(
-            selection == nil ? Color.white.opacity(0.18) : .clear,
-            in: RoundedRectangle(cornerRadius: 8)
+            selection == nil ? Color.theme(.accent).opacity(0.18) : .clear,
+            in: RoundedRectangle(cornerRadius: .corner(8))
           )
           .contentShape(Rectangle())
       }.buttonStyle(.plain)
       LazyVGrid(columns: Array(repeating: GridItem(.fixed(58), spacing: 8), count: 4), spacing: 8) {
-        ForEach(ShapeKind.shapes, id: \.self) { kind in
+        ForEach(ShapeChoice.choices, id: \.self) { preset in
           Button {
-            selection = kind
+            selection = preset
             onPick()
           } label: {
-            ShapeIcon(kind: kind).frame(width: 58, height: 52)
+            ShapeIcon(kind: preset.kind, equalSides: preset.equalSides,
+              ink: InkColor(Color.theme(.sheetText)))
+              .frame(width: 58, height: 52)
               .background(
-                selection == kind ? Color.white.opacity(0.22) : Color.white.opacity(0.06),
-                in: RoundedRectangle(cornerRadius: 8)
+                Color.theme(.accent).opacity(selection == preset ? 0.22 : 0.07),
+                in: RoundedRectangle(cornerRadius: .corner(8))
               )
               .contentShape(Rectangle())
           }
-          .buttonStyle(.plain).accessibilityLabel(kind.title)
+          .buttonStyle(.plain).accessibilityLabel(preset.title)
         }
       }
       Text("Tap the page to place a shape, or drag to size it. Then drag, stretch or rotate it.")
         .font(.theme(.caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
-    .padding(16).frame(width: 290)
+    .padding(16).frame(width: 290).themedSheet()
   }
 }

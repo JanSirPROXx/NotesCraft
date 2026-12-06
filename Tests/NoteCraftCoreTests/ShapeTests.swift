@@ -59,9 +59,78 @@ private func spec(_ result: ShapeRecognizer.Result?) -> ShapeSpec? {
     }
   }
   path.append(path[0])
-  let result = ShapeRecognizer.recognize(path)
-  if let shape = spec(result) { #expect(shape.kind == .rectangle) } else { #expect(result == nil) }
-  #expect(spec(result)?.kind != .ellipse)
+  let shape = try #require(spec(ShapeRecognizer.recognize(path)))
+  #expect(shape.kind == .roundedRectangle)
+  #expect(shape.width == shape.height)
+}
+
+@Test func smallSloppySquareClosesAndSquaresUpAtReadingZoom() throws {
+  let points = polyline(
+    [Point(20, 22), Point(37, 22), Point(36.7, 40), Point(20, 39.6), Point(20, 25)],
+    closed: false, wobble: 0.28, density: 1)
+  let square = try #require(spec(ShapeRecognizer.recognize(points, screenScale: 2)))
+  #expect(square.kind == .rectangle)
+  #expect(square.width == square.height)
+  #expect(abs(square.width - 17.5) < 1.5)
+  #expect(ShapeRecognizer.recognize(points, screenScale: 0.4) == nil)
+}
+
+@Test func sparseOvershootIsTrimmedAtTheStartOfTheSquare() throws {
+  let points = polyline(
+    [Point(120, 100), Point(200, 100), Point(200, 200), Point(100, 200),
+      Point(100, 100), Point(174, 100)], closed: false, wobble: 0.25, density: 5)
+  let square = try #require(spec(ShapeRecognizer.recognize(points)))
+  #expect(square.kind == .rectangle)
+  #expect(square.width == square.height)
+  #expect(abs(square.width - 100) < 3)
+}
+
+@Test func guidedShapesKeepTheirAnchorWhenSnappingToAnAngleOrEqualSides() {
+  let start = Point(200, 180)
+  let line = ShapeSpec.dragged(.line, from: start, to: Point(300, 184))
+  #expect(line.outline.first == start)
+  #expect(line.rotation == 0)
+  for kind in [ShapeKind.rectangle, .roundedRectangle, .ellipse] {
+    let shape = ShapeSpec.dragged(kind, from: start, to: Point(160, 222))
+    #expect(shape.width == shape.height)
+    #expect(shape.center.x + shape.width / 2 == start.x)
+    #expect(shape.center.y - shape.height / 2 == start.y)
+  }
+  let rectangle = ShapeSpec.dragged(.rectangle, from: start, to: Point(255, 200))
+  #expect(rectangle.width == 55)
+  #expect(rectangle.height == 20)
+}
+
+@Test func aGuidedLineJoinsTheOutlineAndArrowTipExactly() throws {
+  let box = Stroke.shape(
+    ShapeSpec(kind: .rectangle, center: Point(160, 100), width: 80, height: 60),
+    color: .ink, width: 2)
+  let arrow = Stroke.shape(
+    ShapeSpec(kind: .arrow, center: Point(65, 100), width: 70, height: 0), color: .ink, width: 2)
+  var page = Page()
+  page.strokes = [box, arrow]
+  let geometry = ShapeSnap(page: page)
+  let join = geometry.line(.line, from: Point(104, 102), to: Point(117, 107), tolerance: 9)
+  #expect(try #require(join.outline.first).distance(to: Point(100, 100)) < 0.001)
+  #expect(try #require(join.outline.last).distance(to: Point(120, 107)) < 0.001)
+
+  let cover = try #require(Stroke.tape(
+    along: [Point(112, 101), Point(128, 101)], color: .ink, width: 24, pattern: .plain,
+    straight: true))
+  page.strokes.append(cover)
+  let hidden = ShapeSnap(page: page).line(.line, from: Point(104, 102), to: Point(117, 107), tolerance: 9)
+  #expect(try #require(hidden.outline.last).distance(to: Point(120, 107)) > 1)
+}
+
+@Test func aHeldRectangleRotatesAndScalesAtItsCenter() throws {
+  let spec = ShapeSpec(kind: .rectangle, center: Point(100, 200), width: 60, height: 40)
+  let rectangle = Stroke.shape(spec, color: .ink, width: 3)
+  let resized = InkGestures.resizeHeldShape(rectangle, from: Point(130, 200), to: Point(100, 260))
+  let shape = try #require(resized.shape)
+  #expect(shape.center == spec.center)
+  #expect(shape.width == 120 && shape.height == 80)
+  #expect(abs(shape.rotation - .pi / 2) < 1e-6)
+  #expect(resized.width == 3)
 }
 
 @Test func wobblyCircleBecomesACircle() throws {
@@ -135,6 +204,26 @@ func rightAngleIsRecognizedAndKeepsItsCorner(corners: [Point], turn: Double) thr
   let rotated = ShapeSpec(kind: .line, center: Point(0, 0), width: 10, height: 0, rotation: .pi / 2)
   let ends = rotated.outline
   #expect(abs(ends[0].x) < 1e-9 && abs(ends[0].y + 5) < 1e-9)
+}
+
+@Test func aLargeCircleKeepsItsArcSmoothBetweenOutlineSamples() {
+  let radius = 500.0
+  let circle = ShapeSpec(kind: .ellipse, center: Point(0, 0), width: 2 * radius, height: 2 * radius)
+  let points = circle.outline
+  for (a, b) in zip(points, points.dropFirst()) {
+    let midpoint = Point((a.x + b.x) / 2, (a.y + b.y) / 2)
+    #expect(radius - midpoint.distance(to: circle.center) <= 0.018)
+  }
+}
+
+@Test func precisionErasedShapeFragmentsCannotRegenerateTheOriginalShape() {
+  let spec = ShapeSpec(kind: .rectangle, center: Point(160, 160), width: 100, height: 100)
+  let original = Stroke.shape(spec, color: .ink, width: 2, fill: .blue)
+  let fragments = Editing.erase(strokes: [original], at: Point(160, 110), radius: 10,
+    mode: .precision, highlighterOnly: false)
+  #expect(fragments.count == 2)
+  #expect(fragments.allSatisfy { $0.shape == nil && $0.fillColor == nil })
+  #expect(fragments.allSatisfy { $0.samples.allSatisfy { $0.point.distance(to: Point(160, 110)) > 10 } })
 }
 
 @Test func shapeObjectsSurviveEncodingAndOldFilesStillDecode() throws {

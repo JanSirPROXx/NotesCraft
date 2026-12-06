@@ -23,7 +23,7 @@ struct NoteDocument: FileDocument {
         UserDefaults.standard.removeObject(forKey: "keepZoomOnNewPage")
         // Everything a test can change in Settings starts from its default again.
         for key in [
-          Preferences.pencilOnly, Preferences.holdToShape, Preferences.scratchToErase,
+          Preferences.pencilOnly, Preferences.holdToShape, Preferences.snapShapes, Preferences.scratchToErase,
           Preferences.circleToLasso, Preferences.gpuInk, Preferences.scribbleHint,
           Preferences.horizontalPages, Preferences.infiniteScroll, Preferences.stabilization,
           Preferences.pullToAddPage, Preferences.showPageIndicator, Preferences.showZoomIndicator,

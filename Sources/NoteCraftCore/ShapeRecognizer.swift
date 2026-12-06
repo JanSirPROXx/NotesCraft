@@ -10,19 +10,43 @@ public enum ShapeRecognizer {
     case polygon([Point], closed: Bool)
   }
 
-  public static func recognize(_ input: [Point]) -> Result? {
-    let points = dedupe(input)
-    guard points.count >= 3 else { return nil }
-    let length = pathLength(points)
-    guard length > 30, let first = points.first, let last = points.last else { return nil }
-    let box = boundingBox(points)
+  public static func recognize(_ input: [Point], screenScale: Double = 1) -> Result? {
+    guard let origin = input.first, input.count >= 2 else { return nil }
+    let box = boundingBox(input)
     let diagonal = hypot(box.width, box.height)
-    guard diagonal > 24 else { return nil }
+    guard diagonal.isFinite, diagonal * screenScale >= 12 else { return nil }
+    // Work near the origin even on a panned whiteboard, and enlarge small figures so corner
+    // windows can still separate all four sides.
+    let scale = max(1, 56 / diagonal)
+    let points = dedupe(input.map { Point(($0.x - origin.x) * scale, ($0.y - origin.y) * scale) })
+    func restore(_ p: Point) -> Point { Point(origin.x + p.x / scale, origin.y + p.y / scale) }
+    switch recognizePath(points) {
+    case .shape(var spec):
+      spec.center = restore(spec.center)
+      spec.width /= scale
+      spec.height /= scale
+      return .shape(spec)
+    case .polygon(let outline, let closed):
+      return .polygon(outline.map(restore), closed: closed)
+    case nil:
+      return nil
+    }
+  }
+
+  private static func recognizePath(_ input: [Point]) -> Result? {
+    guard let first = input.first, let last = input.last, input.count >= 2 else { return nil }
+    if input.count == 2 { return lineResult(first, last) }
+    let box = boundingBox(input)
+    let diagonal = hypot(box.width, box.height)
+    let points = trimClosureOvershoot(input, diagonal: diagonal)
+    let length = pathLength(points)
+    guard length.isFinite, length > 30, let last = points.last else { return nil }
     let gap = first.distance(to: last)
     let closed = gap < length * 0.2 && gap < diagonal * 0.6
-    let count = min(200, max(48, Int(length / 4)))
+    let count = Int(min(200, max(48, length / 4)))
     if !closed, let arrow = curvedArrow(points) { return .polygon(arrow, closed: false) }
-    var path = resample(points, count: count)
+    let loop = closed && gap > 2 ? points + [first] : points
+    var path = resample(loop, count: count)
     if closed, path.count > 3 { path.removeLast() }
     path = smoothed(path, closed: closed)
     let step = length / Double(count - 1)
@@ -30,7 +54,7 @@ public enum ShapeRecognizer {
     for scale in [1.0, 0.55] {
       let window = max(2, Int((min(30, max(7, length * 0.04)) * scale / step).rounded()))
       if let result = attempt(
-        path, raw: points, closed: closed, window: window, length: length, diagonal: diagonal)
+        path, raw: points, closed: closed, window: window, length: length)
       {
         return result
       }
@@ -38,9 +62,32 @@ public enum ShapeRecognizer {
     return nil
   }
 
+  // A stroke that closes and runs a short way past its start is common when drawing quickly.
+  // Find the return on a segment as well as at sample points, since fast strokes are sparse.
+  private static func trimClosureOvershoot(_ points: [Point], diagonal: Double) -> [Point] {
+    let first = points[0]
+    let reach = max(1.5, min(8, diagonal * 0.045))
+    guard points[points.count - 1].distance(to: first) > reach else { return points }
+    let total = pathLength(points)
+    guard total > 2 * diagonal else { return points }
+    var travelled = 0.0
+    for i in 1..<points.count {
+      let a = points[i - 1]
+      let b = points[i]
+      let length = a.distance(to: b)
+      travelled += length
+      guard travelled >= total * 0.80, length > 0 else { continue }
+      let fraction = min(1, max(0,
+        ((first.x - a.x) * (b.x - a.x) + (first.y - a.y) * (b.y - a.y)) / (length * length)))
+      let seam = Point(a.x + (b.x - a.x) * fraction, a.y + (b.y - a.y) * fraction)
+      if seam.distance(to: first) <= reach, travelled - length * (1 - fraction) >= total * 0.80 {
+        return Array(points.prefix(i)) + [first]
+      }
+    }
+    return points
+  }
   private static func attempt(
-    _ path: [Point], raw points: [Point], closed: Bool, window: Int, length: Double,
-    diagonal: Double
+    _ path: [Point], raw points: [Point], closed: Bool, window: Int, length: Double
   ) -> Result? {
     var corners = cornerIndices(path, closed: closed, window: window)
     corners = pruned(corners, path: path, closed: closed, length: length)
@@ -48,20 +95,17 @@ public enum ShapeRecognizer {
     var analysed: [Segment] = []
     for range in segments {
       guard let segment = analyse(path, range, closed: closed, window: window) else {
-        // A piece that is neither straight nor a clean arc: only a full ellipse can still explain it.
-        if closed { return roundShape(path, raw: points, diagonal: diagonal) }
+        // A whole outline can still match even if a section crosses a rounded corner.
+        if closed { return roundShape(path, raw: points) }
         return smoothOpenCurve(points).map { .polygon($0, closed: false) }
       }
       analysed.append(segment)
     }
     if closed {
       if corners.count < 2 || corners.count > 8 || analysed.contains(where: { $0.kind != .line }) {
-        if let shape = roundShape(path, raw: points, diagonal: diagonal) { return shape }
+        if let shape = roundShape(path, raw: points) { return shape }
         if corners.count >= 2, corners.count <= 8, analysed.count == corners.count {
           return .polygon(composite(analysed, closed: true), closed: true)
-        }
-        if corners.count > 8, let rectangle = boxHugging(path, diagonal: diagonal) {
-          return .shape(rectangle)
         }
         return nil
       }
@@ -481,7 +525,14 @@ public enum ShapeRecognizer {
       if let triangle = matched(.rightTriangle, vertices) { return .shape(triangle) }
     case 4:
       if let diamond = diamond(vertices) { return .shape(diamond) }
-      if let rectangle = rectangle(vertices, path: path) { return .shape(rectangle) }
+      if let rectangle = rectangle(vertices) {
+        if let rounded = rectangularFit(path), rounded.kind == .roundedRectangle,
+          hugError(path, rounded) + 0.006 < hugError(path, rectangle)
+        {
+          return .shape(rounded)
+        }
+        return .shape(rectangle)
+      }
     case 5:
       if let pentagon = matched(.pentagon, vertices) { return .shape(pentagon) }
     case 6:
@@ -535,7 +586,7 @@ public enum ShapeRecognizer {
       height: height)
   }
 
-  private static func rectangle(_ v: [Point], path: [Point]) -> ShapeSpec? {
+  private static func rectangle(_ v: [Point]) -> ShapeSpec? {
     var edges: [Point] = []
     for i in 0..<4 {
       let a = v[i]
@@ -565,16 +616,24 @@ public enum ShapeRecognizer {
     }
     var rotation = atan2(sy, sx) / 4
     if abs(rotation) < 0.14 { rotation = 0 }
-    return fittedBox(v, rotation: rotation, kind: .rectangle)
+    return squaredBox(fittedBox(v, rotation: rotation, kind: .rectangle))
+  }
+
+  private static func squaredBox(_ spec: ShapeSpec) -> ShapeSpec {
+    guard min(spec.width, spec.height) > 0.91 * max(spec.width, spec.height) else { return spec }
+    var square = spec
+    square.width = (spec.width + spec.height) / 2
+    square.height = square.width
+    return square
   }
 
   // An ellipse, unless a box hugs the points more tightly (a rounded square also fits an ellipse).
-  private static func roundShape(_ path: [Point], raw: [Point], diagonal: Double) -> Result? {
-    guard let shape = ellipse(path, raw: raw) else { return nil }
-    if let box = boxHugging(path, diagonal: diagonal), hugError(path, box) < hugError(path, shape) {
+  private static func roundShape(_ path: [Point], raw: [Point]) -> Result? {
+    let shape = ellipse(path, raw: raw)
+    if let box = rectangularFit(path), shape.map({ hugError(path, box) < hugError(path, $0) }) ?? true {
       return .shape(box)
     }
-    return .shape(shape)
+    return shape.map(Result.shape)
   }
 
   // Mean distance of the points from a shape's outline, relative to the shape's smaller radius.
@@ -592,23 +651,33 @@ public enum ShapeRecognizer {
     return total / Double(path.count) / max(1, min(spec.width, spec.height) / 2)
   }
 
-  private static func boxHugging(_ path: [Point], diagonal: Double) -> ShapeSpec? {
-    let box = boundingBox(path)
-    let rect = ShapeSpec(
-      kind: .rectangle, center: Point(box.x + box.width / 2, box.y + box.height / 2),
-      width: box.width, height: box.height)
-    let outline = rect.outline
-    var worst = 0.0
-    var total = 0.0
-    for p in path {
-      var nearest = Double.infinity
-      for i in 1..<outline.count {
-        nearest = min(nearest, Editing.distance(p, toSegmentFrom: outline[i - 1], to: outline[i]))
-      }
-      worst = max(worst, nearest)
-      total += nearest
+  private static func rectangularFit(_ path: [Point]) -> ShapeSpec? {
+    // Straight runs in four directions agree when their angles are folded into a quarter turn.
+    // Rounded corners are short and the tangent of an ellipse keeps turning.
+    let window = max(2, path.count / 32)
+    var x = 0.0, y = 0.0, weight = 0.0
+    for i in path.indices {
+      let a = path[(i + path.count - window) % path.count]
+      let b = path[(i + window) % path.count]
+      let length = a.distance(to: b)
+      let angle = 4 * atan2(b.y - a.y, b.x - a.x)
+      x += length * cos(angle)
+      y += length * sin(angle)
+      weight += length
     }
-    return total / Double(path.count) < diagonal * 0.025 && worst < diagonal * 0.08 ? rect : nil
+    guard hypot(x, y) > weight * 0.24 else { return nil }
+    let rotation = atan2(y, x) / 4
+    let rect = fittedBox(path, rotation: abs(rotation) < 0.14 ? 0 : rotation, kind: .rectangle)
+    guard min(rect.width, rect.height) >= 10 else { return nil }
+    var rounded = rect
+    rounded.kind = .roundedRectangle
+    let rectError = hugError(path, rect)
+    let roundError = hugError(path, rounded)
+    // The corners occupy only a small part of the perimeter, so a modest average improvement
+    // is enough to be significant after the orientation has passed the straight-run check.
+    let preferRounded = roundError + 0.006 < rectError
+    guard min(rectError, roundError) < 0.08 else { return nil }
+    return squaredBox(preferRounded ? rounded : rect)
   }
 
   private static func isoscelesTriangle(_ v: [Point]) -> ShapeSpec? {

@@ -49,13 +49,17 @@ what was copied; with nothing copied, a hold shows nothing. Disable Apple Pencil
 read-only mode. Double-tap a supported Pencil to switch between the eraser and the previous
 tool.
 
-Draw a shape and hold the tip still for about 0.45 seconds to clean it up: lines, circles and
+With the pen or highlighter, draw a shape and hold the tip still for about 0.45 seconds to clean it up: lines, circles and
 ellipses, rectangles, diamonds, triangles, right angles, arrows (shaft plus two barbs in one
 stroke), arcs and half circles, and any open or closed polyline, which keeps its corners and
 straightens its sides. A smooth curve (a graph, an S-bend, a curved arrow with its head drawn in
 the same stroke) becomes a clean spline through your path: jitter is averaged out, peaks and end
-points stay where you drew them. Handwriting, loops and sharp zigzags are left alone. Continue dragging before lifting to
-resize the shape; closed shapes retain their center. Scribble back and forth over handwriting
+points stay where you drew them. Handwriting, loops and sharp zigzags are left alone. Before
+lifting, drag the end of a straight line or arrow to change its length and angle. For a closed
+shape, move toward or away from the center to scale it, or around the center to rotate it.
+Nearby line and curve ends can join another shape while you draw. Turn this off under
+Settings ▸ Pen and gestures ▸ Snap to other shapes.
+Scribble back and forth over handwriting
 with the pen to erase it in one undoable step. The scribble sweeps out a zone whose reach follows
 how tightly it was drawn: a small scrub is precise, a big loose one also catches ink it did not
 quite touch. A stroke is erased whole, from pen down to pen up, never in pieces: one with at
@@ -119,6 +123,11 @@ The library has a free **Marketplace**: themes, sticker packs, page templates an
 
 Use the overflow menu for import, scan, paste, PDF forms, paper and page actions, and Settings. Settings (also the gear in the library) holds the preferences in one sheet: scrolling direction, infinite scrolling, adding pages by pulling past the last one, the page number and zoom indicators, Apple Pencil only, fast GPU ink, the pen gestures, stroke stabilization, which tools the toolbar shows and in what order, where undo and redo sit, the storage folder and the version.
 Navigate document opens a page-number jump, bookmarks and a PDF table of contents.
+**Ink Replay** in the ⋯ menu redraws the current notebook or annotated PDF page stroke by
+stroke. Press Play, drag the timeline to any point, or change speed from ½× to 8×. It works
+with existing pages and estimates the pace from each stroke’s length. Erased strokes are
+absent, and moved ink replays in its current position. Covered tape still hides the ink
+underneath it.
 PDF export retains outlines and remaps internal links after page reordering; links to
 removed pages are disabled. Export (toolbar or ⋯ menu) asks for the current page or the whole notebook and makes one PDF with the pages in notebook order; it renders off the main actor with a progress bar and can be cancelled.
 Fill PDF forms edits text fields, choices and checkboxes on the current page as an undoable
@@ -184,11 +193,16 @@ is not affiliated with or endorsed by Goodnotes.
 
 ## Shapes, stickers, text and images
 
-- **Shapes** tool: pick a shape (line, arrow, right angle, rectangle, circle, triangle, …) and tap the
-  page or drag to size it. Freehand mode snaps clear lines, rectangles, circles, triangles and right
-  angles, turns smooth curves into clean splines and leaves anything else as ink.
+- **Shapes** tool: pick a shape and drag diagonally to size it, or tap empty paper to place it at
+  its default size. Square and Circle presets keep equal sides as you draw. Near-equal rectangles
+  and ellipses snap to those proportions too. Freehand mode cleans up
+  small squares, rounded rectangles, circles, triangles and other clear shapes on release.
+  Fill closed shapes shows the fill as you drag, with an opacity control in the tool settings.
+  Tap an existing outline to select it.
 - Shapes, stickers, images and text boxes share one editor: drag to move, corners scale, edge handles
-  stretch, the top handle rotates (snapping to 15°). The bar below the selection recolors, deletes and
+  stretch, the top handle rotates (snapping to 15°). A straight line or arrow's end handle moves
+  freely while the other end stays fixed. With Pencil-only drawing, a finger can move a selected
+  shape while the Pencil can still draw over it. The bar below the selection recolors, deletes and
   opens the full menu (line width, fill, order, duplicate, save as element).
 - **Elements** tool: vector stickers, emoji and saved elements; tap the page to place one.
 - **Text** tool: tap to type in a small box right on the page; the slider icon opens font options.

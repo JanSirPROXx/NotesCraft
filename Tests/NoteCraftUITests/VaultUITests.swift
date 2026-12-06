@@ -1153,24 +1153,6 @@ final class VaultUITests: XCTestCase {
     }
     return false
   }
-  // The settings sheet lists lazily: drag it up in small steps until the control is on screen and
-  // clear of the title bar that the list scrolls under. A drag that ends in a hold has no momentum.
-  @MainActor private func scrollSheet(_ app: XCUIApplication, to element: XCUIElement) {
-    let bar = app.navigationBars["Settings"]
-    let list = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch : app.tables.firstMatch
-    var steps = 0
-    func placed() -> Bool {
-      guard element.exists, element.isHittable else { return false }
-      return element.frame.minY > (bar.exists ? bar.frame.maxY : 0) + 48
-    }
-    while !placed() && steps < 30 {
-      list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
-        forDuration: 0.05,
-        thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)),
-        withVelocity: .slow, thenHoldForDuration: 0.2)
-      steps += 1
-    }
-  }
   @MainActor private func searchMarketplace(_ app: XCUIApplication, _ text: String) {
     if app.buttons["Clear search"].exists { app.buttons["Clear search"].tap() }
     let field = app.textFields["marketplaceSearch"]

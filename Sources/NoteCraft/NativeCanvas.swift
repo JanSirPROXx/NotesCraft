@@ -45,7 +45,11 @@ import SwiftUI
   var tip: PenTip = .standard
   var stabilization = 0.0
   // With the shapes tool: the shape inserted by tapping or dragging; nil keeps freehand recognition.
-  var shapeKind: ShapeKind? = nil
+  var shapePreset: ShapeChoice? = nil
+  var fillShapes = false
+  var shapeFillOpacity = 0.2
+  var snapShapes = true
+  var straightHighlight = false
   // The pen is the calculator pen: ordinary pen ink, marked so a calculation is read from it alone.
   var calculator = false
   // Calculations being worked out on this page: they light up and show waiting dots.
@@ -67,7 +71,10 @@ extension CanvasConfiguration {
       && holdToShape == other.holdToShape && scribblePreview == other.scribblePreview
       && gpuInk == other.gpuInk && eraserMode == other.eraserMode
       && highlighterOnly == other.highlighterOnly && searchHighlights == other.searchHighlights
-      && tip == other.tip && stabilization == other.stabilization && shapeKind == other.shapeKind
+      && tip == other.tip && stabilization == other.stabilization && shapePreset == other.shapePreset
+      && fillShapes == other.fillShapes && shapeFillOpacity == other.shapeFillOpacity
+      && snapShapes == other.snapShapes
+      && straightHighlight == other.straightHighlight
       && calculator == other.calculator && calculatorActivities == other.calculatorActivities
       && tapePattern == other.tapePattern && straightTape == other.straightTape
       && callbacks == other.callbacks
@@ -86,7 +93,8 @@ extension CanvasConfiguration {
   static let comparedProperties: Set<String> = [
     "page", "assets", "tool", "color", "width", "style", "pencilOnly", "selection", "viewport",
     "horizontalPages", "holdToShape", "scribblePreview", "gpuInk", "eraserMode", "highlighterOnly",
-    "searchHighlights", "tip", "stabilization", "shapeKind", "calculator", "calculatorActivities",
+    "searchHighlights", "tip", "stabilization", "shapePreset", "fillShapes", "shapeFillOpacity", "snapShapes",
+    "straightHighlight", "calculator", "calculatorActivities",
     "tapePattern", "straightTape", "onViewportChange", "onTranslateSelection",
     "onTransformSelection", "onSelectionMenu", "onLongPress", "onLoopHold", "onSelectObject",
     "onTouchDown", "onPencilDetected", "onPencilAction", "onAppendPage", "onPagePull",
@@ -247,7 +255,7 @@ enum PencilAction {
           point: configuration.viewport?.documentPoint(Point(p.x, p.y))
             ?? Point(p.x / scale, p.y / scale),
           pressure: event.pressure > 0 ? Double(event.pressure) : 1),
-        time: event.timestamp)
+        time: event.timestamp, allowsShapeMove: true)
     }
     var screenPointsPerViewPoint: Double { 1 }
   }
@@ -683,7 +691,8 @@ enum PencilAction {
           [.readOnly, .image, .text, .elements].contains(configuration.tool)
           || (Self.manipulatingTools.contains(configuration.tool)
             && !configuration.selection.isEmpty
-            && selectionHit(at: sample(touch).point, configuration) != nil)
+            && selectionHit(at: sample(touch).point, configuration,
+              allowsShapeMove: canMoveShape(with: touch, configuration)) != nil)
         guard operatesObjects || (!pencilSeen && !configuration.pencilOnly) else { return }
         resetInput()
         activeTouch = touch
@@ -828,13 +837,17 @@ enum PencilAction {
     @objc private func fingerTapped(_ gesture: UITapGestureRecognizer) {
       guard gesture.state == .ended, let configuration, activeTouch == nil, isFingertip(alone: false),
         configuration.tool == .lasso || configuration.calculator
+          || (configuration.tool == .shapes && (configuration.pencilOnly || pencilSeen))
           // A finger that inks reaches the tape through `finish`; peeling twice would cover it again.
           || (configuration.tool == .tape && (configuration.pencilOnly || pencilSeen))
       else { return }
       let p = gesture.location(in: self)
       let scale = bounds.width / configuration.page.dimensions.x
-      configuration.onTap(
-        configuration.viewport?.documentPoint(Point(p.x, p.y)) ?? Point(p.x / scale, p.y / scale))
+      let point = configuration.viewport?.documentPoint(Point(p.x, p.y)) ?? Point(p.x / scale, p.y / scale)
+      if configuration.tool == .shapes,
+        selectionHit(at: point, configuration, allowsShapeMove: true) != nil
+      { return }
+      configuration.onTap(point)
     }
     private lazy var fingerHold = UILongPressGestureRecognizer(
       target: self, action: #selector(fingerHeld(_:)))
@@ -862,7 +875,7 @@ enum PencilAction {
         configuration.viewport?.documentPoint(Point(p.x, p.y)) ?? Point(p.x / scale, p.y / scale)
       // Holding on a selection is the start of dragging it, not a request for a menu.
       if Self.manipulatingTools.contains(configuration.tool), !configuration.selection.isEmpty,
-        selectionHit(at: point, configuration) != nil
+        selectionHit(at: point, configuration, allowsShapeMove: configuration.pencilOnly || pencilSeen) != nil
       {
         return
       }
@@ -1115,7 +1128,8 @@ enum PencilAction {
     func append(_ touch: UITouch) {
       guard let configuration else { return }
       let before = samples.count
-      accept(sample(touch), time: touch.timestamp)
+      accept(sample(touch), time: touch.timestamp,
+        allowsShapeMove: canMoveShape(with: touch, configuration))
       guard samples.count > before else { return }
       // Ballpoint ink ignores force and tilt, so nothing about it has to wait for the measured
       // values.
@@ -1125,6 +1139,10 @@ enum PencilAction {
       else { return }
       input.estimates.expect(updateIndex: key, forSample: samples.count - 1)
       input.estimates.expire(newest: samples.count - 1)
+    }
+    private func canMoveShape(with touch: UITouch, _ configuration: CanvasConfiguration) -> Bool {
+      touch.type == .indirectPointer
+        || (touch.type == .direct && (configuration.pencilOnly || pencilSeen))
     }
     // The system's prediction of where the tip is heading, passed through a copy of the live filter
     // so it continues the filtered line instead of starting from the raw tip.
@@ -1186,6 +1204,10 @@ enum PencilAction {
   // The held shape after the pen dragged it to a new size; this is what lifts off the screen.
   var heldResized: Stroke?
   var resizeStart: Point?
+  var shapeScale = 1.0
+  var shapeExtent = 0.0
+  var shapeSnap: ShapeSnap?
+  var guidedPreview: Stroke?
   var moveStart: Point?
   var moveDelta = Point(0, 0)
   var selectionHandle: SelectionHandle = .move
@@ -1244,6 +1266,7 @@ enum SelectionHandle: Equatable {
   // proportionally about the opposite corner, an edge stretches along one axis.
   case corner(Double, Double)
   case edge(Double, Double)
+  case lineEnd(Double)
 }
 
 extension DrawingView {
@@ -1449,8 +1472,26 @@ extension DrawingView {
       invalidateEraser()
       return
     }
+    if let configuration, input.moveStart == nil {
+      if let held = input.heldResized ?? input.held {
+        invalidateShape(held, configuration: configuration)
+        return
+      }
+      if configuration.tool == .shapes, let preset = configuration.shapePreset {
+        if input.shapeExtent * input.shapeScale >= 7,
+          let first = samples.first, let last = samples.last
+        {
+          let preview = guidedShape(preset, from: first.point, to: last.point,
+            configuration: configuration, isTap: false)
+          input.guidedPreview = preview
+          invalidateShape(preview, configuration: configuration)
+        }
+        return
+      }
+    }
     guard let configuration, [.pen, .highlighter].contains(configuration.tool),
-      input.held == nil, input.moveStart == nil, input.resizeStart == nil
+      !configuration.straightHighlight, input.held == nil, input.moveStart == nil,
+      input.resizeStart == nil
     else {
       input.invalidatedSamples = samples.count
       input.lastInkRect = .null
@@ -1481,6 +1522,12 @@ extension DrawingView {
     } else {
       setNeedsDisplay(area)
     }
+  }
+  private func invalidateShape(_ stroke: Stroke, configuration: CanvasConfiguration) {
+    guard let rect = viewRect(of: stroke.samples, width: stroke.width, in: configuration) else { return }
+    let dirty = input.lastInkRect.union(rect)
+    input.lastInkRect = rect
+    setNeedsDisplay(dirty.intersection(bounds))
   }
   // While a scribble is being drawn, the ink it would take away is tinted red. The question is
   // only asked a few times a second, and only costs anything once the path looks like a scribble.
@@ -1565,6 +1612,9 @@ extension DrawingView {
     input.grabbedText = false
     input.heldResized = nil
     input.resizeStart = nil
+    input.shapeExtent = 0
+    input.shapeSnap = nil
+    input.guidedPreview = nil
     input.moveStart = nil
     input.moveDelta = Point(0, 0)
     input.selectionHandle = .move
@@ -1611,27 +1661,31 @@ extension DrawingView {
         handles.append((.corner(sx, sy), world(sx, sy)))
       }
     }
-    handles.append((.edge(1, 0), world(1, 0)))
-    handles.append((.edge(-1, 0), world(-1, 0)))
+    for side in [-1.0, 1.0] {
+      let handle: SelectionHandle = frame.height == 0 ? .lineEnd(side) : .edge(side, 0)
+      handles.append((handle, world(side, 0)))
+    }
     if frame.stretchesVertically {
       handles.append((.edge(0, -1), world(0, -1)))
       handles.append((.edge(0, 1), world(0, 1)))
     }
     return handles
   }
-  // With the shapes tool only a handle grabs the selection. The body of a shape that was just
-  // drawn (a long wire, say) must stay free to draw on, or a rectangle started on it would drag
-  // the wire away instead of being drawn. Moving a shape as a whole is the lasso's job.
-  func selectionHit(at point: Point, _ configuration: CanvasConfiguration) -> (
+  // With Shapes active, a drawing touch can start a line over an existing object. A navigating
+  // finger or a pointer can grab the object's body to move it.
+  func selectionHit(at point: Point, _ configuration: CanvasConfiguration,
+    allowsShapeMove: Bool = false
+  ) -> (
     handle: SelectionHandle, center: Point
   )? {
     guard let hit = bodyOrHandleHit(at: point, configuration) else { return nil }
-    return configuration.tool == .shapes && hit.handle == .move ? nil : hit
+    return configuration.tool == .shapes && hit.handle == .move && !allowsShapeMove ? nil : hit
   }
   private func bodyOrHandleHit(at point: Point, _ configuration: CanvasConfiguration) -> (
     handle: SelectionHandle, center: Point
   )? {
-    let scale = configuration.viewport?.scale ?? self.bounds.width / configuration.page.dimensions.x
+    let scale = (configuration.viewport?.scale ?? bounds.width / configuration.page.dimensions.x)
+      * screenPointsPerViewPoint
     // A handle is only grabbed right at its dot, and never by more than a third of the shorter
     // side of the selection: on a small selection a fixed 24 pt radius used to cover almost all
     // of it, so a drag meant to move it resized it instead. Everything else inside moves it.
@@ -1645,7 +1699,7 @@ extension DrawingView {
         .compactMap { handle -> (SelectionHandle, Point, Double)? in
           let limit: Double
           switch handle.0 {
-          case .edge: limit = reach(frame.width, frame.height, 12)
+          case .edge, .lineEnd: limit = reach(frame.width, frame.height, 12)
           case .rotate: limit = 24 / scale
           default: limit = cornerReach
           }
@@ -1684,8 +1738,15 @@ extension DrawingView {
     }
     return nil
   }
-  func accept(_ sample: Sample, time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+  func accept(
+    _ sample: Sample, time: TimeInterval = ProcessInfo.processInfo.systemUptime,
+    allowsShapeMove: Bool = false
+  ) {
     guard let configuration, !input.consumed else { return }
+    if samples.isEmpty {
+      let scale = configuration.viewport?.scale ?? bounds.width / configuration.page.dimensions.x
+      input.shapeScale = max(0.0001, scale * screenPointsPerViewPoint)
+    }
     var effective = configuration
     // With the text tool, a touch that lands on a text box takes hold of it: the box becomes the
     // selection and the same drag moves it, so there is no separate step of selecting it first.
@@ -1701,7 +1762,7 @@ extension DrawingView {
     }
     if samples.isEmpty, Self.manipulatingTools.contains(effective.tool),
       !effective.selection.isEmpty,
-      let hit = selectionHit(at: sample.point, effective)
+      let hit = selectionHit(at: sample.point, effective, allowsShapeMove: allowsShapeMove)
     {
       input.selectionHandle = hit.handle
       input.moveStart = sample.point
@@ -1715,6 +1776,11 @@ extension DrawingView {
       #endif
     }
     if let start = input.moveStart, var transform = input.selectionTransform {
+      if start.distance(to: sample.point) * input.shapeScale < 2 {
+        input.selectionTransform = SelectionTransform(center: transform.center, axis: transform.axis)
+        samples = [sample]
+        return
+      }
       let frame = input.frame
       let center = transform.center
       let rotation = frame?.rotation ?? 0
@@ -1730,6 +1796,9 @@ extension DrawingView {
           center.x + p.x * cos(rotation) - p.y * sin(rotation),
           center.y + p.x * sin(rotation) + p.y * cos(rotation))
       }
+      let origin = local(start)
+      let pointer = local(sample.point)
+      let drag = Point(pointer.x - origin.x, pointer.y - origin.y)
       switch input.selectionHandle {
       case .move:
         input.moveDelta = Point(sample.point.x - start.x, sample.point.y - start.y)
@@ -1756,7 +1825,7 @@ extension DrawingView {
           let anchor = Point(-sx * frame.width / 2, -sy * frame.height / 2)
           let corner = Point(sx * frame.width / 2, sy * frame.height / 2)
           let v = Point(corner.x - anchor.x, corner.y - anchor.y)
-          let p = local(sample.point)
+          let p = Point(corner.x + drag.x, corner.y + drag.y)
           let factor =
             ((p.x - anchor.x) * v.x + (p.y - anchor.y) * v.y) / (v.x * v.x + v.y * v.y)
           transform.scale = max(0.05, min(20, factor))
@@ -1768,20 +1837,36 @@ extension DrawingView {
         }
       case .edge(let sx, let sy):
         if let frame {
-          let p = local(sample.point)
           var shift = Point(0, 0)
           if sx != 0, frame.width > 0 {
-            let width = max(12, sx * p.x + frame.width / 2)
+            let width = max(7 / input.shapeScale, frame.width + sx * drag.x)
             transform.stretch.x = width / frame.width
             shift.x = sx * (width - frame.width) / 2
           }
           if sy != 0, frame.height > 0 {
-            let height = max(12, sy * p.y + frame.height / 2)
+            let height = max(7 / input.shapeScale, frame.height + sy * drag.y)
             transform.stretch.y = height / frame.height
             shift.y = sy * (height - frame.height) / 2
           }
           let moved = world(shift)
           transform.translation = Point(moved.x - center.x, moved.y - center.y)
+        }
+      case .lineEnd(let side):
+        if let frame, frame.width > 0 {
+          let offset = side * frame.width / 2
+          let anchor = world(Point(-offset, 0))
+          let pointer = world(Point(offset + drag.x, drag.y))
+          let scale = input.shapeScale
+          let target = shapeTargets(configuration, excluding: configuration.selection)?.line(
+            .line, from: anchor, to: pointer, tolerance: 9 / scale, snapStart: false)
+            ?? .dragged(.line, from: anchor, to: pointer, screenScale: scale, placeOnTap: false)
+          if target.width * scale >= 2 {
+            let heading = target.rotation + (side < 0 ? .pi : 0)
+            let angle = heading - frame.rotation
+            transform.angle = atan2(sin(angle), cos(angle))
+            transform.scale = target.width / frame.width
+            transform.translation = Point(target.center.x - center.x, target.center.y - center.y)
+          }
         }
       }
       input.selectionTransform = transform
@@ -1789,7 +1874,8 @@ extension DrawingView {
       return
     }
     if let held = input.held, let start = input.resizeStart {
-      let resized = InkGestures.resizeHeldShape(held, from: start, to: sample.point)
+      let resized = InkGestures.resizeHeldShape(
+        held, from: start, to: sample.point, snap: input.shapeSnap, tolerance: 9 / input.shapeScale)
       input.heldResized = resized
       samples = resized.samples
       predictedSamples = []
@@ -1797,6 +1883,9 @@ extension DrawingView {
     }
     var sample = sample
     input.lastRaw = sample.point
+    if configuration.tool == .shapes, let first = samples.first {
+      input.shapeExtent = max(input.shapeExtent, first.point.distance(to: sample.point))
+    }
     // The pen path is steadied with a filter that trails the tip by a fraction of a point at the
     // default setting; the true end point is restored in finish() so the stroke still lands where
     // the tip lifted.
@@ -1838,10 +1927,14 @@ extension DrawingView {
       }
     }
     updateScratchPreview()
-    let shapeHold = configuration.holdToShape && [.pen, .shapes].contains(configuration.tool)
+    let shapeHold = configuration.holdToShape
+      && (configuration.tool == .pen || configuration.tool == .highlighter
+        || (configuration.tool == .shapes && configuration.shapePreset == nil))
     let loopHold = configuration.tool == .pen && configuration.onLoopHold != nil
     guard shapeHold || loopHold else { return }
-    if let anchor = input.holdPoint, anchor.distance(to: sample.point) < 3 { return }
+    if let anchor = input.holdPoint, anchor.distance(to: sample.point) * input.shapeScale < 3 {
+      return
+    }
     input.holdPoint = sample.point
     input.holdDeadline = ContinuousClock.now.advanced(by: .milliseconds(450))
     guard input.holdTask == nil else { return }
@@ -1874,18 +1967,17 @@ extension DrawingView {
           }
         }
         guard shapeHold else { return }
-        let raw = Stroke(
-          samples: self.samples, color: configuration.color,
-          width: configuration.width, tool: configuration.tool, style: configuration.style,
-          tip: configuration.tip)
-        guard let shape = InkGestures.heldShape(raw) else { return }
+        let raw = self.rawInk(configuration)
+        guard let shape = self.cleanedShape(raw, configuration: configuration) else { return }
         self.input.held = shape
         self.input.gpuInkDirty = false
         self.metalInkClearNow()
         self.invalidateOverlay()
-        self.input.resizeStart = self.samples.last?.point
+        self.input.resizeStart = self.input.lastRaw ?? self.samples.last?.point
         self.samples = shape.samples
         self.predictedSamples = []
+        self.input.lastInkRect =
+          self.viewRect(of: shape.samples, width: shape.width, in: configuration) ?? .null
         self.invalidateCanvas()
         #if os(iOS)
           UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -2123,21 +2215,13 @@ extension DrawingView {
         c.setLineDash(phase: 0, lengths: [5, 4])
         c.addLines(between: samples.map { CGPoint(x: $0.point.x, y: $0.point.y) })
         c.strokePath()
-      } else if configuration.tool == .shapes, let kind = configuration.shapeKind,
-        let first = samples.first, let last = samples.last
-      {
-        // The shape follows the drag, so what lifts off the screen is what was previewed.
-        let spec = ShapeSpec.dragged(kind, from: first.point, to: last.point)
-        PageRenderer.stroke(
-          .shape(
-            spec, color: kind.stickerColor?.darkened() ?? configuration.color,
-            width: kind.isSticker ? 2.5 : configuration.width, fill: kind.stickerColor,
-            fillOpacity: kind.isSticker ? 1 : nil), in: c)
+      } else if configuration.tool == .shapes, configuration.shapePreset != nil {
+        if let preview = input.guidedPreview { PageRenderer.stroke(preview, in: c) }
       } else if configuration.tool == .tape {
         // The strip as it will lie, so nothing shifts when the pen lifts.
         if let strip = configuration.tapeStrip(along: samples) { PageRenderer.stroke(strip, in: c) }
       } else if [.pen, .highlighter, .shapes].contains(configuration.tool) {
-        if configuration.tool == .pen, let held = input.heldResized ?? input.held {
+        if let held = input.heldResized ?? input.held {
           // Preview the committed shape itself so nothing shifts when the pen lifts.
           PageRenderer.stroke(held, in: c)
         } else if configuration.tool == .pen, input.held == nil, liveInkIsInAnotherView {
@@ -2147,7 +2231,10 @@ extension DrawingView {
         } else {
           PageRenderer.stroke(
             Stroke(
-              samples: samples + predictedSamples, color: configuration.color,
+              samples: configuration.straightHighlight
+                ? [samples[0], predictedSamples.last ?? samples[samples.count - 1]]
+                : samples + predictedSamples,
+              color: configuration.color,
               width: configuration.width, tool: configuration.tool, style: configuration.style,
               tip: configuration.tip),
             in: c
@@ -2169,9 +2256,10 @@ extension DrawingView {
     c.setStrokeColor(ThemeStore.shared.cgColor(.accent))
     c.setLineWidth(1)
     if !configuration.selection.isEmpty {
-      let scale = configuration.viewport?.scale ?? bounds.width / configuration.page.dimensions.x
+      let scale = (configuration.viewport?.scale ?? bounds.width / configuration.page.dimensions.x)
+        * screenPointsPerViewPoint
       c.setLineWidth(1.5 / scale)
-      c.setFillColor(CGColor(gray: 1, alpha: 1))
+      c.setFillColor(ThemeStore.shared.cgColor(.sheet))
       func dot(_ point: Point, _ diameter: Double) {
         let circle = CGRect(
           x: point.x - diameter / 2 / scale, y: point.y - diameter / 2 / scale,
@@ -2201,7 +2289,13 @@ extension DrawingView {
         for (handle, point) in handles {
           switch handle {
           case .rotate: dot(point, 13)
-          case .edge: dot(point, 9)
+          case .edge:
+            let side = 8 / scale
+            let rect = CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side)
+            c.setFillColor(ThemeStore.shared.cgColor(.accent))
+            c.fill(rect)
+            c.setFillColor(ThemeStore.shared.cgColor(.sheet))
+          case .lineEnd: dot(point, 10)
           default: dot(point, 11)
           }
         }
@@ -2231,6 +2325,61 @@ extension DrawingView {
       false
     #endif
   }
+  private func rawInk(_ configuration: CanvasConfiguration) -> Stroke {
+    var ink = samples
+    if configuration.tool == .pen, let raw = input.lastRaw, let last = ink.last, raw != last.point {
+      ink.append(Sample(point: raw, pressure: last.pressure, altitude: last.altitude))
+    }
+    return Stroke(
+      samples: ink, color: configuration.color, width: configuration.width,
+      tool: configuration.tool, style: configuration.style,
+      tip: configuration.style == .fountain && configuration.tool == .pen ? configuration.tip : nil)
+  }
+
+  private func shapeTargets(
+    _ configuration: CanvasConfiguration, excluding ids: Set<UUID> = []
+  ) -> ShapeSnap? {
+    guard configuration.snapShapes else { return nil }
+    if input.shapeSnap == nil { input.shapeSnap = ShapeSnap(page: configuration.page, excluding: ids) }
+    return input.shapeSnap
+  }
+
+  private func guidedShape(
+    _ preset: ShapeChoice, from start: Point, to end: Point, configuration: CanvasConfiguration,
+    isTap: Bool
+  ) -> Stroke {
+    let kind = preset.kind
+    let spec: ShapeSpec
+    if !isTap, kind.isLinear, let targets = shapeTargets(configuration) {
+      spec = targets.line(kind, from: start, to: end, tolerance: 9 / input.shapeScale)
+    } else {
+      spec = .dragged(kind, from: start, to: end, screenScale: input.shapeScale,
+        placeOnTap: isTap, equalSides: preset.equalSides)
+    }
+    if kind.isSticker { return .sticker(spec) }
+    let filled = configuration.fillShapes && kind.isClosed && configuration.shapeFillOpacity > 0
+    return .shape(spec, color: configuration.color, width: configuration.width,
+      fill: filled ? configuration.color : nil, fillOpacity: filled ? configuration.shapeFillOpacity : nil)
+  }
+
+  private func cleanedShape(_ raw: Stroke, configuration: CanvasConfiguration) -> Stroke? {
+    guard var shape = InkGestures.recognizedShape(raw, screenScale: input.shapeScale,
+      fillClosed: configuration.fillShapes && configuration.shapeFillOpacity > 0) else { return nil }
+    if shape.fillColor != nil { shape.fillOpacity = configuration.shapeFillOpacity }
+    if let kind = shape.shape?.kind, kind.isLinear, let targets = shapeTargets(configuration),
+      let a = raw.samples.first?.point, let b = raw.samples.last?.point
+    {
+      // For a hook-ended arrow the second outline point is the tip. Its last sample is a barb.
+      let end = kind == .arrow ? shape.samples[1].point : b
+      shape.reshape(targets.line(kind, from: a, to: end, tolerance: 9 / input.shapeScale))
+    } else if shape.shape == nil, shape.samples.first?.point != shape.samples.last?.point,
+      let targets = shapeTargets(configuration)
+    {
+      shape = targets.attachOpenPath(shape, tolerance: 9 / input.shapeScale)
+    }
+    return shape
+  }
+
   func finish() {
     guard let configuration, let first = samples.first else {
       samples = []
@@ -2257,28 +2406,41 @@ extension DrawingView {
       // A held shape is committed exactly as previewed, with its spec so it stays editable. It
       // must not go through the path below: stabilization would append the raw pen-up point and
       // draw a stray line from the end of the shape to wherever the pen was lifted.
-      if configuration.tool == .pen, let shape = input.heldResized ?? input.held {
+      if let shape = input.heldResized ?? input.held {
         input.pendingStroke = shape
         configuration.onStroke(shape)
         break
       }
-      if configuration.tool == .pen, let raw = input.lastRaw, let last = samples.last,
-        raw != last.point
-      {
-        samples.append(Sample(point: raw, pressure: last.pressure, altitude: last.altitude))
+      var stroke = rawInk(configuration)
+      if configuration.tool == .shapes, let last = samples.last {
+        let isTap = input.shapeExtent * input.shapeScale < 7
+        if isTap, let id = InkGestures.objectID(at: first.point, page: configuration.page,
+          tolerance: 9 / input.shapeScale, shapesOnly: true), let select = configuration.onSelectObject
+        {
+          select(id)
+          break
+        }
+        if let preset = configuration.shapePreset {
+          stroke = guidedShape(preset, from: first.point, to: last.point,
+            configuration: configuration, isTap: isTap)
+        } else if isTap {
+          configuration.onTap(first.point)
+          break
+        } else if let shape = cleanedShape(stroke, configuration: configuration) {
+          stroke = shape
+        } else {
+          stroke.tool = .pen
+        }
       }
-      var stroke = Stroke(
-        samples: samples, color: configuration.color, width: configuration.width,
-        tool: configuration.tool, style: configuration.style,
-        tip: configuration.style == .fountain && configuration.tool == .pen
-          ? configuration.tip : nil)
+      if configuration.tool == .highlighter && configuration.straightHighlight,
+        let last = stroke.samples.last
+      {
+        stroke.samples = [first, last]
+      }
       // Set here, not by the owner, so the stroke on the page equals `pendingStroke` and goes
       // into the page cache without a redraw.
       stroke.calculator = configuration.calculator && configuration.tool == .pen
-      // An inserted shape is rebuilt by the owner from the drag, so the raw drag is never shown.
-      if !(configuration.tool == .shapes && configuration.shapeKind != nil) {
-        input.pendingStroke = stroke
-      }
+      input.pendingStroke = stroke
       configuration.onStroke(stroke)
     case .tape:
       // A drag lays a strip; a tap peels the strip under it back, or covers it again.

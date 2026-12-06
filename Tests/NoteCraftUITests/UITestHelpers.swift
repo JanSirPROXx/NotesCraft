@@ -6,6 +6,24 @@ extension XCTestCase {
   @MainActor func flip(_ toggle: XCUIElement, at x: Double = 0.93) {
     toggle.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
   }
+  // The settings sheet lists lazily: drag it up in small steps until the control is on screen and
+  // clear of the title bar that the list scrolls under. A drag that ends in a hold has no momentum.
+  @MainActor func scrollSheet(_ app: XCUIApplication, to element: XCUIElement) {
+    let bar = app.navigationBars["Settings"]
+    let list = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch : app.tables.firstMatch
+    var steps = 0
+    func placed() -> Bool {
+      guard element.exists, element.isHittable else { return false }
+      return element.frame.minY > (bar.exists ? bar.frame.maxY : 0) + 48
+    }
+    while !placed() && steps < 30 {
+      list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
+        forDuration: 0.05,
+        thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)),
+        withVelocity: .slow, thenHoldForDuration: 0.2)
+      steps += 1
+    }
+  }
   // Settings is a sheet: open it from the ⋯ menu of a notebook, use one control, close it.
   @MainActor func changeSetting(_ app: XCUIApplication, _ name: String) {
     app.buttons["More"].tap()

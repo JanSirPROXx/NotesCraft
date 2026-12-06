@@ -70,8 +70,9 @@ struct Workspace: View {
   @State private var saveElementSheet = false
   @State private var elementName = tr("Element")
   @State private var fillShapes = false
+  @State private var shapeFillOpacity = 0.2
   // The shape the shapes tool inserts; nil keeps freehand drawing that snaps to exact shapes.
-  @State private var shapeKind: ShapeKind?
+  @State private var shapePreset: ShapeChoice?
   @State private var shapesPalette = false
   @State private var hexColor = "#1F2B3D"
   @AppStorage("penStyle") private var penStyle: PenStyle = .ballpoint
@@ -85,6 +86,7 @@ struct Workspace: View {
   @State private var straightHighlight = false
   @AppStorage(Preferences.pencilOnly) private var pencilOnly = Device.expectsPencil
   @AppStorage(Preferences.holdToShape) private var holdToShape = true
+  @AppStorage(Preferences.snapShapes) private var snapShapes = true
   @AppStorage(Preferences.scratchToErase) private var scratchToErase = true
   @AppStorage(Preferences.circleToLasso) private var circleToLasso = true
   // The tool to go back to once a selection made by Circle to Lasso has been dismissed.
@@ -114,6 +116,7 @@ struct Workspace: View {
   // nil offers the notebook's title (the screenshot's name); a PDF export names the page it holds.
   @State private var exportName: String?
   @State private var exportSheet = false
+  @State private var replaySource: ReplaySource?
   @State private var exportChoice = ExportChoice.page
   @State private var exportJob = ExportJob()
   // What a finished export hands over once its sheet is gone: a file picker presented while the
@@ -377,13 +380,14 @@ struct Workspace: View {
     var tool: InkTool
     var bookmarked: Bool
     var pdfPage: Bool
+    var whiteboard: Bool
     var canPaste: Bool
     var singlePage: Bool
   }
   private var toolBarKey: ToolBarKey {
     ToolBarKey(
       tools: toolbarLayout.visible, tool: tool, bookmarked: page.bookmarked,
-      pdfPage: page.backgroundPDF != nil,
+      pdfPage: page.backgroundPDF != nil, whiteboard: notebook.kind == .whiteboard,
       canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
       singlePage: notebook.pages.count == 1)
   }
@@ -392,7 +396,7 @@ struct Workspace: View {
     var undoRedo: UndoRedoPosition
     var canUndo: Bool
     var canRedo: Bool
-    var shapeKind: ShapeKind?
+    var shapePreset: ShapeChoice?
     var fillShapes: Bool
     var penStyle: PenStyle
     var color: InkColor
@@ -410,7 +414,7 @@ struct Workspace: View {
   private var quickBarKey: QuickBarKey {
     QuickBarKey(
       tool: tool, undoRedo: undoRedoPosition, canUndo: !undoStack.isEmpty,
-      canRedo: !redoStack.isEmpty, shapeKind: shapeKind, fillShapes: fillShapes,
+      canRedo: !redoStack.isEmpty, shapePreset: shapePreset, fillShapes: fillShapes,
       penStyle: penStyle, color: color, width: width, widths: widthSlots.wrappedValue,
       straightTape: straightTape, tapePattern: tapePattern,
       // Only the tape tool shows them, and looking costs a pass over the page.
@@ -454,6 +458,9 @@ struct Workspace: View {
   var body: some View {
     syncedContent
     .sheet(isPresented: $appSettings) { SettingsView() }
+    .sheet(item: $replaySource) { source in
+      InkReplaySheet(page: source.page, assets: source.assets)
+    }
     .sheet(isPresented: $exportSheet, onDismiss: handOverExport) {
       ExportSheet(
         pageNumber: activePage + 1, pageCount: notebook.pages.count, choice: $exportChoice,
@@ -595,6 +602,12 @@ struct Workspace: View {
       }
       Button("Navigate document", systemImage: Icon.name("list.bullet")) { navigator = true }
         .accessibilityIdentifier("documentNavigatorMenu")
+      if !key.whiteboard {
+        Button("Ink Replay", systemImage: Icon.name("play.rectangle")) {
+          replaySource = ReplaySource(page: page, assets: document.package.assets)
+        }
+        .accessibilityIdentifier("inkReplayMenu")
+      }
       Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
         pdfForms = true
       }.disabled(!key.pdfPage)
@@ -851,25 +864,25 @@ struct Workspace: View {
             shapesPalette.toggle()
           } label: {
             Group {
-              if let shapeKind {
-                ShapeIcon(kind: shapeKind)
+              if let preset = key.shapePreset {
+                ShapeIcon(kind: preset.kind, equalSides: preset.equalSides,
+                  ink: InkColor(Color.theme(.quickBarText)))
               } else {
                 Symbol("scribble").font(.theme(18))
               }
             }.frame(width: 26, height: 26).hitTarget(width: 46)
               .background(Color.theme(.quickBarText).opacity(0.2), in: RoundedRectangle(cornerRadius: .corner(7)))
           }
-          .accessibilityLabel(tr("Shape: \(shapeKind?.title ?? tr("Freehand"))"))
+          .accessibilityLabel(tr("Shape: \(key.shapePreset?.title ?? tr("Freehand"))"))
           .popover(isPresented: $shapesPalette) {
-            ShapePalette(selection: $shapeKind) { shapesPalette = false }
+            ShapePalette(selection: $shapePreset) { shapesPalette = false }
               .presentationCompactAdaptation(.popover)
           }
           Button {
             fillShapes.toggle()
           } label: {
-            Symbol(fillShapes ? "square.fill" : "square").font(.theme(18))
-              .hitTarget(width: 38)
-          }.accessibilityLabel(fillShapes ? "Fill on" : "Fill off")
+            Symbol(key.fillShapes ? "square.fill" : "square").font(.theme(18)).hitTarget()
+          }.accessibilityLabel(key.fillShapes ? "Fill on" : "Fill off")
         }
         if tool == .pen {
           ForEach(PenStyle.allCases, id: \.self) { style in
@@ -1037,6 +1050,9 @@ struct Workspace: View {
         }
       case .shapes:
         Toggle("Fill closed shapes", isOn: $fillShapes)
+        if fillShapes {
+          DraftSlider(title: "Fill opacity", value: $shapeFillOpacity)
+        }
         Text("Draw a line, rectangle or circle. Closed strokes snap to geometric shapes.").font(
           .callout)
       case .lasso:
@@ -1135,32 +1151,11 @@ struct Workspace: View {
         pencilOnly: pencilOnly, selection: index == activePage ? selection : [],
         onStroke: { stroke in
           activePage = index
-          var s = stroke
+          let s = stroke
           if tool == .shapes {
-            // A new figure starts fresh; the previous one must not stay grabbable.
-            selection = []
-            if let kind = shapeKind, let first = s.samples.first, let last = s.samples.last {
-              insertShape(kind, from: first.point, to: last.point)
-              return
-            }
-            // Freehand: exact shape when the stroke clearly is one, otherwise ordinary ink.
-            if let exact = InkGestures.recognizedShape(s) {
-              s = exact
-              // Only a closed figure has an inside; a curve or arrow would fill its chord.
-              let closed = s.samples.first.map { first in
-                s.samples.last.map { $0.point.distance(to: first.point) < 1 } ?? false
-              } ?? false
-              s.fillColor = fillShapes && s.samples.count > 3 && closed ? color : nil
-            } else {
-              s.tool = .pen
-            }
+            selection = s.tool == .shapes ? [s.id] : []
           }
-          if tool == .highlighter && straightHighlight, let first = s.samples.first,
-            let last = s.samples.last
-          {
-            s.samples = [first, last]
-          }
-          let scribble = tool == .pen && scratchToErase ? s.samples.map(\.point) : nil
+          let scribble = tool == .pen && s.tool == .pen && scratchToErase ? s.samples.map(\.point) : nil
           var certainty: InkGestures.ScratchOutcome.Certainty?
           edit { package in
             // Judge the scribble against the page as it is now, not the snapshot this closure
@@ -1210,6 +1205,10 @@ struct Workspace: View {
           if tool == .tape { toggleTape(at: point, pageIndex: index, tolerance: 8 / viewScale) }
           if tool == .calculator { openCalculation(at: point, on: p, tolerance: 10 / viewScale) }
           if tool == .lasso { selectObject(at: point, on: p, viewScale: viewScale) }
+          if tool == .shapes {
+            let id = InkGestures.objectID(at: point, page: p, tolerance: 9 / viewScale, shapesOnly: true)
+            selection = id.map { [$0] } ?? []
+          }
           if tool == .text {
             // A tap beside a selected text box first lets go of it; the next one starts a new box.
             if selection.isEmpty { beginInlineText(at: point, on: p) } else { selection = [] }
@@ -1322,7 +1321,10 @@ struct Workspace: View {
         searchHighlights: searchVisible
           ? documentSearch.results.first(where: { $0.pageID == p.id })?.highlights ?? [] : [],
         tip: PenTip(sharpness: tipSharpness, pressure: tipPressure, flatness: tipFlatness),
-        stabilization: stabilization, shapeKind: tool == .shapes ? shapeKind : nil,
+        stabilization: stabilization, shapePreset: tool == .shapes ? shapePreset : nil,
+        fillShapes: tool == .shapes && fillShapes, shapeFillOpacity: shapeFillOpacity,
+        snapShapes: snapShapes,
+        straightHighlight: tool == .highlighter && straightHighlight,
         calculator: tool == .calculator,
         calculatorActivities: calculator.activities.filter { $0.pageID == p.id },
         tapePattern: tapePattern, straightTape: straightTape)
@@ -1467,7 +1469,8 @@ struct Workspace: View {
   private var selectedStrokes: [Stroke] { page.strokes.filter { selection.contains($0.id) } }
   private var selectionColor: InkColor {
     if let stroke = selectedStrokes.first {
-      return stroke.fillOpacity == 1 ? (stroke.fillColor ?? stroke.color) : stroke.color
+      return stroke.shape?.kind.isSticker == true && stroke.fillOpacity == 1
+        ? (stroke.fillColor ?? stroke.color) : stroke.color
     }
     return page.texts.first { selection.contains($0.id) }?.color ?? color
   }
@@ -1487,20 +1490,36 @@ struct Workspace: View {
       })
   }
   private var selectionFill: Int {
-    guard let stroke = selectedStrokes.first(where: { $0.shape?.kind.isClosed == true }) else {
+    guard let stroke = selectedStrokes.first(where: \.isClosedShape) else {
       return 0
     }
     return stroke.fillColor == nil ? 0 : stroke.fillOpacity == 1 ? 2 : 1
+  }
+  private var selectionFillOpacity: Binding<Double> {
+    Binding(
+      get: { selectedStrokes.first { $0.isClosedShape && $0.fillColor != nil }?.fillOpacity ?? 0.2 },
+      set: { value in
+        edit(coalescing: "selectionFillOpacity") { p in
+          for i in p.notebook.pages[activePage].strokes.indices
+          where selection.contains(p.notebook.pages[activePage].strokes[i].id)
+            && p.notebook.pages[activePage].strokes[i].isClosedShape
+            && p.notebook.pages[activePage].strokes[i].fillColor != nil
+          {
+            p.notebook.pages[activePage].strokes[i].fillOpacity = value > 0 ? value : nil
+            if value == 0 { p.notebook.pages[activePage].strokes[i].fillColor = nil }
+          }
+        }
+      })
   }
   private var selectionActions: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 2) {
         Text("\(selection.count) selected").font(.theme(.caption)).foregroundStyle(.secondary)
           .padding(.bottom, 4)
-        if selectedStrokes.contains(where: { $0.shape != nil }) {
+        if selectedStrokes.contains(where: { $0.shape != nil || $0.tool == .shapes }) {
           PointSlider(title: "Line width", value: selectionWidthBinding, range: 0.5...20)
             .padding(.vertical, 4)
-          if selectedStrokes.contains(where: { $0.shape?.kind.isClosed == true }) {
+          if selectedStrokes.contains(where: \.isClosedShape) {
             Picker(
               "Fill",
               selection: Binding(get: { selectionFill }, set: { setSelectionFill($0) })
@@ -1509,6 +1528,9 @@ struct Workspace: View {
               Text("Light").tag(1)
               Text("Solid").tag(2)
             }.pickerStyle(.segmented).padding(.vertical, 4)
+            if selectionFill != 0 {
+              DraftSlider(title: "Fill opacity", value: selectionFillOpacity).padding(.vertical, 4)
+            }
           }
           Divider().padding(.vertical, 4)
         }
@@ -2006,15 +2028,6 @@ struct Workspace: View {
       selection = []
     }
   }
-  private func insertShape(_ kind: ShapeKind, from a: Point, to b: Point) {
-    let spec = ShapeSpec.dragged(kind, from: a, to: b)
-    let stroke: Stroke =
-      kind.isSticker
-      ? .sticker(spec)
-      : .shape(spec, color: color, width: width, fill: fillShapes && kind.isClosed ? color : nil)
-    edit { $0.notebook.pages[activePage].strokes.append(stroke) }
-    selection = [stroke.id]
-  }
   private func insertSticker(_ point: Point) {
     guard let choice = sticker else {
       settings = true
@@ -2064,11 +2077,11 @@ struct Workspace: View {
     edit { p in
       for i in p.notebook.pages[activePage].strokes.indices
       where selection.contains(p.notebook.pages[activePage].strokes[i].id)
-        && p.notebook.pages[activePage].strokes[i].shape?.kind.isClosed == true
+        && p.notebook.pages[activePage].strokes[i].isClosedShape
       {
         let stroke = p.notebook.pages[activePage].strokes[i]
         // A solid sticker keeps its fill as the main color; plain shapes fill with their line color.
-        let base = stroke.fillOpacity == 1 ? (stroke.fillColor ?? stroke.color) : (stroke.fillColor ?? stroke.color)
+        let base = stroke.fillColor ?? stroke.color
         switch mode {
         case 0: p.notebook.pages[activePage].strokes[i].fillColor = nil
         case 1:

@@ -200,22 +200,25 @@ public enum Editing {
       sample.point.distance(to: point) <= threshold
         && !covers.contains { $0.tapeCovers(sample.point) }
     }
-    if !covers.isEmpty {
-      // Only what a strip hides was in reach.
-      guard dense.contains(where: taken) else { return [stroke] }
-      if mode != .precision { return [] }
-    }
+    if mode != .precision { return dense.contains(where: taken) ? [] : [stroke] }
+    var removed = false
     for sample in dense {
       if taken(sample) {
+        removed = true
         if !segments[segments.count - 1].isEmpty { segments.append([]) }
       } else {
         segments[segments.count - 1].append(sample)
       }
     }
+    guard removed else { return [stroke] }
     return segments.filter { !$0.isEmpty }.map {
       var copy = stroke
       copy.id = UUID()
       copy.samples = $0
+      // A surviving fragment must not rebuild the original outline or fill when edited.
+      copy.shape = nil
+      copy.fillColor = nil
+      copy.fillOpacity = nil
       return copy
     }
   }
@@ -276,55 +279,72 @@ public enum Editing {
 public enum InkGestures {
   // The exact shape for a stroke, or nil when it is not clearly one. Shapes with a ShapeKind keep
   // their spec so they stay editable; other straight-sided figures become plain polylines.
-  public static func recognizedShape(_ stroke: Stroke) -> Stroke? {
-    guard let result = ShapeRecognizer.recognize(stroke.samples.map(\.point)) else { return nil }
+  public static func recognizedShape(
+    _ stroke: Stroke, screenScale: Double = 1, fillClosed: Bool = false
+  ) -> Stroke? {
+    guard let result = ShapeRecognizer.recognize(stroke.samples.map(\.point), screenScale: screenScale)
+    else { return nil }
     var shaped = stroke
     if stroke.tool != .highlighter { shaped.tool = .shapes }
+    let closed: Bool
     switch result {
-    case .shape(let spec): shaped.reshape(spec)
-    case .polygon(let points, let closed):
+    case .shape(let spec):
+      shaped.reshape(spec)
+      closed = spec.kind.isClosed
+    case .polygon(let points, let isClosed):
       shaped.shape = nil
-      shaped.samples = (closed ? points + [points[0]] : points).map { Sample(point: $0) }
+      let outline = isClosed && points.first != points.last ? points + [points[0]] : points
+      shaped.samples = outline.map { Sample(point: $0) }
+      closed = isClosed
     }
+    if fillClosed && closed { shaped.fillColor = stroke.color }
     return shaped
   }
 
-  public static func heldShape(_ stroke: Stroke) -> Stroke? {
-    guard stroke.samples.count >= 8 else { return nil }
-    return recognizedShape(stroke)
+  public static func heldShape(
+    _ stroke: Stroke, screenScale: Double = 1, fillClosed: Bool = false
+  ) -> Stroke? {
+    recognizedShape(stroke, screenScale: screenScale, fillClosed: fillClosed)
   }
 
-  public static func resizeHeldShape(_ stroke: Stroke, from start: Point, to end: Point) -> Stroke {
+  public static func resizeHeldShape(
+    _ stroke: Stroke, from start: Point, to end: Point, snap: ShapeSnap? = nil,
+    tolerance: Double = 8
+  ) -> Stroke {
+    guard start != end else { return stroke }
     var result = stroke
-    guard let first = stroke.samples.first else { return result }
-    if stroke.samples.count == 2 {
-      result.samples[1].point = end
-      if var spec = stroke.shape, spec.kind == .line {
-        let a = first.point
-        spec.center = Point((a.x + end.x) / 2, (a.y + end.y) / 2)
-        spec.width = a.distance(to: end)
-        spec.rotation = atan2(end.y - a.y, end.x - a.x)
-        result.shape = spec
+    if let spec = stroke.shape, spec.kind.isLinear {
+      let outline = spec.outline
+      let tip = Point(outline[1].x + end.x - start.x, outline[1].y + end.y - start.y)
+      result.reshape(snap?.line(spec.kind, from: outline[0], to: tip, tolerance: tolerance,
+        snapStart: false) ?? ShapeSpec.linear(spec.kind, from: outline[0], to: tip, snapAngle: true))
+      return result
+    }
+
+    let bounds = stroke.bounds
+    let center = stroke.shape?.center ?? Point(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+    let initialRadius = start.distance(to: center)
+    guard initialRadius > 0.01 else { return result }
+    let factor = min(20, max(0.05, end.distance(to: center) / initialRadius))
+    let angle = atan2(end.y - center.y, end.x - center.x) - atan2(start.y - center.y, start.x - center.x)
+    if var spec = stroke.shape {
+      spec.width *= factor
+      spec.height *= factor
+      if spec.kind != .ellipse || spec.width != spec.height {
+        spec.rotation = ShapeRecognizer.snapAngle(spec.rotation + angle)
       }
+      result.reshape(spec)
     } else {
-      let b = stroke.bounds
-      let center = Point(b.x + b.width / 2, b.y + b.height / 2)
-      let factor = min(20, max(0.05, end.distance(to: center) / max(1, start.distance(to: center))))
-      if var spec = stroke.shape {
-        spec.width *= factor
-        spec.height *= factor
-        result.reshape(spec)
-        return result
-      }
-      result.samples = stroke.samples.map {
-        var sample = $0
-        sample.point = Point(
-          center.x + ($0.point.x - center.x) * factor,
-          center.y + ($0.point.y - center.y) * factor)
+      let transform = SelectionTransform(center: center, scale: factor, angle: angle)
+      result.samples = stroke.samples.map { original in
+        var sample = original
+        sample.point = transform.apply(sample.point)
         return sample
       }
+      if result.samples.first?.point != result.samples.last?.point {
+        result = snap?.attachOpenPath(result, tolerance: tolerance) ?? result
+      }
     }
-    result.samples[0].pressure = first.pressure
     return result
   }
 
@@ -519,10 +539,13 @@ extension InkGestures {
 
   // Top-most object under a tap: tape, then text, then ink (outline or filled interior), then
   // images.
-  public static func objectID(at point: Point, page: Page, tolerance: Double) -> UUID? {
-    if let strip = page.tape(at: point) { return strip.id }
-    if let text = page.texts.last(where: { $0.contains(point) }) { return text.id }
+  public static func objectID(
+    at point: Point, page: Page, tolerance: Double, shapesOnly: Bool = false
+  ) -> UUID? {
+    if let strip = page.tape(at: point) { return shapesOnly ? nil : strip.id }
+    if let text = page.texts.last(where: { $0.contains(point) }) { return shapesOnly ? nil : text.id }
     for stroke in page.strokes.reversed() {
+      if shapesOnly, stroke.shape == nil, stroke.tool != .shapes { continue }
       let reach = stroke.width / 2 + tolerance
       let box = stroke.bounds
       guard
@@ -545,7 +568,7 @@ extension InkGestures {
         return stroke.id
       }
     }
-    if let image = page.images.last(where: { $0.contains(point) }) { return image.id }
+    if !shapesOnly, let image = page.images.last(where: { $0.contains(point) }) { return image.id }
     return nil
   }
 }

@@ -73,6 +73,26 @@ private func fullPage(style: PenStyle) -> Page {
   #expect(first.width == 64 && first.height == 48)
 }
 
+@Test func inkReplayUnderlayKeepsTheOriginalPaperAndInkAligned() async throws {
+  var page = Page(paper: Paper(pattern: .ruled))
+  let size = page.dimensions
+  let rect = CGRect(x: 0, y: 0, width: size.x, height: size.y)
+  let worker = PageCacheWorker()
+  let blank = await worker.render(page, assets: [:], rect: rect, resolution: 1, infinitePaper: false)
+  let underlay = try #require(blank)
+  page.strokes = [
+    Stroke(samples: [Sample(point: Point(40, 60)), Sample(point: Point(140, 60))],
+      color: .red, width: 12, tool: .highlighter)
+  ]
+  let full = await worker.render(page, assets: [:], rect: rect, resolution: 1, infinitePaper: false)
+  let replay = await worker.render(
+    page, assets: [:], rect: rect, resolution: 1, infinitePaper: false, underlay: underlay)
+
+  let expected = try #require(full?.image.dataProvider?.data as Data?)
+  let actual = try #require(replay?.image.dataProvider?.data as Data?)
+  #expect(actual == expected)
+}
+
 // The cache of a heavy page is built off the main thread, and what it shows must be the same
 // pixels the in-place build would have produced.
 @MainActor @Test func backgroundPageCacheMatchesTheInPlaceCache() async throws {

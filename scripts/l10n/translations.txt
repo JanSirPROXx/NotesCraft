@@ -1,5 +1,17 @@
 # One text per line: English key ‖ Deutsch ‖ Français ‖ Español ‖ Italiano
 # Placeholders (%@, %lld) must stay as they are; \n is a line break. `python3 scripts/l10n.py check` verifies this.
+Circle ‖ Kreis ‖ Cercle ‖ Círculo ‖ Cerchio
+Fill opacity ‖ Deckkraft der Füllung ‖ Opacité du remplissage ‖ Opacidad del relleno ‖ Opacità del riempimento
+Snap to other shapes ‖ An anderen Formen einrasten ‖ Aligner sur les autres formes ‖ Ajustar a otras formas ‖ Aggancia ad altre forme
+Square ‖ Quadrat ‖ Carré ‖ Cuadrado ‖ Quadrato
+Couldn’t render this page. ‖ Diese Seite konnte nicht angezeigt werden. ‖ Impossible d’afficher cette page. ‖ No se ha podido mostrar esta página. ‖ Impossibile visualizzare questa pagina.
+Ink Replay ‖ Tintenwiedergabe ‖ Rejouer les tracés ‖ Reproducir trazos ‖ Riproduzione dei tratti
+Pause replay ‖ Wiedergabe pausieren ‖ Mettre en pause ‖ Pausar reproducción ‖ Metti in pausa
+Play replay ‖ Wiedergabe starten ‖ Lancer la lecture ‖ Iniciar reproducción ‖ Avvia riproduzione
+Playback speed ‖ Wiedergabegeschwindigkeit ‖ Vitesse de lecture ‖ Velocidad de reproducción ‖ Velocità di riproduzione
+Preparing replay… ‖ Wiedergabe wird vorbereitet … ‖ Préparation de la lecture… ‖ Preparando la reproducción… ‖ Preparazione della riproduzione…
+Replay position ‖ Wiedergabeposition ‖ Position de lecture ‖ Posición de reproducción ‖ Posizione di riproduzione
+There’s no ink to replay on this page. ‖ Auf dieser Seite gibt es keine Tinte zum Wiedergeben. ‖ Cette page ne contient aucun tracé à rejouer. ‖ No hay trazos que reproducir en esta página. ‖ Non ci sono tratti da riprodurre su questa pagina.
 %@ by %@ ‖ %@ von %@ ‖ %@ par %@ ‖ %@ de %@ ‖ %@ di %@
 %@ is too large for a theme. ‖ %@ ist zu groß für ein Theme. ‖ %@ est trop volumineux pour un thème. ‖ %@ es demasiado grande para un tema. ‖ %@ è troppo grande per un tema.
 %@ is too large. ‖ %@ ist zu groß. ‖ %@ est trop volumineux. ‖ %@ es demasiado grande. ‖ %@ è troppo grande.
