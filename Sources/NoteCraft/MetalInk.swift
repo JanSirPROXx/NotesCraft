@@ -327,8 +327,11 @@ struct InkUniforms {
       metalLayer.pixelFormat = .bgra8Unorm
       metalLayer.framebufferOnly = true
       metalLayer.isOpaque = false
-      // Two drawables keep the queue short: a stale frame is worse than a dropped one.
-      metalLayer.maximumDrawableCount = 2
+      // The ink is drawn once per frame, so no more than one frame ever waits for the display and
+      // a third drawable adds no latency. It is the slack that keeps `nextDrawable` from blocking
+      // the main thread, and with it the next Pencil event, while the display still holds one
+      // drawable and the compositor the other (seen as stutter on 60 Hz iPads).
+      metalLayer.maximumDrawableCount = 3
     }
     required init?(coder: NSCoder) { fatalError("not supported") }
 

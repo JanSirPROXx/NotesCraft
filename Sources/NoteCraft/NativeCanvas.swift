@@ -660,8 +660,11 @@ enum PencilAction {
       fingersDown = fingersDown.filter { $0.phase != .ended && $0.phase != .cancelled }
       for touch in touches where Self.isFingerLike(touch) { fingersDown.insert(touch) }
       guard let configuration else { return }
-      configuration.onTouchDown?()
       let pencil = touches.first { $0.type == .pencil }
+      // The hand that rests on the glass is not a touch on the page: it must not dismiss anything.
+      if pencil != nil || touches.contains(where: { !PalmGuard.shared.isHand($0) }) {
+        configuration.onTouchDown?()
+      }
       if let pencil {
         if !pencilSeen {
           pencilSeen = true
@@ -674,7 +677,7 @@ enum PencilAction {
         // A finger never inks while Pencil-only is on, but it must still operate objects:
         // tapping images/text/elements and dragging an existing lasso selection.
         guard activeTouch == nil,
-          let touch = touches.first(where: { Self.isFingerLike($0) && $0.majorRadius < 60 })
+          let touch = touches.first(where: { Self.isFingerLike($0) && !PalmGuard.shared.isHand($0) })
         else { return }
         let operatesObjects =
           [.readOnly, .image, .text, .elements].contains(configuration.tool)
@@ -699,6 +702,11 @@ enum PencilAction {
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
       guard let touch = activeTouch, touches.contains(touch) else { return }
+      // A finger that spreads into the heel of a hand was the hand all along.
+      if touch.type != .pencil, PalmGuard.shared.isHand(touch) {
+        cancelActiveTouch()
+        return
+      }
       for sample in event?.coalescedTouches(for: touch) ?? [touch] { append(sample) }
       predictedSamples =
         input.held == nil && input.moveStart == nil
@@ -751,6 +759,9 @@ enum PencilAction {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
       fingersDown.subtract(touches)
       guard let touch = activeTouch, touches.contains(touch) else { return }
+      cancelActiveTouch()
+    }
+    private func cancelActiveTouch() {
       InkActivity.shared.ended()
       // What the eraser already wiped from the screen has to stay gone; dropping the gesture would
       // bring the ink back as soon as the page is redrawn.
@@ -881,11 +892,21 @@ enum PencilAction {
       -> Bool
     {
       let accepted =
-        Self.isFingerLike(touch) && touch.majorRadius < 60 && activeTouch?.type != .pencil
+        Self.isFingerLike(touch) && activeTouch?.type != .pencil && !PalmGuard.shared.isHand(touch)
       if accepted, gestureRecognizer === fingerHold || gestureRecognizer === fingerTap {
         gestureTouch = touch
       }
       return accepted
+    }
+    // Nothing the finger does here starts while the writing hand or Pencil is on the glass.
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      if gestureRecognizer === boardPan || gestureRecognizer === boardPinch
+        || gestureRecognizer === fingerTap || gestureRecognizer === fingerHold,
+        !PalmGuard.shared.allowsGesture()
+      {
+        return false
+      }
+      return super.gestureRecognizerShouldBegin(gestureRecognizer)
     }
     func configureScrolling() {
       let board = configuration?.viewport != nil
@@ -1000,6 +1021,10 @@ enum PencilAction {
     // ink is actually being laid down: the eraser and shape hold do heavier work per event, and an
     // opted-in app that overruns its half frame drops frames. Older systems keep the CADisplayLink.
     private var updateLink: AnyObject?
+    // The live ink is drawn by the update link's action while it runs. The display link must then
+    // leave it alone: a second draw in the same frame (after a late force estimate, say) finds
+    // both drawables taken and blocks the main thread in `nextDrawable` until the next vsync.
+    private(set) var drawsInkFromUpdateLink = false
     private func updateLowLatencyDispatch() {
       // UIUpdateLink does not exist in Mac Catalyst, where there is no Pencil to dispatch early.
       #if !targetEnvironment(macCatalyst)
@@ -1011,6 +1036,7 @@ enum PencilAction {
         link.wantsLowLatencyEventDispatch = inking
         link.requiresContinuousUpdates = inking
         link.isEnabled = inking
+        drawsInkFromUpdateLink = inking
       #endif
     }
     private func updateDisplayLink() {
@@ -1028,6 +1054,7 @@ enum PencilAction {
         if #available(iOS 18.0, *), let link = updateLink as? UIUpdateLink { link.isEnabled = false }
       #endif
       updateLink = nil
+      drawsInkFromUpdateLink = false
       guard window != nil else {
         activeTouch = nil
         resetInput()
@@ -1062,12 +1089,19 @@ enum PencilAction {
       #endif
       updateDisplayLink()
     }
+    // Apple Pencil (USB-C) has no pressure sensor and reports a force of 0: read as a measured 0
+    // that would draw every stroke at its thinnest. Until a Pencil has reported force, its
+    // pressure is "no reading" (1), as for a finger.
+    private static var pencilSensesForce = false
     func measurement(_ touch: UITouch) -> (pressure: Double, altitude: Double) {
-      (
-        touch.type == .pencil
-          ? min(1, Double(touch.force / max(0.01, touch.maximumPossibleForce))) : 1,
-        Double(touch.altitudeAngle)
-      )
+      guard touch.type == .pencil else { return (1, Double(touch.altitudeAngle)) }
+      // A force estimate still on its way is patched in `touchesEstimatedPropertiesUpdated`,
+      // by then with the flag set.
+      if !Self.pencilSensesForce, touch.force > 0 { Self.pencilSensesForce = true }
+      let pressure =
+        Self.pencilSensesForce
+        ? min(1, Double(touch.force / max(0.01, touch.maximumPossibleForce))) : 1
+      return (pressure, Double(touch.altitudeAngle))
     }
     func sample(_ touch: UITouch) -> Sample {
       let p = touch.type == .pencil ? touch.preciseLocation(in: self) : touch.location(in: self)
@@ -1118,7 +1152,7 @@ enum PencilAction {
     @objc func update() {
       guard let view else { return }
       view.checkPagePull()
-      view.renderLiveInkIfNeeded()
+      if !view.drawsInkFromUpdateLink { view.renderLiveInkIfNeeded() }
     }
   }
 #endif
@@ -2335,6 +2369,11 @@ extension DrawingView {
       onBoundsChange?()
     }
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      if gestureRecognizer === panGestureRecognizer || gestureRecognizer === pinchGestureRecognizer,
+        !PalmGuard.shared.allowsGesture()
+      {
+        return false
+      }
       if gestureRecognizer === panGestureRecognizer {
         guard zoomScale > minimumZoomScale + 0.01 else { return false }
         let velocity = panGestureRecognizer.velocity(in: self)
@@ -2384,6 +2423,7 @@ extension DrawingView {
         NSNumber(value: UITouch.TouchType.direct.rawValue)
       ]
       controller.view = scroll
+      scroll.addGestureRecognizer(TouchObserver())
       let host = UIHostingController(rootView: content())
       host.view.backgroundColor = .clear
       controller.addChild(host)

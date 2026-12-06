@@ -21,6 +21,15 @@
       laidOutSize = bounds.size
       onBoundsChange?()
     }
+    // A resting hand never moves or zooms the paper (`PalmGuard`).
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      if gestureRecognizer === panGestureRecognizer || gestureRecognizer === pinchGestureRecognizer,
+        !PalmGuard.shared.allowsGesture()
+      {
+        return false
+      }
+      return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
   }
 
   // "3 / 12", shown in a corner while the notebook scrolls or changes page. It lives here, not in
@@ -151,6 +160,8 @@
     private var pullStarted: TimeInterval?
     private var pullTriggered = false
     private var lastSelected = -1
+    // The paper was gliding when Pencil came down and was stopped where it was.
+    private var stoppedForInk = false
 
     private var zoom: CGFloat { scroll.zoomScale }
     private var columns: Bool { props?.axis != .horizontal }
@@ -171,6 +182,9 @@
       scroll.minimumZoomScale = 0.5
       scroll.maximumZoomScale = 6
       configureGestures()
+      let observer = TouchObserver()
+      observer.onPencil = { [weak self] down in self?.pencilChanged(down: down) }
+      view.addGestureRecognizer(observer)
       scroll.onBoundsChange = { [weak self] in self?.applyLayout() }
       scroll.addSubview(surface)
       view.addSubview(scroll)
@@ -594,6 +608,12 @@
       _ scrollView: UIScrollView, withVelocity velocity: CGPoint,
       targetContentOffset: UnsafeMutablePointer<CGPoint>
     ) {
+      // A drag cut short by Pencil stops where it is: the page must not glide under the ink.
+      if PalmGuard.shared.pencilIsDown {
+        targetContentOffset.pointee = scrollView.contentOffset
+        stoppedForInk = !columns
+        return
+      }
       guard !columns, laidOut, let props, layout.count == props.ids.count else { return }
       let release = layout.release(
         page: dragPage, startedAt: dragStartOffset,
@@ -634,6 +654,28 @@
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
       animatingTo = nil
       settled()
+    }
+
+    // Ink goes on paper that stands still. A glide (a flick, a page turn) is stopped when Pencil
+    // touches, and a row that was left between two pages settles on one when Pencil lifts.
+    private func pencilChanged(down: Bool) {
+      if down {
+        guard scroll.isDecelerating || animatingTo != nil else { return }
+        animatingTo = nil
+        scroll.setContentOffset(scroll.contentOffset, animated: false)
+        stoppedForInk = !columns
+        settled()
+        return
+      }
+      guard stoppedForInk, !PalmGuard.shared.pencilIsDown, laidOut, let props,
+        layout.count == props.ids.count
+      else { return }
+      stoppedForInk = false
+      guard !columns, zoom < 1.02, !scroll.isDragging else { return }
+      let index = layout.currentIndex(visibleIn: visibleRect())
+      if abs(CGFloat(layout.offset(toShow: index)) * zoom - scroll.contentOffset.x) > 1 {
+        show(index, animated: true)
+      }
     }
 
     // MARK: zoom indicator and scrubber

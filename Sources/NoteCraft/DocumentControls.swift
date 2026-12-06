@@ -59,6 +59,10 @@
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
       !isHidden && alpha > 0.05 && !isPencil(event) && bounds.insetBy(dx: -8, dy: -8).contains(point)
     }
+    // The heel of a hand that comes down on it while writing does not fit the page.
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+      !PalmGuard.shared.isHand(touch) && PalmGuard.shared.allowsGesture()
+    }
 
     // Shows the zoom (1 is fit to width, 100%). Called for every frame of a pinch, so the label is
     // only touched when the number changes.
@@ -194,6 +198,10 @@
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
       !isHidden && alpha > 0.05 && !isPencil(event) && hitRect.contains(point)
+    }
+    // The writing hand rests right where the handle runs; it never scrubs.
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      PalmGuard.shared.allowsGesture() && super.gestureRecognizerShouldBegin(gestureRecognizer)
     }
 
     private func layoutThumb() {
