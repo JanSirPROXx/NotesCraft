@@ -136,6 +136,20 @@ public struct EraseSession: Sendable {
     return dirty
   }
 
+  // The same along a stretch of the eraser's path, with one area to repaint however many
+  // positions a small eraser needs to cover the stretch.
+  public mutating func erase(
+    along path: some Sequence<Point>, radius: Double, mode: EraserMode, highlighterOnly: Bool
+  ) -> Rect? {
+    var dirty: Rect?
+    for point in path {
+      guard let area = erase(at: point, radius: radius, mode: mode, highlighterOnly: highlighterOnly)
+      else { continue }
+      dirty = dirty.map { Self.union($0, area) } ?? area
+    }
+    return dirty
+  }
+
   // The strokes that remain, in page order.
   public var strokes: [Stroke] {
     ordered(entries.indices.filter { entries[$0].alive })

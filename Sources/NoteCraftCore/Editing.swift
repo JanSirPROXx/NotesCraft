@@ -148,14 +148,19 @@ public enum Editing {
     }
     return result
   }
+  // The spacing for `sweep`: a small eraser's positions are never more than its own width apart,
+  // so that not even a hairline slips between two of them.
+  public static func sweepSpacing(radius: Double) -> Double {
+    max(radius / 2, min(2, radius * 2))
+  }
   public static func erase(
     strokes: [Stroke], along points: [Point], radius: Double, mode: EraserMode,
     highlighterOnly: Bool
   ) -> [Stroke] {
     var session = EraseSession(strokes: strokes)
-    for point in sweep(points, spacing: max(2, radius / 2)) {
-      _ = session.erase(at: point, radius: radius, mode: mode, highlighterOnly: highlighterOnly)
-    }
+    _ = session.erase(
+      along: sweep(points, spacing: sweepSpacing(radius: radius)), radius: radius, mode: mode,
+      highlighterOnly: highlighterOnly)
     return session.strokes
   }
   public static func erase(
@@ -185,8 +190,11 @@ public enum Editing {
     var dense: [Sample] = []
     for (a, b) in zip(stroke.samples, stroke.samples.dropFirst()) {
       let steps = Int(min(4096, max(1, ceil(a.point.distance(to: b.point) / max(1, radius / 2)))))
-      for i in 0..<steps {
-        let t = Double(i) / Double(steps)
+      var fractions = (0..<steps).map { Double($0) / Double(steps) }
+      // A small eraser fits between two of those, so where it reaches the segment gets its own.
+      let cuts = cuts(a.point, b.point, around: point, reach: threshold)
+      if !cuts.isEmpty { fractions = (fractions + cuts).sorted() }
+      for t in fractions {
         dense.append(
           Sample(
             point: Point(
@@ -221,6 +229,24 @@ public enum Editing {
       copy.fillOpacity = nil
       return copy
     }
+  }
+  // Where the eraser cuts the segment from a to b, as fractions of it: just before the segment
+  // comes into reach, the middle of what is in reach, and just after it leaves.
+  private static func cuts(_ a: Point, _ b: Point, around center: Point, reach: Double) -> [Double] {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let fx = a.x - center.x
+    let fy = a.y - center.y
+    let length = dx * dx + dy * dy
+    let half = fx * dx + fy * dy
+    let discriminant = half * half - length * (fx * fx + fy * fy - reach * reach)
+    guard length > 0, discriminant > 0 else { return [] }
+    let enter = (-half - discriminant.squareRoot()) / length
+    let leave = (-half + discriminant.squareRoot()) / length
+    // Samples sit on a 0.01 pt grid: the ones that stay keep clear of the reach by twice that.
+    let margin = 0.02 / length.squareRoot()
+    return [enter - margin, (max(0, enter) + min(1, leave)) / 2, leave + margin]
+      .filter { $0 > 0 && $0 < 1 }
   }
   public static func shape(from stroke: Stroke, preset: ShapePreset = .automatic) -> Stroke {
     if preset != .automatic {

@@ -1457,7 +1457,7 @@ extension DrawingView {
     }
     let scale = configuration.viewport?.scale ?? bounds.width / configuration.page.dimensions.x
     let center = viewPoint(cursor)
-    let radius = max(8, configuration.width) * scale + 3
+    let radius = max(configuration.width * scale, 3 / screenPointsPerViewPoint) + 3
     return CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
   }
   func invalidateEraser() {
@@ -1908,17 +1908,18 @@ extension DrawingView {
       if input.eraseSession == nil {
         input.eraseSession = EraseSession(strokes: configuration.page.strokes)
       }
-      let radius = max(8, configuration.width)
+      let radius = configuration.width
       // Fill the gap to the previous sample so a quick swipe leaves no ink behind.
       let path = samples.count > 1
-        ? Editing.sweep([samples[samples.count - 2].point, sample.point], spacing: max(2, radius / 2))
+        ? Editing.sweep(
+          [samples[samples.count - 2].point, sample.point],
+          spacing: Editing.sweepSpacing(radius: radius))
         : [sample.point]
       input.cursor = sample.point
-      for point in path.dropFirst(path.count > 1 ? 1 : 0) {
-        guard let area = input.eraseSession?.erase(
-          at: point, radius: radius, mode: configuration.eraserMode,
-          highlighterOnly: configuration.highlighterOnly)
-        else { continue }
+      if let area = input.eraseSession?.erase(
+        along: path.dropFirst(path.count > 1 ? 1 : 0), radius: radius,
+        mode: configuration.eraserMode, highlighterOnly: configuration.highlighterOnly)
+      {
         patchCache(page: area)
         let a = viewPoint(Point(area.x, area.y))
         let b = viewPoint(Point(area.x + area.width, area.y + area.height))
@@ -2244,12 +2245,13 @@ extension DrawingView {
     }
     if configuration.tool == .eraser, let cursor = input.cursor {
       let scale = configuration.viewport?.scale ?? bounds.width / configuration.page.dimensions.x
-      let radius = max(8, configuration.width)
+      // Never too small to see: a hairline eraser still shows where it is.
+      let radius = max(configuration.width, 3 / (scale * screenPointsPerViewPoint))
       let ring = CGRect(x: cursor.x - radius, y: cursor.y - radius, width: radius * 2, height: radius * 2)
       c.setFillColor(CGColor(gray: 0.5, alpha: 0.14))
       c.fillEllipse(in: ring)
       c.setStrokeColor(CGColor(gray: 0.25, alpha: 0.75))
-      c.setLineWidth(1.2 / scale)
+      c.setLineWidth(min(1.2 / scale, radius / 3))
       c.strokeEllipse(in: ring)
     }
     c.setLineDash(phase: 0, lengths: [4, 3])

@@ -1010,7 +1010,7 @@ struct Workspace: View {
         }
         Toggle("Erase highlighter only", isOn: $highlighterOnly)
         Toggle("Auto-deselect", isOn: $autoDeselect)
-        PointSlider(title: "Radius", value: widthBinding, range: 3...40)
+        PointSlider(title: "Radius", value: widthBinding, range: 0.1...40)
       case .calculator:
         Text("Write a calculation and end it with =. The answer is written next to it.")
           .font(.theme(.callout))

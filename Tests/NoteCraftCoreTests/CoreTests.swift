@@ -543,7 +543,30 @@ import Testing
   #expect(result.isEmpty)
 }
 
-@Test func eraserOverADensePageStaysFast() {
+@Test func aHairlineEraserStillTakesTheThinnestLineItSwipesAcross() {
+  let rung = Stroke(
+    samples: [Sample(point: Point(100.33, 0)), Sample(point: Point(100.33, 40))], width: 0.5)
+  let result = Editing.erase(
+    strokes: [rung], along: [Point(0, 20), Point(200, 20)], radius: 0.1, mode: .stroke,
+    highlighterOnly: false)
+  #expect(result.isEmpty)
+}
+
+@Test func aHairlineEraserCutsAGapItsOwnSize() throws {
+  // Two samples far apart, and the eraser between the samples the cut used to be made at.
+  let line = Stroke(samples: [Sample(point: Point(0, 50)), Sample(point: Point(200, 50))], width: 0.5)
+  let pieces = Editing.erase(
+    strokes: [line], at: Point(100.5, 50), radius: 0.1, mode: .precision, highlighterOnly: false)
+  try #require(pieces.count == 2)
+  let end = try #require(pieces[0].samples.last).point.x
+  let start = try #require(pieces[1].samples.first).point.x
+  // Round caps reach a quarter point into the gap from both ends.
+  #expect(start - end - line.width < 0.3, "gap from \(end) to \(start)")
+  #expect(end < 100.5 - 0.35 && start > 100.5 + 0.35)
+}
+
+@Test(arguments: [10.0, 0.1])
+func eraserOverADensePageStaysFast(radius: Double) {
   var strokes: [Stroke] = []
   for i in 0..<3000 {
     let x = Double(i % 60) * 12
@@ -554,7 +577,7 @@ import Testing
   let path = (0..<400).map { Point(Double($0) * 1.8, 300 + sin(Double($0) / 20) * 40) }
   let start = ContinuousClock.now
   let result = Editing.erase(
-    strokes: strokes, along: path, radius: 10, mode: .stroke, highlighterOnly: false)
+    strokes: strokes, along: path, radius: radius, mode: .stroke, highlighterOnly: false)
   let elapsed = ContinuousClock.now - start
   #expect(result.count < strokes.count)
   #expect(elapsed < .milliseconds(400), "took \(elapsed)")
