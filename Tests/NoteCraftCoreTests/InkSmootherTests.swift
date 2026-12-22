@@ -56,8 +56,11 @@ private func shapeError(
 // Mean size of the second difference: the part of the path that zigzags from sample to sample.
 private func roughness(_ points: [Point], from start: Int = 0) -> Double {
   let tail = Array(points.dropFirst(start))
-  let sizes = (1..<tail.count - 1).map { i in
-    hypot(tail[i + 1].x - 2 * tail[i].x + tail[i - 1].x, tail[i + 1].y - 2 * tail[i].y + tail[i - 1].y)
+  // Named and typed: as one expression the compiler on CI gives up type-checking it.
+  let sizes: [Double] = (1..<tail.count - 1).map { i in
+    let dx: Double = tail[i + 1].x - 2 * tail[i].x + tail[i - 1].x
+    let dy: Double = tail[i + 1].y - 2 * tail[i].y + tail[i - 1].y
+    return hypot(dx, dy)
   }
   return sizes.reduce(0, +) / Double(sizes.count)
 }
