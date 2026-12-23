@@ -274,6 +274,62 @@
     "=": {
       "shouldTranslate": false
     },
+    "A template named “%@” already exists.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Vorlage namens „%@“ gibt es bereits."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya existe una plantilla llamada «%@»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modèle nommé « %@ » existe déjà."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esiste già un modello chiamato «%@»."
+          }
+        }
+      }
+    },
+    "A template with this name exists": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Vorlage mit diesem Namen gibt es schon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya existe una plantilla con este nombre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modèle portant ce nom existe déjà"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esiste già un modello con questo nome"
+          }
+        }
+      }
+    },
     "A theme is a folder ending in .notecrafttheme with a theme.json, and the fonts and icons it names. Swipe an added theme to remove it.": {
       "localizations": {
         "de": {
@@ -3612,6 +3668,34 @@
         }
       }
     },
+    "Downloading from iCloud…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt aus iCloud…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando de iCloud…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement depuis iCloud…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download da iCloud…"
+          }
+        }
+      }
+    },
     "Drag to reorder. The shortcuts ⌘1 to ⌘9 follow this order.": {
       "localizations": {
         "de": {
@@ -4175,6 +4259,34 @@
         }
       }
     },
+    "Empty form": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeres Formular"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulario vacío"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulaire vide"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modulo vuoto"
+          }
+        }
+      }
+    },
     "Enter a name without slashes, colons or a leading dot.": {
       "localizations": {
         "de": {
@@ -4339,6 +4451,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gomma"
+          }
+        }
+      }
+    },
+    "Everything on the pages is kept, including the handwriting.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles auf den Seiten bleibt erhalten, auch die Handschrift."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se conserva todo lo de las páginas, también la escritura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ce qui est sur les pages est conservé, y compris l’écriture."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto ciò che è sulle pagine viene conservato, compresa la scrittura."
           }
         }
       }
@@ -6053,6 +6193,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Risorsa del quaderno non valida o mancante: %@."
+          }
+        }
+      }
+    },
+    "Keep both": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar ambas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder les deux"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni entrambi"
+          }
+        }
+      }
+    },
+    "Keep handwriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar la escritura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder l’écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantieni la scrittura"
           }
         }
       }
@@ -9650,6 +9846,34 @@
         }
       }
     },
+    "Replace": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sostituisci"
+          }
+        }
+      }
+    },
     "Replay position": {
       "localizations": {
         "de": {
@@ -10150,6 +10374,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salva come elemento"
+          }
+        }
+      }
+    },
+    "Save as template": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Vorlage speichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar como plantilla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer comme modèle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva come modello"
           }
         }
       }
@@ -11638,6 +11890,34 @@
         }
       }
     },
+    "Take photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto aufnehmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer foto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prendre une photo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scatta foto"
+          }
+        }
+      }
+    },
     "Tap the heart on a pack to keep it here.": {
       "localizations": {
         "de": {
@@ -11830,6 +12110,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modelli"
+          }
+        }
+      }
+    },
+    "Templates sit in the Templates folder, so a shared OneDrive or iCloud folder shares them with your team.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorlagen liegen im Ordner Templates, deshalb teilt ein geteilter OneDrive- oder iCloud-Ordner sie mit dem Team."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las plantillas están en la carpeta Templates, así que una carpeta compartida de OneDrive o iCloud las comparte con tu equipo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modèles sont dans le dossier Templates ; un dossier partagé OneDrive ou iCloud les partage avec votre équipe."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I modelli stanno nella cartella Templates, quindi una cartella condivisa di OneDrive o iCloud li condivide con il tuo team."
           }
         }
       }
@@ -12394,6 +12702,34 @@
         }
       }
     },
+    "The handwriting is removed. Backgrounds, text boxes, pictures and PDF pages stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Handschrift wird entfernt. Hintergründe, Textfelder, Bilder und PDF-Seiten bleiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quita la escritura. Los fondos, los cuadros de texto, las imágenes y las páginas PDF se mantienen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écriture est retirée. Les fonds, les zones de texte, les images et les pages PDF restent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La scrittura viene rimossa. Sfondi, caselle di testo, immagini e pagine PDF restano."
+          }
+        }
+      }
+    },
     "The icon “%@” must be “symbol:name” or a path to an image.": {
       "localizations": {
         "de": {
@@ -12954,6 +13290,34 @@
         }
       }
     },
+    "The template is saved in the Templates folder of this storage.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorlage wird im Ordner Templates dieses Speichers abgelegt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La plantilla se guarda en la carpeta Templates de este almacenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle est enregistré dans le dossier Templates de ce stockage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello viene salvato nella cartella Templates di questo archivio."
+          }
+        }
+      }
+    },
     "The template is taken away. Pages you added from it stay in your notebooks.": {
       "localizations": {
         "de": {
@@ -12978,6 +13342,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il modello viene rimosso. Le pagine aggiunte a partire da esso restano nei tuoi quaderni."
+          }
+        }
+      }
+    },
+    "The template “%@” is overwritten if you replace it. Keep both saves this one as a copy.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorlage „%@“ wird überschrieben, wenn du sie ersetzt. Beide behalten speichert diese als Kopie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La plantilla «%@» se sobrescribe si la reemplazas. Conservar ambas la guarda como copia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle « %@ » est écrasé si vous le remplacez. Garder les deux l’enregistre comme copie."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello «%@» viene sovrascritto se lo sostituisci. Tieni entrambi lo salva come copia."
           }
         }
       }
