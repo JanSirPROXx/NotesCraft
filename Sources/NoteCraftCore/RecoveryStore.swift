@@ -80,25 +80,36 @@ public actor RecoveryStore {
   ) throws {
     let folder = root.appendingPathComponent(key, isDirectory: true)
     let isNew = !fileManager.fileExists(atPath: folder.path)
-    if isNew, count() >= Self.maximumCopies { throw RecoveryError.full(Self.maximumCopies) }
+    if isNew, folders().count >= Self.maximumCopies { throw RecoveryError.full(Self.maximumCopies) }
     try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-    let staging = folder.appendingPathComponent("staging-\(UUID().uuidString)", isDirectory: true)
-    try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
-    defer { try? fileManager.removeItem(at: staging) }
-    let staged = staging.appendingPathComponent("content")
-    try writeContent(staged)
-    let infoData = try Self.encoder.encode(info)
-    let infoStaged = staging.appendingPathComponent("info.json")
-    try infoData.write(to: infoStaged, options: .atomic)
-    let content = folder.appendingPathComponent("content")
-    let infoURL = folder.appendingPathComponent("info.json")
-    // Content first, then the info: a copy whose info is missing still opens; the reverse would
-    // describe a document that is not there.
-    if fileManager.fileExists(atPath: content.path) { try fileManager.removeItem(at: content) }
-    try fileManager.moveItem(at: staged, to: content)
-    if fileManager.fileExists(atPath: infoURL.path) { try fileManager.removeItem(at: infoURL) }
-    try fileManager.moveItem(at: infoStaged, to: infoURL)
-    Self.protect(folder)
+    do {
+      let staging = folder.appendingPathComponent("staging-\(UUID().uuidString)", isDirectory: true)
+      try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
+      defer { try? fileManager.removeItem(at: staging) }
+      let staged = staging.appendingPathComponent("content")
+      try writeContent(staged)
+      let infoStaged = staging.appendingPathComponent("info.json")
+      try Self.encoder.encode(info).write(to: infoStaged, options: .atomic)
+      // Both replacements are atomic: an interrupted write leaves the previous copy, never a half of one.
+      // Content first, then the info: a copy whose info is missing still opens; the reverse would
+      // describe a document that is not there.
+      try place(staged, at: folder.appendingPathComponent("content"))
+      try place(infoStaged, at: folder.appendingPathComponent("info.json"))
+      Self.protect(folder)
+    } catch {
+      // A first write that failed leaves no folder behind, so it does not count towards the bound.
+      if isNew { try? fileManager.removeItem(at: folder) }
+      throw error
+    }
+  }
+
+  // Moves `source` to `destination`, replacing an existing item atomically.
+  private func place(_ source: URL, at destination: URL) throws {
+    if fileManager.fileExists(atPath: destination.path) {
+      _ = try fileManager.replaceItemAt(destination, withItemAt: source)
+    } else {
+      try fileManager.moveItem(at: source, to: destination)
+    }
   }
 
   // Removes the copy of a document. A copy that is not there is not an error.
@@ -111,11 +122,8 @@ public actor RecoveryStore {
   // Every copy in the store, newest first. A folder that is not a copy (a staging folder left by a
   // write that was ended) is skipped.
   public func list() -> [RecoveryCopy] {
-    let folders = (try? fileManager.contentsOfDirectory(
-      at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
-    let copies: [RecoveryCopy] = folders.compactMap { folder in
+    let copies: [RecoveryCopy] = folders().map { folder in
       let content = folder.appendingPathComponent("content")
-      guard fileManager.fileExists(atPath: content.path) else { return nil }
       let info = (try? Data(contentsOf: folder.appendingPathComponent("info.json")))
         .flatMap { try? Self.decoder.decode(RecoveryInfo.self, from: $0) }
       let modified =
@@ -137,8 +145,11 @@ public actor RecoveryStore {
     try fileManager.copyItem(at: copy.content, to: destination)
   }
 
-  private func count() -> Int {
-    ((try? fileManager.contentsOfDirectory(atPath: root.path)) ?? []).count
+  // The folders that hold a copy: a folder without content (a write that was ended) is not one.
+  private func folders() -> [URL] {
+    let all = (try? fileManager.contentsOfDirectory(
+      at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+    return all.filter { fileManager.fileExists(atPath: $0.appendingPathComponent("content").path) }
   }
 
   // Applied to every file and folder of a copy. Files that exist get the protection; the attribute is

@@ -117,3 +117,16 @@ private func info(_ path: String, title: String = "Lecture", date: Date = Date(t
   #expect(key.count == 64)
   #expect(!key.contains("/"))
 }
+
+@Test func aFailedFirstWriteLeavesNoFolderBehind() async throws {
+  let root = try temporaryRoot()
+  defer { try? FileManager.default.removeItem(at: root) }
+  let store = RecoveryStore(root: root)
+  let key = RecoveryStore.key(forPath: "/a.notecraft")
+  struct Broken: Error {}
+  await #expect(throws: Broken.self) {
+    try await store.write(key: key, info: info("/a.notecraft")) { _ in throw Broken() }
+  }
+  #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent(key).path))
+  #expect(await store.list().isEmpty)
+}
