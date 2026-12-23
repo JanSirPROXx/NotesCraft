@@ -24,11 +24,13 @@ catalog and pack downloads (see below). Nothing that is written in a notebook is
 
 When a save of a document fails (the provider is offline, the file changed on disk, the folder is gone), or
 when the app leaves the foreground with a document that is still unsaved, NotesCraft writes a copy of that
-document to the app's own container. Each document has one copy; a newer copy replaces it, and the next normal
-save of that document removes it. The copies are written with complete-until-first-unlock file protection, so
+document to the app's own container. While the document stays open a newer copy replaces the older one, and its
+next normal save removes it. A copy that is still there when the app is started again stays until the person
+restores or deletes it, also when the document is opened and saved in the meantime. The ink on a PDF is kept,
+and restored, as a notebook with the pages of the PDF. The copies are written with complete-until-first-unlock file protection, so
 they can be written while the iPad is locked after it was unlocked once.
 
-NotesCraft offers the copies at the next start and when the library comes back to the front. Restoring one saves
+NotesCraft offers the copies once after each start, when the library is in front. Restoring one saves
 it as a new document next to the original, under a free name; the original is never overwritten. Deleting asks
 first. Nothing is deleted silently. The store keeps at most 100 copies; beyond that a new copy is refused with a
 message that asks the person to restore or delete some, and no existing copy is removed to make room.
@@ -129,8 +131,8 @@ management product; the keys and their types do not.
   managed settings being applied. The management system and the storage provider keep their own logs.
 - **No remote wipe or remote lock.** The app does not erase data when a device is lost. A lost iPad is handled
   by device management (remote lock, erase) and by the provider's account.
-- **Recovery copies are not a backup.** They hold only what a failed save or a departure left unsaved, one copy
-  per document, and they are removed by the next successful save. Back up the storage folder with the provider.
+- **Recovery copies are not a backup.** They hold only what a failed save or a departure left unsaved, and they
+  are removed when that writing is saved. Back up the storage folder with the provider.
 - **The Marketplace reaches the internet.** With the Marketplace on, the catalog host (GitHub by default, or the
   address the organisation sets) sees the iPad's IP address and the file asked for. With `disableMarketplace`
   set, there is no such request.

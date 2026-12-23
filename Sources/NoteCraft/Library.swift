@@ -9,6 +9,11 @@ struct VaultRoot: View {
   @State private var restoringStorage = true
   @Environment(\.scenePhase) private var scenePhase
   private let recovery = RecoveryCopies.shared
+  // Only with a storage open: a copy is restored into it.
+  private func offerRecovery() async {
+    guard vault.root != nil else { return }
+    await recovery.offer(open: vault.sessions, storageID: vault.activeStorageID?.uuidString)
+  }
   var body: some View {
     Group {
       if restoringStorage {
@@ -56,10 +61,14 @@ struct VaultRoot: View {
           try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
           await vault.choose(folder)
         }
+        if CommandLine.arguments.contains("--ui-test-recovery") {
+          await recovery.leaveCopy(title: "Site visit", storageID: vault.activeStorageID?.uuidString)
+        }
       #endif
       restoringStorage = false
-      await recovery.offer(open: vault.sessions, storageID: vault.activeStorageID?.uuidString)
+      await offerRecovery()
     }
+    .onChange(of: vault.activeStorageID) { Task { await offerRecovery() } }
     .sheet(item: $vault.lockedPDF) { entry in PDFUnlockSheet(vault: vault, entry: entry) }
     .sheet(
       isPresented: Binding(get: { recovery.offerVisible }, set: { recovery.offerVisible = $0 })
@@ -111,7 +120,7 @@ struct VaultRoot: View {
       } else if vault.showLibrary {
         Task {
           await vault.refresh()
-          await recovery.offer(open: vault.sessions, storageID: vault.activeStorageID?.uuidString)
+          await offerRecovery()
         }
       }
     }

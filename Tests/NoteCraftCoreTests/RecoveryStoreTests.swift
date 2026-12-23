@@ -14,11 +14,14 @@ private func info(_ path: String, title: String = "Lecture", date: Date = Date(t
   RecoveryInfo(originalPath: path, storageID: nil, title: title, date: date, kind: "notebook")
 }
 
+// The app names a copy by the open document that made it; here any name that is fit for a folder.
+private func document(_ path: String) -> String { path.filter { $0.isLetter || $0.isNumber } }
+
 @Test func aWrittenCopyIsListedWithItsInfoAndContent() async throws {
   let root = try temporaryRoot()
   defer { try? FileManager.default.removeItem(at: root) }
   let store = RecoveryStore(root: root)
-  let key = RecoveryStore.key(forPath: "/Storage/Lecture.notecraft")
+  let key = document("/Storage/Lecture.notecraft")
   try await store.write(key: key, info: info("/Storage/Lecture.notecraft")) { url in
     try Data("hello".utf8).write(to: url)
   }
@@ -35,7 +38,7 @@ private func info(_ path: String, title: String = "Lecture", date: Date = Date(t
   let root = try temporaryRoot()
   defer { try? FileManager.default.removeItem(at: root) }
   let store = RecoveryStore(root: root)
-  let key = RecoveryStore.key(forPath: "/a.notecraft")
+  let key = document("/a.notecraft")
   try await store.write(key: key, info: info("/a.notecraft", date: .init(timeIntervalSince1970: 1))) { try Data("old".utf8).write(to: $0) }
   try await store.write(key: key, info: info("/a.notecraft", date: .init(timeIntervalSince1970: 2))) { try Data("new".utf8).write(to: $0) }
   let copies = await store.list()
@@ -47,7 +50,7 @@ private func info(_ path: String, title: String = "Lecture", date: Date = Date(t
   let root = try temporaryRoot()
   defer { try? FileManager.default.removeItem(at: root) }
   let store = RecoveryStore(root: root)
-  let key = RecoveryStore.key(forPath: "/a.notecraft")
+  let key = document("/a.notecraft")
   try await store.write(key: key, info: info("/a.notecraft")) { try Data("kept".utf8).write(to: $0) }
   struct Broken: Error {}
   await #expect(throws: Broken.self) {
@@ -61,7 +64,7 @@ private func info(_ path: String, title: String = "Lecture", date: Date = Date(t
   let root = try temporaryRoot()
   defer { try? FileManager.default.removeItem(at: root) }
   let store = RecoveryStore(root: root)
-  let key = RecoveryStore.key(forPath: "/a.notecraft")
+  let key = document("/a.notecraft")
   try await store.write(key: key, info: info("/a.notecraft")) { try Data("x".utf8).write(to: $0) }
   try await store.remove(key: key)
   #expect(await store.list().isEmpty)
@@ -72,7 +75,7 @@ private func info(_ path: String, title: String = "Lecture", date: Date = Date(t
   let root = try temporaryRoot()
   defer { try? FileManager.default.removeItem(at: root) }
   let store = RecoveryStore(root: root)
-  let key = RecoveryStore.key(forPath: "/a.notecraft")
+  let key = document("/a.notecraft")
   try await store.write(key: key, info: info("/a.notecraft")) { try Data("writing".utf8).write(to: $0) }
   try Data("{ not json".utf8).write(to: root.appendingPathComponent(key).appendingPathComponent("info.json"))
   let copy = try #require(await store.list().first)
@@ -84,7 +87,7 @@ private func info(_ path: String, title: String = "Lecture", date: Date = Date(t
   let root = try temporaryRoot()
   defer { try? FileManager.default.removeItem(at: root) }
   let store = RecoveryStore(root: root.appendingPathComponent("store"))
-  let key = RecoveryStore.key(forPath: "/a.notecraft")
+  let key = document("/a.notecraft")
   try await store.write(key: key, info: info("/a.notecraft")) { try Data("recovered".utf8).write(to: $0) }
   let copy = try #require(await store.list().first)
   let original = root.appendingPathComponent("Lecture.txt")
@@ -101,28 +104,21 @@ private func info(_ path: String, title: String = "Lecture", date: Date = Date(t
   defer { try? FileManager.default.removeItem(at: root) }
   let store = RecoveryStore(root: root)
   for index in 0..<RecoveryStore.maximumCopies {
-    try await store.write(key: RecoveryStore.key(forPath: "/\(index)"), info: info("/\(index)")) { try Data("x".utf8).write(to: $0) }
+    try await store.write(key: document("/\(index)"), info: info("/\(index)")) { try Data("x".utf8).write(to: $0) }
   }
   await #expect(throws: RecoveryError.self) {
-    try await store.write(key: RecoveryStore.key(forPath: "/extra"), info: info("/extra")) { try Data("x".utf8).write(to: $0) }
+    try await store.write(key: document("/extra"), info: info("/extra")) { try Data("x".utf8).write(to: $0) }
   }
   #expect(await store.list().count == RecoveryStore.maximumCopies)
   // Replacing a copy that exists is not a new one, so it is still allowed at the bound.
-  try await store.write(key: RecoveryStore.key(forPath: "/0"), info: info("/0")) { try Data("y".utf8).write(to: $0) }
-}
-
-@Test func keysAreStableAndContainNoPathCharacters() {
-  let key = RecoveryStore.key(forPath: "/Storage/Notes/a b.notecraft")
-  #expect(key == RecoveryStore.key(forPath: "/Storage/Notes/a b.notecraft"))
-  #expect(key.count == 64)
-  #expect(!key.contains("/"))
+  try await store.write(key: document("/0"), info: info("/0")) { try Data("y".utf8).write(to: $0) }
 }
 
 @Test func aFailedFirstWriteLeavesNoFolderBehind() async throws {
   let root = try temporaryRoot()
   defer { try? FileManager.default.removeItem(at: root) }
   let store = RecoveryStore(root: root)
-  let key = RecoveryStore.key(forPath: "/a.notecraft")
+  let key = document("/a.notecraft")
   struct Broken: Error {}
   await #expect(throws: Broken.self) {
     try await store.write(key: key, info: info("/a.notecraft")) { _ in throw Broken() }

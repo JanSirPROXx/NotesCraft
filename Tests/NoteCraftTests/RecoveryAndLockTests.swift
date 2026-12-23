@@ -39,7 +39,7 @@ private func settle(_ store: RecoveryStore, key: String, present: Bool) async th
     session.saveTask?.cancel()
     await vault.save(session)
     #expect(session.lastFailure != nil)
-    let key = RecoveryStore.key(forPath: session.url.vaultPath)
+    let key = RecoveryCopies.key(session)
     try await settle(store, key: key, present: true)
     let copy = try #require(await store.list().first { $0.id == key })
     #expect(copy.info?.title == "Lecture")
@@ -80,7 +80,7 @@ private func settle(_ store: RecoveryStore, key: String, present: Bool) async th
     try FileManager.default.removeItem(at: session.url)
     await vault.save(session)
     #expect(session.lastFailure != nil)
-    let key = RecoveryStore.key(forPath: session.url.vaultPath)
+    let key = RecoveryCopies.key(session)
     try await settle(store, key: key, present: true)
     let copy = try #require(await store.list().first { $0.id == key })
     let originalBytes = try? Data(contentsOf: session.url)
@@ -91,6 +91,61 @@ private func settle(_ store: RecoveryStore, key: String, present: Bool) async th
     #expect(names.contains { $0.hasPrefix("Lecture recovered") && $0.hasSuffix(".notecraft") })
     #expect(!(await store.list().contains { $0.id == key }))
   }
+}
+
+// The copy of an earlier run holds writing that the document on disk never had. Opening that document and
+// saving it must not cost it: the sheet says a copy stays until it is restored or deleted.
+@MainActor @Test func aCopyOfAnEarlierRunOutlivesSavesOfItsDocument() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  let storage = root.appendingPathComponent("Storage", isDirectory: true)
+  try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let store = RecoveryStore(root: root.appendingPathComponent("Recovery", isDirectory: true))
+  let vault = VaultController(preferences: try #require(UserDefaults(suiteName: UUID().uuidString)))
+  await vault.choose(storage)
+  await vault.create(title: "Lecture", paper: Paper())
+  await vault.open(try #require(vault.entries.first))
+  let earlier = try #require(vault.active)
+  let first = RecoveryCopies(store: store)
+  first.failed(earlier, storageID: nil)
+  try await settle(store, key: RecoveryCopies.key(earlier), present: true)
+
+  // The app starts again: the copy is offered once, and "Done" leaves it.
+  let copies = RecoveryCopies(store: store)
+  await copies.offer(open: [], storageID: nil)
+  #expect(copies.offerVisible)
+  #expect(copies.offered.count == 1)
+  copies.offerVisible = false
+  await copies.offer(open: [], storageID: nil)
+  #expect(!copies.offerVisible, "not again at every return to the library")
+
+  // The same document, open again, fails once and then saves.
+  let again = VaultSession(url: earlier.url, kind: .notebook, package: earlier.document.package)
+  copies.failed(again, storageID: nil)
+  try await settle(store, key: RecoveryCopies.key(again), present: true)
+  #expect(await store.list().count == 2)
+  copies.saved(again)
+  try await settle(store, key: RecoveryCopies.key(again), present: false)
+  #expect(await store.list().map(\.id) == [RecoveryCopies.key(earlier)])
+}
+
+@MainActor @Test func theInkOnAPDFIsKeptAsANotebook() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let store = RecoveryStore(root: root.appendingPathComponent("Recovery", isDirectory: true))
+  let copies = RecoveryCopies(store: store)
+  var package = NotebookPackage(notebook: Notebook(title: "Contract"))
+  package.notebook.pages[0].texts = [TextBox(origin: Point(20, 30), text: "Agreed")]
+  let session = VaultSession(
+    url: root.appendingPathComponent("Contract.pdf"), kind: .pdf, package: package)
+  copies.failed(session, storageID: nil)
+  try await settle(store, key: RecoveryCopies.key(session), present: true)
+  let copy = try #require(await store.list().first)
+  #expect(copy.info?.kind == "pdf")
+  let wrapper = try FileWrapper(url: copy.content, options: .immediate)
+  let kept = try NotebookPackage(fileWrapper: wrapper)
+  #expect(kept.notebook.pages[0].texts.first?.text == "Agreed")
 }
 
 @MainActor @Test func aManagedDictionaryChangeIsReadAgain() throws {

@@ -37,7 +37,7 @@ the device is locked and left out of backups. It is placed on a page only when y
 **Recovery copies.** If saving a document fails, or the app leaves the screen with a document that is not
 saved, NotesCraft keeps a copy of that document in the app's own storage on your device, outside the folder
 you chose. The copy is offered to you again when you open the app; you can restore it as a new document or
-delete it. A normal save of the document removes it. Copies are not sent anywhere.
+delete it. It is removed when that writing is saved normally. Copies are not sent anywhere.
 
 **Settings.** Preferences such as the selected pen, colours, scribble and layout options, and your
 last reading position in each document are kept in the app's local settings on the device.

@@ -527,6 +527,8 @@ struct WorkspaceTab: Identifiable, Equatable {
         try await packages.save(session.document.package, to: destination)
       }
       session.saveTask?.cancel()
+      // The writing is in the new document now.
+      RecoveryCopies.shared.saved(session)
       sessions.removeAll { $0.id == session.id }
       persistOpenState()
       await refresh()

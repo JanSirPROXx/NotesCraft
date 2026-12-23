@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 // What a recovery copy says about the document it holds.
@@ -9,7 +8,7 @@ public struct RecoveryInfo: Codable, Equatable, Sendable {
   public var storageID: String?
   public var title: String
   public var date: Date
-  // "notebook", "whiteboard" or "markdown".
+  // "notebook", "whiteboard", "pdf" (kept as a notebook) or "markdown".
   public var kind: String
 
   public init(
@@ -48,7 +47,9 @@ public enum RecoveryError: LocalizedError {
 
 // Recovery copies keep the writing of a document whose save keeps failing (the provider is offline,
 // the file changed on disk, the folder is gone), so that it survives the app being ended by the system.
-// One copy per document: a newer one replaces the older, and a normal save of the document removes it.
+// One copy per open document: a newer one replaces the older, and a normal save of the document removes
+// it. The key is the app's name for that open document, so that a document opened again later does not
+// touch what an earlier run left.
 // Copies are kept in the app's own container, never in the storage folder, so they do not appear in
 // the library or sync to another device.
 //
@@ -65,11 +66,6 @@ public actor RecoveryStore {
 
   public init(root: URL) {
     self.root = root
-  }
-
-  // The name of a document's folder in the store: a digest, so no path characters reach the disk.
-  public static func key(forPath path: String) -> String {
-    SHA256.hash(data: Data(path.utf8)).map { String(format: "%02x", $0) }.joined()
   }
 
   // Writes the copy for `key`. `writeContent` gets a URL to write the document to (a file, or a
