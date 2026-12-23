@@ -1,0 +1,150 @@
+import XCTest
+
+// What a notebook used for work needs: a signature, a template to start from, a copy that is final.
+final class WorkFeaturesUITests: XCTestCase {
+  @MainActor private func launch(_ storage: String, _ arguments: [String] = []) -> XCUIApplication {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments =
+      ["--ui-test-reset-input", "--ui-test-storage=\(storage)-\(UUID().uuidString.prefix(6))"] + arguments
+    app.launch()
+    return app
+  }
+  @MainActor private func openNotebook(_ storage: String) -> XCUIApplication {
+    let app = launch(storage)
+    // A storage folder that was open before is opened again: the tests only need some storage.
+    XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20), app.debugDescription)
+    app.buttons["New"].tap()
+    app.buttons["Notebook"].tap()
+    XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
+    app.buttons["Create"].tap()
+    XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
+    return app
+  }
+  @MainActor private func menu(_ app: XCUIApplication, _ item: String) {
+    app.buttons["More"].tap()
+    let button = app.buttons[item].firstMatch
+    XCTAssertTrue(button.waitForExistence(timeout: 5), item)
+    var swipes = 0
+    while !button.isHittable, swipes < 6 {
+      app.collectionViews.firstMatch.swipeUp(velocity: .slow)
+      swipes += 1
+    }
+    button.tap()
+  }
+  @MainActor private func keep(_ name: String) {
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = name
+    shot.lifetime = .keepAlways
+    add(shot)
+  }
+
+  @MainActor func testASignatureIsDrawnOnceAndPlacedOnThePage() throws {
+    let app = openNotebook("Sign")
+    menu(app, "Manage signature")
+    if app.buttons["Delete signature"].waitForExistence(timeout: 3) {
+      app.buttons["Delete signature"].tap()
+      app.buttons["Delete signature"].firstMatch.tap()
+    }
+    app.buttons["Done"].firstMatch.tap()
+    menu(app, "Add signature")
+    let pad = app.descendants(matching: .any)["signaturePad"].firstMatch
+    XCTAssertTrue(pad.waitForExistence(timeout: 5))
+    let use = app.buttons["Use signature"]
+    XCTAssertFalse(use.isEnabled, "nothing is signed yet")
+    // Two strokes, the second one downwards, which would close an ordinary sheet.
+    pad.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)).press(
+      forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4)))
+    pad.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.15)).press(
+      forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.95)))
+    XCTAssertTrue(pad.exists, "a stroke down the pad is ink, not a way to close it")
+    keep("signature-pad")
+    use.tap()
+    let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
+    XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+    XCTAssertTrue(
+      wait(for: canvas, toSay: "2 strokes"), "both strokes are on the page: \(canvas.value ?? "")")
+    keep("signature-placed")
+    menu(app, "Manage signature")
+    XCTAssertTrue(app.buttons["Replace signature"].waitForExistence(timeout: 5), "it is kept for next time")
+    keep("signature-manage")
+    app.buttons["Done"].firstMatch.tap()
+  }
+
+  @MainActor func testANotebookSavedAsATemplateStartsANewOne() throws {
+    let app = openNotebook("Templates")
+    menu(app, "Save as template")
+    let name = app.textFields["templateName"]
+    XCTAssertTrue(name.waitForExistence(timeout: 5))
+    keep("template-save")
+    name.tap()
+    name.typeText(" Visit")
+    app.buttons["saveTemplate"].tap()
+    XCTAssertTrue(name.waitForNonExistence(timeout: 10), "the sheet closes once it is saved")
+    app.buttons["Documents"].tap()
+    XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 10))
+    app.buttons["New"].tap()
+    app.buttons["Notebook"].tap()
+    let template = app.buttons["yourTemplate"].firstMatch
+    XCTAssertTrue(template.waitForExistence(timeout: 10), app.debugDescription)
+    keep("template-new-notebook")
+    template.tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 15),
+      "the new notebook opens")
+    keep("template-opened")
+  }
+
+  @MainActor func testAFinalCopyIsOfferedAndExported() throws {
+    let app = openNotebook("Final")
+    menu(app, "exportMenu")
+    let toggle = app.switches["exportFinalCopy"]
+    XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+    XCTAssertEqual(toggle.value as? String, "0", "off unless it is asked for")
+    flip(toggle)
+    XCTAssertEqual(toggle.value as? String, "1")
+    keep("export-final-copy")
+  }
+
+  @MainActor func testTheStrokeCheckIsInSettings() throws {
+    let app = openNotebook("Check")
+    menu(app, "Settings")
+    let row = app.descendants(matching: .any)["strokesUnaccounted"].firstMatch
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    scrollSheet(app, to: row)
+    XCTAssertTrue(row.isHittable)
+    keep("stroke-check")
+  }
+
+  @MainActor func testWritingThatCouldNotBeSavedIsOfferedAndRestored() throws {
+    let app = launch("Recovery", ["--ui-test-recovery"])
+    let restore = app.buttons["recoveryRestore"].firstMatch
+    XCTAssertTrue(restore.waitForExistence(timeout: 20), app.debugDescription)
+    keep("recovery")
+    restore.tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 15),
+      "the restored notebook opens")
+    XCTAssertTrue(app.staticTexts["Site visit"].firstMatch.exists || app.buttons["Site visit"].firstMatch.exists)
+    keep("recovery-restored")
+  }
+
+  // The simulator has no Face ID set up, so nobody can unlock here: what is tested is that nothing of
+  // the notes is shown or can be reached, and that the app does not ask in a loop.
+  @MainActor func testTheAppLockCoversTheNotesFromTheStart() throws {
+    let app = launch("Lock", ["--ui-test-lock", "-appLockEnabled", "YES"])
+    let title = app.staticTexts["NotesCraft is locked"].firstMatch
+    XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription)
+    keep("app-lock")
+    XCTAssertFalse(app.buttons["New"].isHittable, "the library is under the cover")
+    XCUIDevice.shared.press(.home)
+    app.activate()
+    XCTAssertTrue(title.waitForExistence(timeout: 10), "still locked after a return")
+  }
+
+  @MainActor private func wait(for element: XCUIElement, toSay text: String) -> Bool {
+    let said = NSPredicate { _, _ in (element.value as? String)?.contains(text) == true }
+    return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: said, object: nil)], timeout: 8)
+      == .completed
+  }
+}

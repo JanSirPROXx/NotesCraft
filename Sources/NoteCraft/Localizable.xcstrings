@@ -116,6 +116,34 @@
     "%@ pt": {
       "shouldTranslate": false
     },
+    "%@ recovered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (wiederhergestellt)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (recuperado)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (récupéré)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (recuperato)"
+          }
+        }
+      }
+    },
     "%@ · %@": {
       "shouldTranslate": false
     },
@@ -298,6 +326,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una firma disegnata, conservata solo su questo dispositivo. Non è una firma elettronica certificata."
+          }
+        }
+      }
+    },
+    "A file named %@ is already there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Datei namens %@ ist schon vorhanden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay un archivo llamado %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fichier nommé %@ existe déjà."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esiste già un file chiamato %@."
           }
         }
       }
@@ -718,6 +774,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi testo"
+          }
+        }
+      }
+    },
+    "After 1 minute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach 1 Minute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras 1 minuto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après 1 minute"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo 1 minuto"
+          }
+        }
+      }
+    },
+    "After 15 minutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach 15 Minuten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras 15 minutos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après 15 minutes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo 15 minuti"
+          }
+        }
+      }
+    },
+    "After 5 minutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach 5 Minuten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras 5 minutos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après 5 minutes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo 5 minuti"
           }
         }
       }
@@ -3444,6 +3584,34 @@
         }
       }
     },
+    "Delete this copy?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Kopie löschen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar esta copia?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer cette copie ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminare questa copia?"
+          }
+        }
+      }
+    },
     "Deleted documents and folders will appear here.": {
       "localizations": {
         "de": {
@@ -5917,6 +6085,34 @@
         }
       }
     },
+    "Immediately": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sofort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inmediatamente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immédiatement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subito"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "de": {
@@ -6949,6 +7145,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "A righe"
+          }
+        }
+      }
+    },
+    "Lock after": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperren nach"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear tras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouiller après"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocca dopo"
           }
         }
       }
@@ -8047,6 +8271,62 @@
     },
     "NotesCraft": {
       "shouldTranslate": false
+    },
+    "NotesCraft is locked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft ist gesperrt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft está bloqueado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft est verrouillé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft è bloccato"
+          }
+        }
+      }
+    },
+    "NotesCraft kept these because a save failed or the app was left with unsaved changes. Restoring saves a copy next to the original, which is never changed. A copy stays until you restore or delete it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft hat diese gesichert, weil ein Speichern fehlschlug oder die App mit ungespeicherten Änderungen verlassen wurde. Wiederherstellen speichert eine Kopie neben dem Original, das nie verändert wird. Eine Kopie bleibt, bis du sie wiederherstellst oder löschst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft guardó estas copias porque un guardado falló o la app se dejó con cambios sin guardar. Restaurar guarda una copia junto al original, que nunca se modifica. Una copia se conserva hasta que la restaures o la elimines."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft a conservé ces copies parce qu’un enregistrement a échoué ou que l’app a été quittée avec des modifications non enregistrées. Restaurer enregistre une copie à côté de l’original, qui n’est jamais modifié. Une copie reste jusqu’à ce que vous la restauriez ou la supprimiez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft ha conservato queste copie perché un salvataggio non è riuscito o l’app è stata lasciata con modifiche non salvate. Ripristinare salva una copia accanto all’originale, che non viene mai modificato. Una copia resta finché non la ripristini o non la elimini."
+          }
+        }
+      }
     },
     "NotesCraft uses the language of this iPad unless you choose one here. What the system itself shows, such as the file picker, always follows the iPad.": {
       "localizations": {
@@ -9622,6 +9902,34 @@
         }
       }
     },
+    "Privacy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confidentialité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
     "Radius": {
       "localizations": {
         "de": {
@@ -9730,6 +10038,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Legge con i simboli che scrivi nell’allenatore e con forme di base per il resto."
+          }
+        }
+      }
+    },
+    "Recovered document": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederhergestelltes Dokument"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documento recuperado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Document récupéré"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documento recuperato"
+          }
+        }
+      }
+    },
+    "Recovered writing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederhergestellte Texte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escritura recuperada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textes récupérés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testi recuperati"
           }
         }
       }
@@ -10234,6 +10598,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Posizione di riproduzione"
+          }
+        }
+      }
+    },
+    "Require Face ID": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID verlangen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exigir Face ID"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exiger Face ID"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiedi Face ID"
+          }
+        }
+      }
+    },
+    "Require Touch ID": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID verlangen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exigir Touch ID"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exiger Touch ID"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiedi Touch ID"
+          }
+        }
+      }
+    },
+    "Require passcode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code verlangen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exigir código"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exiger le code"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiedi il codice"
           }
         }
       }
@@ -11382,6 +11830,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seppia"
+          }
+        }
+      }
+    },
+    "Set a passcode on this device to use app lock.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lege auf diesem Gerät einen Code fest, um die App-Sperre zu nutzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Define un código en este dispositivo para usar el bloqueo de la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définissez un code sur cet appareil pour utiliser le verrouillage de l’app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta un codice su questo dispositivo per usare il blocco dell’app."
+          }
+        }
+      }
+    },
+    "Set by your organization": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von deiner Organisation festgelegt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definido por tu organización"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Défini par votre organisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostato dalla tua organizzazione"
           }
         }
       }
@@ -12870,6 +13374,34 @@
         }
       }
     },
+    "The app lock hides your notes on the screen, also in the app switcher, until you check with the device. It does not encrypt them: files in iCloud Drive and in other folders stay readable to anyone who can open them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App-Sperre verbirgt deine Notizen auf dem Bildschirm, auch in der App-Übersicht, bis du dich am Gerät ausweist. Sie verschlüsselt sie nicht: Dateien in iCloud Drive und in anderen Ordnern bleiben für alle lesbar, die sie öffnen können."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El bloqueo de la app oculta tus notas en pantalla, también en el selector de apps, hasta que te identifiques con el dispositivo. No las cifra: los archivos de iCloud Drive y de otras carpetas siguen siendo legibles para quien pueda abrirlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le verrouillage de l’app masque vos notes à l’écran, aussi dans le sélecteur d’apps, jusqu’à ce que vous vous identifiiez auprès de l’appareil. Il ne les chiffre pas : les fichiers dans iCloud Drive et dans d’autres dossiers restent lisibles pour quiconque peut les ouvrir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il blocco dell’app nasconde le tue note sullo schermo, anche nel selettore delle app, finché non ti identifichi con il dispositivo. Non le cifra: i file in iCloud Drive e in altre cartelle restano leggibili per chiunque possa aprirli."
+          }
+        }
+      }
+    },
     "The catalog address has to start with https://.": {
       "localizations": {
         "de": {
@@ -13990,6 +14522,34 @@
         }
       }
     },
+    "The writing in this copy cannot be recovered after it is deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Notizen in dieser Kopie lassen sich nach dem Löschen nicht wiederherstellen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo escrito en esta copia no se podrá recuperar después de eliminarla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contenu de cette copie ne pourra pas être récupéré après suppression."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciò che è scritto in questa copia non potrà essere recuperato dopo l’eliminazione."
+          }
+        }
+      }
+    },
     "Theme": {
       "localizations": {
         "de": {
@@ -14070,6 +14630,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "I temi cambiano colori, caratteri e icone dell’app, mai ciò che fa."
+          }
+        }
+      }
+    },
+    "There are %lld recovery copies already. Restore or delete some before more are kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt schon %lld Wiederherstellungskopien. Stelle oder lösche welche, bevor weitere gesichert werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay %lld copias de recuperación. Restaura o elimina algunas antes de guardar más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il existe déjà %lld copies de récupération. Restaurez ou supprimez-en avant d’en conserver d’autres."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ci sono già %lld copie di ripristino. Ripristinane o eliminane alcune prima di conservarne altre."
           }
         }
       }
@@ -14830,6 +15418,62 @@
         }
       }
     },
+    "Turn off app lock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Sperre ausschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar el bloqueo de la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver le verrouillage de l’app"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattiva il blocco dell’app"
+          }
+        }
+      }
+    },
+    "Turn on app lock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Sperre einschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar el bloqueo de la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer le verrouillage de l’app"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva il blocco dell’app"
+          }
+        }
+      }
+    },
     "Type here": {
       "localizations": {
         "de": {
@@ -15050,6 +15694,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annulla e ripeti"
+          }
+        }
+      }
+    },
+    "Unlock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sblocca"
+          }
+        }
+      }
+    },
+    "Unlock NotesCraft": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft entsperren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear NotesCraft"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller NotesCraft"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sblocca NotesCraft"
           }
         }
       }
@@ -16086,6 +16786,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "I tuoi appunti. La tua cartella."
+          }
+        }
+      }
+    },
+    "Your organization sets the catalog address.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Organisation legt die Katalogadresse fest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu organización define la dirección del catálogo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre organisation définit l’adresse du catalogue."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua organizzazione imposta l’indirizzo del catalogo."
           }
         }
       }
