@@ -75,6 +75,11 @@ When you export a PDF or share a document, the data goes to the place you choose
 share sheet (for example Mail, Messages or another app). That is always an action you start, and
 NotesCraft does not send anything on its own.
 
+**Export handwriting** (Settings, Storage) makes one file of the pen strokes in the documents you choose, meant for
+training the reading of handwriting. It leaves out titles, typed text, pictures and PDF pages, but whoever
+gets the file can read what you wrote by hand, signatures included. The app does not send it anywhere: it goes
+only where you share it, and the app's own copy is deleted when you leave that screen.
+
 ## Data we collect
 
 None. The developer receives no data from the app, so there is nothing to store, sell, share or

@@ -27,6 +27,7 @@
 		16152D6F0A7C8389E5F96201 /* Marketplace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63844C17B301B1A25EC84E49 /* Marketplace.swift */; };
 		1847B6051A23D921B4FC3E07 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC464B97F48428A387BD481 /* Models.swift */; };
 		186A14C68451A85DF4756CD4 /* TabUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 384788782D9C2B4A1449EDFF /* TabUITests.swift */; };
+		1A9A62E22904BC2769F4D6C1 /* HandwritingSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471C47EEDCB68B518D4575B2 /* HandwritingSamples.swift */; };
 		1AEE0700C97420F832D4E178 /* RedrawGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB7205E29475EF8008042563 /* RedrawGate.swift */; };
 		1B974C057F8DABA631C1EE8E /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06224446505127FB574CE719 /* CoreTests.swift */; };
 		1FE84FBE7D1AB3ADF697CDB6 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296E94926C25A3ADEF5E4052 /* Reading.swift */; };
@@ -104,6 +105,7 @@
 		7EC54F90D9D3B6D387946D28 /* EraseSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB304711543F998B0B73322 /* EraseSession.swift */; };
 		7F89EA602DE2E02A75826812 /* LiveInkPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = B139E3D4DFB68EE9C51955D0 /* LiveInkPlan.swift */; };
 		8214887E731BD706250D9D7B /* ScreenshotScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2830385451CA3D1365E2ADF2 /* ScreenshotScenes.swift */; };
+		833CBFB4C500D00506BF6C24 /* HandwritingExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 685AB1BE5777E25C14D8C07E /* HandwritingExport.swift */; };
 		839D6C96CF3DD83C85656F09 /* SymbolRecognitionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C004B3C2A5052E666E95988A /* SymbolRecognitionTests.swift */; };
 		86435ACF9BB4ECEC825854FF /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BFB80B05D8FB57579297C47 /* Appearance.swift */; };
 		88226F358DF63DB57B8C3B99 /* CurveFitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC7C0DC30B9DDAFD228FBAD /* CurveFitter.swift */; };
@@ -195,6 +197,7 @@
 		FB1F52E798496B83A3105D88 /* RaisedDotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4A1E3E59BC9E34994737C9F /* RaisedDotTests.swift */; };
 		FC0ED3F795DE08F525C6E7F6 /* Scribble.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53FA053B01B52E525809AEF /* Scribble.swift */; };
 		FD1506422A08E3D54602A0FB /* VaultSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032F7A0D798EAE1F763FE07D /* VaultSession.swift */; };
+		FD2D1559BEA5E7E9DD752481 /* HandwritingSamplesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C9A46EA14EAD46D8753568 /* HandwritingSamplesTests.swift */; };
 		FF8109C6E0E0654680FCCC82 /* LineReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF920F328BE449760F917E86 /* LineReader.swift */; };
 		FF9BF0BD274B62FC407A5997 /* InkSmootherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 907A3C2D72335907F6C88AEF /* InkSmootherTests.swift */; };
 /* End PBXBuildFile section */
@@ -326,6 +329,7 @@
 		45B8DB9DB9B9181BF0DE1979 /* CircleLassoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleLassoTests.swift; sourceTree = "<group>"; };
 		46D175691B130FC5B445AE54 /* CommitCostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommitCostTests.swift; sourceTree = "<group>"; };
 		4701874F812B3046034F8EBC /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
+		471C47EEDCB68B518D4575B2 /* HandwritingSamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingSamples.swift; sourceTree = "<group>"; };
 		47DCF6CF473CF56BFA50D712 /* ZipArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchiveTests.swift; sourceTree = "<group>"; };
 		48B754F3B2834AAA98C7E9B6 /* ThemeFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeFile.swift; sourceTree = "<group>"; };
 		491817940CCD75660ABADCE6 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
@@ -350,6 +354,7 @@
 		6622A50AFFFA9AEAA00E6A16 /* SymbolRaster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolRaster.swift; sourceTree = "<group>"; };
 		663DD69F1824E7553B014EFC /* ExpressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpressionTests.swift; sourceTree = "<group>"; };
 		66BB39E2BAC155D2AEB6FA06 /* ManagedConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManagedConfigurationTests.swift; sourceTree = "<group>"; };
+		685AB1BE5777E25C14D8C07E /* HandwritingExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingExport.swift; sourceTree = "<group>"; };
 		6961F7917F77CAD924567EC6 /* NativeCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCanvas.swift; sourceTree = "<group>"; };
 		6DA4764446FA8FB1BDC5D743 /* TapeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapeUITests.swift; sourceTree = "<group>"; };
 		6E7AC1E4317915212BA63D60 /* PageTileInkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTileInkTests.swift; sourceTree = "<group>"; };
@@ -419,6 +424,7 @@
 		C58A88AAE207F5544C088D5C /* RepositoryCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepositoryCatalogTests.swift; sourceTree = "<group>"; };
 		C5AA859D671952F8943916D1 /* PencilInkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilInkTests.swift; sourceTree = "<group>"; };
 		C5F3D7C0F3D1EFDC92EF6C3E /* ExportJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportJob.swift; sourceTree = "<group>"; };
+		C7C9A46EA14EAD46D8753568 /* HandwritingSamplesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingSamplesTests.swift; sourceTree = "<group>"; };
 		CDC2729D37A61D82F3BB2651 /* StrokeCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrokeCapture.swift; sourceTree = "<group>"; };
 		CF7805003E1658A2256B5C4B /* Signature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signature.swift; sourceTree = "<group>"; };
 		CF920F328BE449760F917E86 /* LineReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineReader.swift; sourceTree = "<group>"; };
@@ -538,6 +544,7 @@
 				B849D6A7C0C98C175565CA1D /* Expression.swift */,
 				55A77DA39E354AAC0A865DE7 /* Gathering.swift */,
 				9554A68C960BEFE2B57745A3 /* Glyphs.swift */,
+				471C47EEDCB68B518D4575B2 /* HandwritingSamples.swift */,
 				CF920F328BE449760F917E86 /* LineReader.swift */,
 				FE72426C5BAEFEB2C0B605C2 /* NeuralSymbols.swift */,
 				296E94926C25A3ADEF5E4052 /* Reading.swift */,
@@ -571,6 +578,7 @@
 				88EDB8D90CA8ABD86A389165 /* CorpusTests.swift */,
 				837424894AA6D573A1C0A63C /* ExportPlanTests.swift */,
 				663DD69F1824E7553B014EFC /* ExpressionTests.swift */,
+				C7C9A46EA14EAD46D8753568 /* HandwritingSamplesTests.swift */,
 				2810DCEB325CCC34D1A66CF3 /* HandwritingTests.swift */,
 				CFACF5A70C145CB7B24F304F /* ImageIntakeTests.swift */,
 				43D522000301B277950A1926 /* InkReplayTests.swift */,
@@ -654,6 +662,7 @@
 				0C1EA30B02AB536380786C1C /* ExportSheet.swift */,
 				A603EF5C797286E4B715DA19 /* FilePicker.swift */,
 				26E146845F95F3BDCECEA64C /* FlatExport.swift */,
+				685AB1BE5777E25C14D8C07E /* HandwritingExport.swift */,
 				704B356F6C77BBA22D058607 /* HandwritingIndex.swift */,
 				124D5359FA3F57E840D6A33D /* HandwritingReader.swift */,
 				EE32A31F7FC976DEE03BA81C /* HandwritingViews.swift */,
@@ -955,6 +964,7 @@
 				36EBC5D6E4EE3FC232C7E552 /* CorpusTests.swift in Sources */,
 				12F0D56346278D0B2D07811C /* ExportPlanTests.swift in Sources */,
 				BBEDD7DB0CB566DE5BD3E694 /* ExpressionTests.swift in Sources */,
+				FD2D1559BEA5E7E9DD752481 /* HandwritingSamplesTests.swift in Sources */,
 				E146133C269D3ECA12CDACDF /* HandwritingTests.swift in Sources */,
 				C93A8F6A54C91B6A3374847E /* ImageIntakeTests.swift in Sources */,
 				3EDE49A143245863139A6E76 /* InkReplayTests.swift in Sources */,
@@ -1010,6 +1020,7 @@
 				402A5233AF586A01C487D525 /* Gathering.swift in Sources */,
 				D8660DADAEC9BDCA2C609364 /* Glyphs.swift in Sources */,
 				DD8301BD6C3EDEDF5509547B /* Handwriting.swift in Sources */,
+				1A9A62E22904BC2769F4D6C1 /* HandwritingSamples.swift in Sources */,
 				A9658368EC0326ECFE8A8E11 /* HandwritingStore.swift in Sources */,
 				04C8D9DB8819039E0F6F0AC0 /* ImageIntake.swift in Sources */,
 				AFCA6FA4889F0886ED4ABB5F /* ImportEngine.swift in Sources */,
@@ -1077,6 +1088,7 @@
 				EA3775440A6934E44C2B1DB3 /* ExportSheet.swift in Sources */,
 				5C73EFC06A8F81F60823E89F /* FilePicker.swift in Sources */,
 				B846A0E811E037DDE02621F9 /* FlatExport.swift in Sources */,
+				833CBFB4C500D00506BF6C24 /* HandwritingExport.swift in Sources */,
 				01ED80102F1E41B3ABFB5459 /* HandwritingIndex.swift in Sources */,
 				69E65FB809FF7268E3D41F1A /* HandwritingReader.swift in Sources */,
 				4DF5F8EC9EE1F101A312B3F2 /* HandwritingViews.swift in Sources */,

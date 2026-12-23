@@ -128,6 +128,8 @@ Use the overflow menu for import, scan, take photo, paste, PDF forms, paper and 
 
 **Recovered writing.** When a document cannot be saved (the provider is offline, the folder is gone), its writing is kept on the device. The app offers it at the next start: *Restore* saves it as a new document next to the original, *Delete* asks first. Settings that an organisation can preset are listed in [ENTERPRISE.md](ENTERPRISE.md).
 
+**Export handwriting** (Settings in the library ▸ Storage) puts the pen strokes of the documents you choose into one file, to train the reading of handwriting (see [CALCULATOR.md](CALCULATOR.md), "Daten aus normalem Schreiben"). Titles, typed text, pictures and PDF pages stay out; what is written by hand can be read in it. An organisation that switches export off switches this off too.
+
 **Stroke check** (Settings, on the iPad) counts what became of every touch of Apple Pencil since the app was started. If a stroke is missing, it tells whether the app lost it or never got it.
 
 Navigate document opens a page-number jump, bookmarks and a PDF table of contents.

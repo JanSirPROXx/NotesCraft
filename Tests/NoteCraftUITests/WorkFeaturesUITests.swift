@@ -10,8 +10,8 @@ final class WorkFeaturesUITests: XCTestCase {
     app.launch()
     return app
   }
-  @MainActor private func openNotebook(_ storage: String) -> XCUIApplication {
-    let app = launch(storage)
+  @MainActor private func openNotebook(_ storage: String, _ arguments: [String] = []) -> XCUIApplication {
+    let app = launch(storage, arguments)
     // A storage folder that was open before is opened again: the tests only need some storage.
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20), app.debugDescription)
     chooseNew(app, "Notebook")
@@ -121,6 +121,29 @@ final class WorkFeaturesUITests: XCTestCase {
     scrollSheet(app, to: row)
     XCTAssertTrue(row.isHittable)
     keep("stroke-check")
+  }
+
+  @MainActor func testHandwritingIsExportedFromTheChosenDocuments() throws {
+    let app = openNotebook("Samples", ["--ui-test-numbered-notebook"])
+    app.buttons["Documents"].tap()
+    XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 10))
+    app.buttons["Settings"].firstMatch.tap()
+    let link = app.descendants(matching: .any)["exportHandwriting"].firstMatch
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    scrollSheet(app, to: link)
+    link.tap()
+    let start = app.buttons["exportHandwritingStart"]
+    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    let all = app.buttons["handwritingSelectAll"]
+    XCTAssertTrue(all.waitForExistence(timeout: 10))
+    XCTAssertFalse(start.isEnabled, "nothing leaves before it is chosen")
+    all.tap()
+    start.tap()
+    let result = app.staticTexts["handwritingExported"]
+    XCTAssertTrue(result.waitForExistence(timeout: 20))
+    XCTAssertEqual(result.label, "78 strokes on 12 pages")
+    XCTAssertTrue(app.descendants(matching: .any)["shareHandwriting"].firstMatch.exists)
+    keep("handwriting-export")
   }
 
   @MainActor func testWritingThatCouldNotBeSavedIsOfferedAndRestored() throws {

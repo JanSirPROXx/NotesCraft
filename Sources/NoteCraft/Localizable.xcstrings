@@ -240,6 +240,34 @@
         }
       }
     },
+    "%lld strokes on %lld pages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Striche auf %lld Seiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld trazos en %lld páginas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld traits sur %lld pages"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tratti su %lld pagine"
+          }
+        }
+      }
+    },
     "%lld symbols and %lld calculations saved": {
       "localizations": {
         "de": {
@@ -3836,6 +3864,34 @@
         }
       }
     },
+    "Documents that could not be read: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokumente, die nicht gelesen werden konnten: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documentos que no se han podido leer: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents qui n’ont pas pu être lus : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documenti che non è stato possibile leggere: %lld"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
@@ -4843,6 +4899,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esporta"
+          }
+        }
+      }
+    },
+    "Export handwriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift exportieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar escritura a mano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter l’écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta la scrittura a mano"
           }
         }
       }
@@ -7261,6 +7345,34 @@
         }
       }
     },
+    "Makes one file of the pen strokes in the documents you choose, to train the reading of handwriting. Titles, typed text, pictures and PDF pages are left out. Whoever gets the file can read what you wrote by hand, signatures too, so choose only what you want to give away. Nothing is sent until you share it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macht aus den Stiftstrichen der gewählten Dokumente eine Datei, mit der sich das Lesen von Handschrift trainieren lässt. Titel, getippter Text, Bilder und PDF-Seiten bleiben draußen. Wer die Datei bekommt, kann lesen, was du von Hand geschrieben hast, auch Unterschriften: Wähle nur, was du weitergeben willst. Nichts wird gesendet, bevor du es teilst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un archivo con los trazos de los documentos que elijas, para entrenar la lectura de escritura a mano. Los títulos, el texto tecleado, las imágenes y las páginas PDF quedan fuera. Quien reciba el archivo puede leer lo que escribiste a mano, también las firmas: elige solo lo que quieras entregar. No se envía nada hasta que lo compartas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crée un fichier avec les traits de stylo des documents choisis, pour entraîner la lecture de l’écriture manuscrite. Les titres, le texte tapé, les images et les pages PDF n’y figurent pas. Quiconque reçoit le fichier peut lire ce que vous avez écrit à la main, signatures comprises : ne choisissez que ce que vous voulez transmettre. Rien n’est envoyé avant que vous le partagiez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un file con i tratti di penna dei documenti scelti, per addestrare la lettura della scrittura a mano. Titoli, testo digitato, immagini e pagine PDF restano esclusi. Chi riceve il file può leggere ciò che hai scritto a mano, firme comprese: scegli solo ciò che vuoi cedere. Nulla viene inviato finché non lo condividi."
+          }
+        }
+      }
+    },
     "Manage signature": {
       "localizations": {
         "de": {
@@ -8153,6 +8265,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessun file corrispondente"
+          }
+        }
+      }
+    },
+    "No notebooks in this storage folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Notizbücher in diesem Speicherordner."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay cuadernos en esta carpeta de almacenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun carnet dans ce dossier de stockage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun quaderno in questa cartella di archiviazione."
           }
         }
       }
@@ -11946,6 +12086,62 @@
         }
       }
     },
+    "Select all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle auswählen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleccionar todo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout sélectionner"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleziona tutto"
+          }
+        }
+      }
+    },
+    "Select none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts auswählen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No seleccionar nada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne rien sélectionner"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deseleziona tutto"
+          }
+        }
+      }
+    },
     "Selection actions": {
       "localizations": {
         "de": {
@@ -12166,6 +12362,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forme"
+          }
+        }
+      }
+    },
+    "Share handwriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift teilen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir escritura a mano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager l’écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi la scrittura a mano"
           }
         }
       }
@@ -14854,6 +15078,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non ci sono pagine da esportare."
+          }
+        }
+      }
+    },
+    "There is no handwriting in the chosen documents.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den gewählten Dokumenten ist keine Handschrift."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los documentos elegidos no contienen escritura a mano."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les documents choisis ne contiennent pas d’écriture manuscrite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I documenti scelti non contengono scrittura a mano."
           }
         }
       }

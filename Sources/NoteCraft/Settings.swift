@@ -452,6 +452,10 @@ struct SettingsView: View {
         dismiss()
         storage.addFolder()
       }
+      if let vault, vault.root != nil, !ManagedSettings.shared.exportDisabled {
+        NavigationLink("Export handwriting") { HandwritingExportView(vault: vault) }
+          .accessibilityIdentifier("exportHandwriting")
+      }
     } header: {
       Text("Storage")
     } footer: {
