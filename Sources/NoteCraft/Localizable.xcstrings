@@ -5267,6 +5267,34 @@
         }
       }
     },
+    "Find handwriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift finden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar en la escritura a mano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans l’écriture manuscrite"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca nella scrittura a mano"
+          }
+        }
+      }
+    },
     "Fit to Width": {
       "localizations": {
         "de": {
@@ -5774,6 +5802,34 @@
         }
       }
     },
+    "Handwriting is found in notebooks you have opened on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift wird in Notizbüchern gefunden, die du auf diesem Gerät geöffnet hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La escritura a mano se encuentra en los cuadernos que has abierto en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écriture manuscrite est trouvée dans les carnets que vous avez ouverts sur cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La scrittura a mano viene trovata nei quaderni che hai aperto su questo dispositivo."
+          }
+        }
+      }
+    },
     "Heart": {
       "localizations": {
         "de": {
@@ -6277,6 +6333,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "In uso"
+          }
+        }
+      }
+    },
+    "In your handwriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deiner Handschrift"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tu escritura a mano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans votre écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella tua scrittura a mano"
           }
         }
       }
@@ -8328,6 +8412,34 @@
         }
       }
     },
+    "NotesCraft reads the handwriting of the notebooks you open, on this device and only while the pen is up. Nothing is sent anywhere. Turning this off deletes what was read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft liest die Handschrift der Notizbücher, die du öffnest, auf diesem Gerät und nur, während der Stift nicht schreibt. Nichts wird irgendwohin gesendet. Beim Ausschalten wird das Gelesene gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft lee la escritura de los cuadernos que abres, en este dispositivo y solo mientras el lápiz está levantado. No se envía nada. Al desactivarlo se borra lo que se ha leído."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft lit l’écriture des carnets que vous ouvrez, sur cet appareil et uniquement lorsque le stylet est levé. Rien n’est envoyé. La désactivation supprime ce qui a été lu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft legge la scrittura dei quaderni che apri, su questo dispositivo e solo mentre la penna è sollevata. Non viene inviato nulla. Disattivando l’opzione viene eliminato ciò che è stato letto."
+          }
+        }
+      }
+    },
     "NotesCraft uses the language of this iPad unless you choose one here. What the system itself shows, such as the file picker, always follows the iPad.": {
       "localizations": {
         "de": {
@@ -9090,6 +9202,34 @@
         }
       }
     },
+    "Pages with handwriting that could not be read: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiten mit Handschrift, die nicht gelesen werden konnten: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Páginas con escritura que no se ha podido leer: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages dont l’écriture n’a pas pu être lue : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagine con scrittura che non è stato possibile leggere: %lld"
+          }
+        }
+      }
+    },
     "Paper background": {
       "localizations": {
         "de": {
@@ -9650,6 +9790,34 @@
         }
       }
     },
+    "Possible match": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Möglicher Treffer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posible coincidencia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Résultat possible"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possibile corrispondenza"
+          }
+        }
+      }
+    },
     "Precision": {
       "localizations": {
         "de": {
@@ -9982,6 +10150,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sola lettura"
+          }
+        }
+      }
+    },
+    "Reading handwriting, pages left: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift wird gelesen, verbleibende Seiten: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo la escritura, páginas restantes: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de l’écriture, pages restantes : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lettura della scrittura, pagine rimanenti: %lld"
           }
         }
       }
@@ -11554,34 +11750,6 @@
         }
       }
     },
-    "Search PDF text and text boxes": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF-Text und Textfelder durchsuchen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buscar en el texto del PDF y en los cuadros de texto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechercher dans le texte du PDF et les zones de texte"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cerca nel testo del PDF e nei riquadri di testo"
-          }
-        }
-      }
-    },
     "Search library": {
       "localizations": {
         "de": {
@@ -11718,6 +11886,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerca testo"
+          }
+        }
+      }
+    },
+    "Search text and handwriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text und Handschrift durchsuchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar en el texto y la escritura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans le texte et l’écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca nel testo e nella scrittura"
           }
         }
       }
@@ -13258,34 +13454,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Documento di testo"
-          }
-        }
-      }
-    },
-    "Text fields, choices and checkboxes are supported. Signature and radio fields need another PDF editor.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Textfelder, Auswahlfelder und Ankreuzfelder werden unterstützt. Signatur- und Optionsfelder benötigen einen anderen PDF-Editor."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se admiten campos de texto, opciones y casillas. Los campos de firma y de opción necesitan otro editor de PDF."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les champs de texte, les choix et les cases à cocher sont pris en charge. Les champs de signature et les boutons radio nécessitent un autre éditeur PDF."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sono supportati campi di testo, scelte e caselle di controllo. I campi firma e i pulsanti di opzione richiedono un altro editor PDF."
           }
         }
       }
@@ -15418,6 +15586,34 @@
         }
       }
     },
+    "Try another search. Handwriting is found in notebooks you have opened on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuche eine andere Suche. Handschrift wird in Notizbüchern gefunden, die du auf diesem Gerät geöffnet hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba con otra búsqueda. La escritura a mano se encuentra en los cuadernos que has abierto en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayez une autre recherche. L’écriture manuscrite est trouvée dans les carnets que vous avez ouverts sur cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova un’altra ricerca. La scrittura a mano viene trovata nei quaderni che hai aperto su questo dispositivo."
+          }
+        }
+      }
+    },
     "Turn off app lock": {
       "localizations": {
         "de": {
@@ -16510,6 +16706,34 @@
         }
       }
     },
+    "Words in unclear handwriting may be missing here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undeutlich geschriebene Wörter können hier fehlen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pueden faltar palabras escritas de forma poco clara."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des mots écrits peu lisiblement peuvent manquer ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potrebbero mancare parole scritte in modo poco chiaro."
+          }
+        }
+      }
+    },
     "Work": {
       "localizations": {
         "de": {
@@ -17097,6 +17321,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» è un tipo di file che un tema non può contenere."
+          }
+        }
+      }
+    },
+    "“%@” is no longer there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist nicht mehr da."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» ya no está."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » n’existe plus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» non c’è più."
           }
         }
       }

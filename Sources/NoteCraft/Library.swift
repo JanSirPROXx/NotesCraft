@@ -49,6 +49,8 @@ struct VaultRoot: View {
     }
     .task {
       recovery.onError = { vault.error = $0 }
+      vault.handwriting = .shared
+      HandwritingIndex.shared.front = { [weak vault] in vault?.activeID }
       await vault.restoreLastStorage()
       #if DEBUG
         // UI tests and the screenshot tour start with a storage folder in the app's own Documents
@@ -105,6 +107,7 @@ struct VaultRoot: View {
       Text(vault.error ?? "")
     }
     .onChange(of: scenePhase) {
+      HandwritingIndex.shared.isInBackground = scenePhase == .background
       if scenePhase != .active {
         vault.persistOpenState()
         let storageID = vault.activeStorageID?.uuidString
@@ -170,6 +173,13 @@ struct Library: View {
   @State private var moveEntry: VaultEntry?
   @State private var templateEntry: VaultEntry?
   @State private var lastTrashed: TrashItem?
+  // The search is made again when more of an open notebook was read.
+  private struct WrittenSearch: Equatable {
+    var text: String
+    var saves: Int
+  }
+  // Pages of the storage's notebooks whose handwriting matches the search.
+  @State private var written: [HandwritingHit] = []
   private var background: Color { Color.theme(.background) }
   private var secondary: Color { Color.theme(.textSecondary) }
   private var blue: Color { Color.theme(.accent) }
@@ -235,7 +245,7 @@ struct Library: View {
       SettingsView(
         storage: SettingsStorage(
           activeName: vault.storages.first { $0.id == vault.activeStorageID }?.name ?? tr("None"),
-          addFolder: chooseFolder))
+          addFolder: chooseFolder), vault: vault)
     }
     .sheet(item: $renameEntry) { entry in LibraryRenameSheet(vault: vault, entry: entry) }
     .sheet(item: $moveEntry) { entry in LibraryMoveSheet(vault: vault, entry: entry) }
@@ -261,6 +271,28 @@ struct Library: View {
       lastTrashed = nil
     }
     .task { await vault.refresh() }
+    .task(id: WrittenSearch(text: search, saves: search.isEmpty ? 0 : vault.handwriting?.saves ?? 0)) {
+      guard !search.isEmpty else {
+        written = []
+        await vault.handwriting?.store.searchEnded()
+        return
+      }
+      // Typing goes on: only the search that is still wanted a moment later is made.
+      try? await Task.sleep(for: .milliseconds(150))
+      guard !Task.isCancelled else { return }
+      let found =
+        await vault.handwriting?.search(
+          library: search, storage: vault.activeStorageID?.uuidString, documents: vault.root) ?? []
+      if !Task.isCancelled { written = found }
+    }
+  }
+  // Typed as a key: `Text` looks up a literal, not the outcome of a condition.
+  private var emptyMessage: LocalizedStringKey {
+    if search.isEmpty { return "Create a notebook, whiteboard or text document with New." }
+    if vault.handwriting?.isOn == true {
+      return "Try another search. Handwriting is found in notebooks you have opened on this device."
+    }
+    return "Try another search."
   }
   // The documents of the folder, or of the favorites or the trash.
   private var documents: some View {
@@ -270,16 +302,18 @@ struct Library: View {
       if vault.busy { ProgressView("Working…").tint(Color.theme(.textPrimary)) }
       if !trashVisible && !favoritesOnly { breadcrumbs }
       ScrollView {
+        if !trashVisible, !search.isEmpty, !written.isEmpty {
+          HandwritingHits(vault: vault, query: search, hits: written)
+        }
         if trashVisible {
           TrashLibrary(vault: vault, items: filteredTrash)
+        } else if filtered.isEmpty, !search.isEmpty, !written.isEmpty {
+          EmptyView()
         } else if filtered.isEmpty {
           ContentUnavailableView(
             search.isEmpty ? "No documents here yet" : "No matching files",
             systemImage: Icon.name("folder"),
-            description: Text(
-              search.isEmpty
-                ? "Create a notebook, whiteboard or text document with New."
-                : "Try another search."))
+            description: Text(emptyMessage))
         } else if list {
           LazyVStack(spacing: 0) {
             ForEach(filtered) { entry in

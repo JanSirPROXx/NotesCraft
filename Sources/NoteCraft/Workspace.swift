@@ -171,6 +171,7 @@ struct Workspace: View {
   @State private var searchVisible = false
   @State private var search = ""
   @State private var documentSearch = DocumentSearch()
+  @State private var searchedDocument: VaultSession?
   @AppStorage(Preferences.horizontalPages) private var horizontalSetting = false
   @AppStorage(Preferences.infiniteScroll) private var infinite = false
   @AppStorage(Preferences.pullToAddPage) private var pullToAddPage = true
@@ -455,6 +456,12 @@ struct Workspace: View {
       #endif
       refreshTrailingPage()
       ensureBlankTrailingPage()
+      // Opened from a search of the library: the same search, on the page it led to.
+      if let query = vault?.active?.searchRequest {
+        vault?.active?.searchRequest = nil
+        searchVisible = true
+        search = query
+      }
     }
     .onChange(of: notebook.pages.first?.id) {
       // The tab switched to another notebook; this view's state is reused across tabs.
@@ -466,7 +473,7 @@ struct Workspace: View {
   }
   var body: some View {
     syncedContent
-    .sheet(isPresented: $appSettings) { SettingsView() }
+    .sheet(isPresented: $appSettings) { SettingsView(vault: vault) }
     .sheet(item: $replaySource) { source in
       InkReplaySheet(page: source.page, assets: source.assets)
     }
@@ -1790,23 +1797,39 @@ struct Workspace: View {
     guard notebook.pages.indices.contains(hint.page) else { return }
     edit { $0.notebook.pages[hint.page].strokes.append(hint.stroke) }
   }
+  private func updateSearch(keepingResults: Bool = false) {
+    let read = vault?.active.flatMap { vault?.handwriting?.pages(of: $0) } ?? [:]
+    documentSearch.update(
+      document.package, query: search, handwriting: read, keepingResults: keepingResults)
+  }
+  private func followHandwriting(_ open: Bool) {
+    // As the bar goes away the vault may already show another document.
+    if open { searchedDocument = vault?.active }
+    if let session = searchedDocument { vault?.handwriting?.search(session, isOpen: open) }
+  }
   private var searchBar: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
         Symbol("magnifyingglass")
-        TextField("Search PDF text and text boxes", text: $search)
+        TextField("Search text and handwriting", text: $search)
           .accessibilityIdentifier("documentSearchField")
-          .onChange(of: search) { documentSearch.update(document.package, query: search) }
+          .onChange(of: search) { updateSearch() }
         if documentSearch.isSearching { ProgressView().controlSize(.small) }
         Button("Done") {
           searchVisible = false
           search = ""
-          documentSearch.update(document.package, query: "")
+          updateSearch()
         }
       }
       if !search.isEmpty {
         if !documentSearch.isSearching && documentSearch.results.isEmpty {
           Text("No matches in searchable text").font(.theme(.caption)).foregroundStyle(.secondary)
+            .accessibilityIdentifier("noSearchMatches")
+        }
+        if let session = vault?.active, let index = vault?.handwriting, index.isOn {
+          HandwritingSearchStatus(
+            index: index, session: session,
+            nothingFound: !documentSearch.isSearching && documentSearch.results.isEmpty)
         }
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 16) {
@@ -1817,20 +1840,34 @@ struct Workspace: View {
                 }
               } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                  Text("Page \(result.pageNumber)").font(.theme(.caption).bold())
+                  HStack(spacing: 5) {
+                    Text("Page \(result.pageNumber)").font(.theme(.caption).bold())
+                    if let source = result.source.title {
+                      Text(source).font(.theme(.caption)).foregroundStyle(.secondary)
+                    }
+                  }
                   Text(result.snippet).font(.theme(.caption)).lineLimit(2)
                 }.frame(width: 190, alignment: .leading)
               }.buttonStyle(.plain).accessibilityLabel(tr("Search result page \(result.pageNumber)"))
+                .accessibilityValue(result.source.title ?? "")
             }
           }
         }.frame(maxHeight: 48)
       }
     }.padding(12).background(accent.opacity(0.04))
       .onChange(of: notebook.revision) {
-        if searchVisible && !search.isEmpty {
-          documentSearch.update(document.package, query: search)
-        }
+        if searchVisible && !search.isEmpty { updateSearch() }
       }
+      // Pages are read while the search is open: what is found grows with them.
+      .onChange(of: vault?.handwriting?.revision) {
+        if !search.isEmpty { updateSearch(keepingResults: true) }
+      }
+      .onAppear {
+        followHandwriting(true)
+        // Opened from the library the bar comes with its text, which is no change of it.
+        if !search.isEmpty { updateSearch() }
+      }
+      .onDisappear { followHandwriting(false) }
   }
   // The Mac test host shows pages in a plain column; on iPad the document view lays them out.
   @ViewBuilder private func notebookPage(
