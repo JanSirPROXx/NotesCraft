@@ -100,6 +100,7 @@ final class HandwritingSearchUITests: XCTestCase {
 
     toolbarButton(app, "More").tap()
     app.buttons["Settings"].tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 30), "Settings opens")
     let toggle = app.switches["Find handwriting"]
     scrollSheet(app, to: toggle)
     XCTAssertEqual(toggle.value as? String, "1", "it is on unless somebody switches it off")

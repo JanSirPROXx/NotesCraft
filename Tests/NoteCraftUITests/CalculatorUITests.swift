@@ -141,14 +141,10 @@ final class CalculatorUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
     launchWithFreshStorage(app)
     _ = openNotebook(app)
-    chooseMore(app, "Settings")
+    openSettings(app)
     let link = app.descendants(matching: .any)["teachHandwriting"].firstMatch
-    var swipes = 0
-    while !link.exists && swipes < 5 {
-      app.swipeUp()
-      swipes += 1
-    }
-    XCTAssertTrue(link.waitForExistence(timeout: 5), "Settings has the trainer")
+    scrollSheet(app, to: link)
+    XCTAssertTrue(link.exists, "Settings has the trainer")
     link.tap()
     let prompt = app.descendants(matching: .any)["trainerPrompt"].firstMatch
     XCTAssertTrue(prompt.waitForExistence(timeout: 5))

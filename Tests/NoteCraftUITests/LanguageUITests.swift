@@ -9,21 +9,13 @@ final class LanguageUITests: XCTestCase {
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
 
-    func openSettings(_ title: String) {
-      app.buttons[title].tap()
-      XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
-    }
     func choose(_ identifier: String) {
       let row = app.buttons[identifier]
-      var swipes = 0
-      while !(row.exists && row.isHittable) && swipes < 8 {
-        app.swipeUp()
-        swipes += 1
-      }
+      scrollSheet(app, to: row)
       row.tap()
     }
 
-    openSettings("Settings")
+    openSettings(app, inLibrary: true)
     choose("language-de")
     // Settings itself, the library behind it and a menu are German at once.
     XCTAssertTrue(app.buttons["Fertig"].waitForExistence(timeout: 5), "The sheet is in German")
@@ -42,6 +34,7 @@ final class LanguageUITests: XCTestCase {
     // Back to the language of the iPad, which is English here.
     app.buttons["Mehr"].tap()
     app.buttons["Einstellungen"].tap()
+    XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 30), "Settings opens")
     choose("language-system")
     XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), "System is English on this iPad")
     app.buttons["Done"].tap()

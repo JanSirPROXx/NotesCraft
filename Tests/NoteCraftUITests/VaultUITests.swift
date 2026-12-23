@@ -709,21 +709,16 @@ final class VaultUITests: XCTestCase {
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
 
     // From the library, with the storage section that only makes sense there.
-    app.buttons["Settings"].tap()
-    func scrollTo(_ element: XCUIElement) {
-      var swipes = 0
-      while !element.exists && swipes < 6 {
-        app.swipeUp()
-        swipes += 1
-      }
-    }
+    openSettings(app, inLibrary: true)
     let storage = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Storage folder'"))
-    scrollTo(storage.firstMatch)
+    scrollSheet(app, to: storage.firstMatch, onlySeen: true)
     XCTAssertTrue(storage.firstMatch.exists, "Settings opened from the library has a storage section")
     // The sheet lists lazily, so the button under the heading is built only once it is near the screen.
-    scrollTo(app.buttons["Add storage folder…"])
+    scrollSheet(app, to: app.buttons["Add storage folder…"], onlySeen: true)
     XCTAssertTrue(app.buttons["Add storage folder…"].exists)
-    scrollTo(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch)
+    scrollSheet(
+      app, to: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch,
+      onlySeen: true)
     XCTAssertTrue(
       app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch.exists)
     app.buttons["Done"].tap()
@@ -739,6 +734,7 @@ final class VaultUITests: XCTestCase {
     XCTAssertFalse(app.descendants(matching: .any)["Draw and hold for shapes"].firstMatch.exists)
     XCTAssertFalse(app.descendants(matching: .any)["Apple Pencil only"].firstMatch.exists)
     app.buttons["Settings"].tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 30), "Settings opens")
     capture(app, name: "Settings")
 
     // Everything that was a switch in the menu is here (the sheet is a lazy list: scroll down).
@@ -756,13 +752,13 @@ final class VaultUITests: XCTestCase {
     flip(hold)
     XCTAssertNotEqual(hold.value as? String, before)
     app.buttons["Done"].tap()
-    chooseMore(app, "Settings")
+    openSettings(app)
     scrollSheet(app, to: hold)
     XCTAssertNotEqual(hold.value as? String, before, "The switch stayed where it was put")
     flip(hold)
     XCTAssertEqual(hold.value as? String, before)
     app.buttons["Done"].tap()
-    chooseMore(app, "Settings")
+    openSettings(app)
 
     // Customizing the toolbar: switch the text tool off, and it leaves the bar.
     scrollSheet(app, to: app.buttons["Customize toolbar"])
@@ -783,7 +779,7 @@ final class VaultUITests: XCTestCase {
     let swatch = app.buttons["Ink color #1F2B3D"]
     XCTAssertTrue(swatch.waitForExistence(timeout: 5))
     XCTAssertLessThan(app.buttons["Undo"].frame.minX, swatch.frame.minX)
-    chooseMore(app, "Settings")
+    openSettings(app)
     // A picker row: its value, at the trailing end, opens the menu.
     let position = app.cells.containing(.staticText, identifier: "Undo and redo").firstMatch
     scrollSheet(app, to: position)
@@ -844,7 +840,7 @@ final class VaultUITests: XCTestCase {
   @MainActor private func setAppearance(
     _ app: XCUIApplication, mode: String? = nil, theme: String? = nil, inNotebook: Bool = false
   ) {
-    if inNotebook { chooseMore(app, "Settings") } else { app.buttons["Settings"].tap() }
+    openSettings(app, inLibrary: !inNotebook)
     let appearance = app.cells.containing(.staticText, identifier: "Theme").firstMatch
     scrollSheet(app, to: appearance)
     if let mode {

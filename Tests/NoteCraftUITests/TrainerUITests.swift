@@ -8,14 +8,10 @@ final class TrainerUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
-    chooseMore(app, "Settings")
+    openSettings(app)
     let link = app.descendants(matching: .any)["teachHandwriting"].firstMatch
-    var swipes = 0
-    while !link.exists && swipes < 5 {
-      app.swipeUp()
-      swipes += 1
-    }
-    XCTAssertTrue(link.waitForExistence(timeout: 5), "Settings has the trainer")
+    scrollSheet(app, to: link)
+    XCTAssertTrue(link.exists, "Settings has the trainer")
     link.tap()
     XCTAssertTrue(app.descendants(matching: .any)["trainerPrompt"].firstMatch.waitForExistence(timeout: 5))
   }

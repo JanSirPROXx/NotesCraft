@@ -117,7 +117,7 @@ final class WorkFeaturesUITests: XCTestCase {
     let app = openNotebook("Check")
     menu(app, "Settings")
     let row = app.descendants(matching: .any)["strokesUnaccounted"].firstMatch
-    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 30), "Settings opens")
     scrollSheet(app, to: row)
     XCTAssertTrue(row.isHittable)
     keep("stroke-check")
@@ -127,9 +127,8 @@ final class WorkFeaturesUITests: XCTestCase {
     let app = openNotebook("Samples", ["--ui-test-numbered-notebook"])
     app.buttons["Documents"].tap()
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 10))
-    app.buttons["Settings"].firstMatch.tap()
+    openSettings(app, inLibrary: true)
     let link = app.descendants(matching: .any)["exportHandwriting"].firstMatch
-    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     scrollSheet(app, to: link)
     link.tap()
     let start = app.buttons["exportHandwritingStart"]
