@@ -102,6 +102,8 @@ struct Workspace: View {
   @State private var thumbnails = false
   @State private var navigator = false
   @State private var pdfForms = false
+  @State private var signaturePad = false
+  @State private var signatureManager = false
   @State private var templateSheet = false
   @State private var saveTemplateSheet = false
   @State private var cameraSheet = false
@@ -505,10 +507,18 @@ struct Workspace: View {
       }
     }
     .sheet(isPresented: $pdfForms) {
-      PDFFormsSheet(package: document.package, page: page) { assets in
-        edit { $0.assets.merge(assets) { _, updated in updated } }
+      PDFFormsSheet(package: document.package, page: page) { assets, strokes in
+        edit {
+          $0.assets.merge(assets) { _, updated in updated }
+          $0.notebook.pages[activePage].strokes += strokes
+        }
+        selection = Set(strokes.map(\.id))
       }
     }
+    .sheet(isPresented: $signaturePad) {
+      SignaturePadSheet { placeSignature($0) }
+    }
+    .sheet(isPresented: $signatureManager) { SignatureManagerSheet() }
     .sheet(isPresented: $textSheet) { textEditor }
     .sheet(isPresented: $calculatorIntro, onDismiss: { calculatorIntroSeen = true }) {
       CalculatorIntroView(color: InkColor(hex: calculatorColorHex) ?? .blue) {
@@ -632,6 +642,9 @@ struct Workspace: View {
       Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
         pdfForms = true
       }.disabled(!key.pdfPage)
+      Button("Add signature", systemImage: Icon.name("signature")) { addSignature() }
+        .accessibilityIdentifier("addSignatureMenu")
+      Button("Manage signature", systemImage: Icon.name("pencil.tip")) { signatureManager = true }
       Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
         .accessibilityIdentifier("exportMenu")
       Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
@@ -697,6 +710,21 @@ struct Workspace: View {
       Symbol("square.and.arrow.up").font(.theme(20)).hitTarget()
     }
     .accessibilityLabel("Export").accessibilityIdentifier("exportButton")
+  }
+  // The saved signature goes to the middle of the page and is selected, so the selection handles
+  // move and resize it like any other object. Without a saved one the pad opens first.
+  private func addSignature() {
+    if let saved = SignatureStore.standard.load() {
+      placeSignature(saved)
+    } else {
+      signaturePad = true
+    }
+  }
+  private func placeSignature(_ signature: Signature) {
+    let strokes = SignatureInk.placed(
+      signature, in: SignatureInk.placementBox(for: signature, on: page.dimensions))
+    edit { $0.notebook.pages[activePage].strokes += strokes }
+    selection = Set(strokes.map(\.id))
   }
   // Renders off the main actor; the sheet stays up with its progress until the PDF is ready.
   private func startExport() {

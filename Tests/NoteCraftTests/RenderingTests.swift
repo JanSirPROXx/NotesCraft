@@ -107,15 +107,15 @@ import UniformTypeIdentifiers
   #expect(PDFDocument(data: unlocked)?.outlineRoot?.child(at: 0)?.label == "Form page")
   let provider = try #require(CGDataProvider(data: unlocked as CFData))
   #expect(CGPDFDocument(provider)?.isUnlocked == true)
-  var fields = PDFForms.fields(unlocked, pageIndex: 0)
+  var fields = PDFForms.fields(unlocked, pageIndex: 0, dimensions: Point(612, 792))
   #expect(fields.count == 2)
   fields[0].value = "Updated"
   fields[1].checked = true
-  let updated = try PDFForms.apply(fields, to: unlocked, pageIndex: 0)
-  let roundTrip = PDFForms.fields(updated, pageIndex: 0)
+  let updated = try PDFForms.apply(fields, to: unlocked)
+  let roundTrip = PDFForms.fields(updated, pageIndex: 0, dimensions: Point(612, 792))
   #expect(roundTrip[0].value == "Updated")
   #expect(roundTrip[1].checked)
-  #expect(PDFForms.fields(unlocked, pageIndex: 0)[0].value == "Original")
+  #expect(PDFForms.fields(unlocked, pageIndex: 0, dimensions: Point(612, 792))[0].value == "Original")
 }
 
 @MainActor @Test func PDFExportKeepsDimensionsAndVectorText() throws {
