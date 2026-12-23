@@ -43,6 +43,10 @@
     // The layers of the previous density, shown until the new one has drawn what is on screen.
     private var retired: [CALayer] = []
     private var generation = 0
+    // The strokes written while tiles were still being drawn, and a picture of each of them that is
+    // shown above the tiles until those have it.
+    private var journal = InkJournal()
+    private var fresh: [CALayer] = []
     // The part of the page in the scroll view and a margin around it, in view points.
     private var onScreen = CGRect.null
     private var near = CGRect.null
@@ -178,16 +182,23 @@
       }
       let keep = near.insetBy(dx: -near.width * 0.25, dy: -near.height * 0.25)
       dropTiles { !$0.layer.frame.intersects(keep) }
+      let atOnce = drawsOnScreenAtOnce()
       var missing: [TileGrid.ID] = []
       for id in grid.ids(intersecting: gridRect(near)) {
-        if let tile = tiles[id], tile.version == generation || tile.requested == generation {
-          continue
+        if let tile = tiles[id] {
+          if tile.version == generation || tile.requested == generation { continue }
+          // On its way, and only strokes were added since: they are put on it when it arrives.
+          // Asked for again after every stroke, a tile of a full page would never be ready while
+          // somebody writes, and the writing would not be seen.
+          if !atOnce, tile.requested > tile.version, journal.missing(since: tile.requested) != nil {
+            continue
+          }
         }
         missing.append(id)
       }
       if !missing.isEmpty {
         let around = onScreen.isNull ? near : onScreen
-        var remaining = drawsOnScreenAtOnce() ? budget : 0
+        var remaining = atOnce ? budget : 0
         // However far it is zoomed, a page never holds more tiles than this.
         let room = max(0, Self.maxTiles - tiles.count)
         for id in grid.ordered(missing, around: gridRect(around)).prefix(room) {
@@ -201,6 +212,7 @@
         }
       }
       dropRetiredIfDrawn()
+      dropFreshIfCurrent()
     }
 
     private func dropTiles(where remove: (Tile) -> Bool) {
@@ -292,19 +304,28 @@
           content.page, assets: content.assets, origin: rect.origin, resolution: resolution,
           pixelWidth: size.width, pixelHeight: size.height)
         // A task that was cancelled has been replaced by a newer one, or its tile is gone.
-        guard !Task.isCancelled, let self, self.grid == gridAtRequest, let tile = self.tiles[id],
-          let rendered
+        guard !Task.isCancelled, let self, self.grid == gridAtRequest, let tile = self.tiles[id]
         else { return }
+        guard let rendered else {
+          // Nothing was drawn: not on its way any more, so the next pass asks again.
+          tile.requested = -1
+          return
+        }
         // A drawing that arrives after a newer one of the same tile is out of date.
         if asked >= tile.version {
           self.store(rendered.image, in: tile)
           tile.version = asked
+          if let missing = self.journal.missing(since: asked) {
+            self.add(missing, to: tile)
+            tile.version = self.generation
+          }
         }
         // The page has changed since this was asked for.
         if tile.version != self.generation, tile.requested != self.generation {
           self.request(tile)
         }
         self.dropRetiredIfDrawn()
+        self.dropFreshIfCurrent()
       }
     }
 
@@ -334,6 +355,9 @@
     func invalidate(inPageRect area: CGRect? = nil) {
       let previous = generation
       generation += 1
+      journal.rewrite(generation: generation)
+      // What was just written may be what is being taken back.
+      dropFresh()
       if let area {
         for tile in tiles.values where tile.version == previous {
           if !docRect(of: tile.id).intersects(area) { tile.version = generation }
@@ -345,11 +369,59 @@
 
     // A stroke was committed: it goes into the tiles it touches, and nothing else changes.
     func append(_ stroke: Stroke) {
+      let area = Self.area(of: stroke)
+      // On a tile that is still being drawn the stroke would not be seen before the tile is, and the
+      // live ink goes away a moment after the pen lifts.
+      let hidden = grid.ids(intersecting: gridRect(onScreen.isNull ? .zero : onScreen)).contains {
+        tiles[$0]?.version != generation && docRect(of: $0).intersects(area)
+      }
+      journal.add(stroke, generation: generation + 1)
+      advance(touching: area) { PageRenderer.stroke(stroke, in: $0) }
+      if hidden { showFresh(stroke, area: area) }
+    }
+
+    private static func area(of stroke: Stroke) -> CGRect {
       let box = stroke.bounds
       let pad = stroke.width * 2 + 2
-      let area = CGRect(
+      return CGRect(
         x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad)
-      advance(touching: area) { PageRenderer.stroke(stroke, in: $0) }
+    }
+
+    private func showFresh(_ stroke: Stroke, area: CGRect) {
+      let k = pageUnitsPerPoint
+      let rect = CGRect(x: area.minX / k, y: area.minY / k, width: area.width / k, height: area.height / k)
+        .intersection(onScreen)
+      guard !rect.isNull, rect.width > 0, rect.height > 0 else { return }
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = density
+      format.opaque = false
+      let picture = UIGraphicsImageRenderer(size: rect.size, format: format).image { context in
+        let c = context.cgContext
+        c.translateBy(x: -rect.minX, y: -rect.minY)
+        c.scaleBy(x: 1 / k, y: 1 / k)
+        PageRenderer.stroke(stroke, in: c)
+      }
+      let sheet = CALayer()
+      sheet.contents = picture.cgImage
+      sheet.zPosition = 1
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      sheet.frame = rect
+      layer.addSublayer(sheet)
+      CATransaction.commit()
+      fresh.append(sheet)
+    }
+    private func dropFreshIfCurrent() {
+      guard !fresh.isEmpty, isCurrent else { return }
+      dropFresh()
+    }
+    private func dropFresh() {
+      guard !fresh.isEmpty else { return }
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      for sheet in fresh { sheet.removeFromSuperlayer() }
+      CATransaction.commit()
+      fresh.removeAll()
     }
 
     // The eraser took ink away from `area` (page units): that part of each tile is drawn again from
@@ -357,6 +429,8 @@
     func patch(inPageRect area: CGRect, strokes: [Stroke], page: Page, assets: [String: Data]) {
       var patchPage = page
       patchPage.strokes = strokes
+      journal.rewrite(generation: generation + 1)
+      dropFresh()
       advance(touching: area) { c in
         c.saveGState()
         c.clip(to: area)
@@ -377,28 +451,41 @@
           behind = true
           continue
         }
-        if docRect(of: tile.id).intersects(area), let image = tile.image,
-          let c = context(for: tile.id)
-        {
-          let size = grid.pixelSize(of: tile.id)
-          // The bitmap is empty, so the old picture is copied, not blended: blending ran alpha
-          // arithmetic over every pixel of the tile for each stroke, the largest single cost of
-          // committing one.
-          c.saveGState()
-          c.setBlendMode(.copy)
-          c.interpolationQuality = .none
-          c.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
-          c.restoreGState()
-          applyPageTransform(c, tile.id)
-          draw(c)
-          store(c.makeImage(), in: tile)
-        }
+        if docRect(of: tile.id).intersects(area) { drawInto(tile, draw) }
         tile.version = generation
       }
       if behind {
         redrawPending = true
         setNeedsLayout()
+      } else {
+        journal.settle()
       }
+    }
+
+    private func add(_ strokes: [Stroke], to tile: Tile) {
+      let rect = docRect(of: tile.id)
+      let reaching = strokes.filter { Self.area(of: $0).intersects(rect) }
+      guard !reaching.isEmpty else { return }
+      drawInto(tile) { c in
+        for stroke in reaching { PageRenderer.stroke(stroke, in: c) }
+      }
+    }
+
+    // Draws on top of what a tile shows, in page units.
+    private func drawInto(_ tile: Tile, _ draw: (CGContext) -> Void) {
+      guard let image = tile.image, let c = context(for: tile.id) else { return }
+      let size = grid.pixelSize(of: tile.id)
+      // The bitmap is empty, so the old picture is copied, not blended: blending ran alpha
+      // arithmetic over every pixel of the tile for each stroke, the largest single cost of
+      // committing one.
+      c.saveGState()
+      c.setBlendMode(.copy)
+      c.interpolationQuality = .none
+      c.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+      c.restoreGState()
+      applyPageTransform(c, tile.id)
+      draw(c)
+      store(c.makeImage(), in: tile)
     }
 
     // The part of the page that is on screen, in view points; null while it is not.
@@ -419,6 +506,8 @@
       for layer in retired { layer.removeFromSuperlayer() }
       tiles.removeAll()
       retired.removeAll()
+      dropFresh()
+      journal.settle()
       onScreen = .null
       near = .null
     }
