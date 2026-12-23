@@ -41,7 +41,7 @@ struct ExportSheet: View {
     .font(.theme(.callout)).foregroundStyle(.secondary)
     Toggle("Final copy", isOn: $finalCopy).accessibilityIdentifier("exportFinalCopy")
     Text(
-      "Ink, text, images, form values and signatures are drawn into the pages. Nothing can be changed in the PDF afterwards."
+      "Ink, text, images, form values and signatures become part of the pages, so a PDF reader can no longer move or change them."
     )
     .font(.theme(.caption)).foregroundStyle(.secondary)
     HStack {

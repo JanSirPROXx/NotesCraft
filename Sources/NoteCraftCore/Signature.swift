@@ -18,6 +18,7 @@ public enum SignatureInk {
   // Ink is stored with its longer side at this many points, so a signature written on a big pad
   // and one written on a phone are placed at the same size for the same fit.
   public static let unit = 1000.0
+  static let thinnest = 0.6
 
   // Turns the ink of the pad into a signature: moved so the ink starts at the origin, scaled so
   // its longer side is `unit`, and the lines scaled with it. Empty strokes are dropped. Returns nil
@@ -59,12 +60,11 @@ public enum SignatureInk {
   }
 
   // The strokes of a signature laid into `box` on a page, with new identities so the placed
-  // copy is an ordinary object of the page. Lines get thinner only when the signature is much
-  // smaller than its unit, never thicker, so a tiny field does not turn the ink into a blob.
+  // copy is an ordinary object of the page. The lines keep their weight relative to the signature,
+  // as in a photo of it, but never get too thin to print.
   public static func placed(_ signature: Signature, in box: Rect) -> [Stroke] {
     let ink = signature.inkBounds
     let (scale, origin) = fit(ink, into: box)
-    let lineScale = min(1, max(0.5, scale))
     return signature.strokes.map { stroke in
       var copy = stroke
       copy.id = UUID()
@@ -75,7 +75,7 @@ public enum SignatureInk {
           origin.y + (sample.point.y - ink.y) * scale)
         return moved
       }
-      copy.width = stroke.width * lineScale
+      copy.width = max(thinnest, stroke.width * scale)
       return copy
     }
   }

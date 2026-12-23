@@ -10,13 +10,14 @@ final class PenTouch: UITouch {
   var time: TimeInterval
   var now: UITouch.Phase = .began
   var target: UIView?
+  var kind = UITouch.TouchType.pencil
   init(_ place: CGPoint, at time: TimeInterval, on target: UIView? = nil) {
     self.place = place
     self.time = time
     self.target = target
     super.init()
   }
-  override var type: UITouch.TouchType { .pencil }
+  override var type: UITouch.TouchType { kind }
   override var phase: UITouch.Phase { now }
   override var timestamp: TimeInterval { time }
   override var view: UIView? { target }

@@ -274,6 +274,34 @@
     "=": {
       "shouldTranslate": false
     },
+    "A drawn signature, kept on this device only. It is not a certified electronic signature.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine gezeichnete Unterschrift, nur auf diesem Gerät gespeichert. Sie ist keine zertifizierte elektronische Signatur."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una firma dibujada, guardada solo en este dispositivo. No es una firma electrónica certificada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une signature dessinée, conservée uniquement sur cet appareil. Ce n’est pas une signature électronique certifiée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una firma disegnata, conservata solo su questo dispositivo. Non è una firma elettronica certificata."
+          }
+        }
+      }
+    },
     "A template named “%@” already exists.": {
       "localizations": {
         "de": {
@@ -550,6 +578,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aggiungi pagine trascinando o scorrendo oltre l’ultima"
+          }
+        }
+      }
+    },
+    "Add signature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrift hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une signature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi firma"
           }
         }
       }
@@ -3304,6 +3360,34 @@
         }
       }
     },
+    "Delete signature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrift löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer la signature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina firma"
+          }
+        }
+      }
+    },
     "Delete text": {
       "localizations": {
         "de": {
@@ -3328,6 +3412,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elimina testo"
+          }
+        }
+      }
+    },
+    "Delete the saved signature?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Unterschrift löschen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar la firma guardada?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer la signature enregistrée ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminare la firma salvata?"
           }
         }
       }
@@ -3752,6 +3864,34 @@
         }
       }
     },
+    "Draw a signature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrift zeichnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibujar una firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dessiner une signature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disegna una firma"
+          }
+        }
+      }
+    },
     "Draw a strip over what you want to hide. Tap a strip to peel it back, and tap it again to cover it.": {
       "localizations": {
         "de": {
@@ -3804,6 +3944,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disegna e tieni premuto per le forme"
+          }
+        }
+      }
+    },
+    "Draw signature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrift zeichnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibujar firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dessiner la signature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disegna firma"
           }
         }
       }
@@ -4899,6 +5067,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opacità del riempimento"
+          }
+        }
+      }
+    },
+    "Final copy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endgültige Fassung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia final"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version finale"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia finale"
           }
         }
       }
@@ -6029,6 +6225,34 @@
         }
       }
     },
+    "Ink, text, images, form values and signatures become part of the pages, so a PDF reader can no longer move or change them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tinte, Text, Bilder, Formularwerte und Unterschriften werden Teil der Seiten, sodass ein PDF-Programm sie nicht mehr verschieben oder ändern kann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tinta, el texto, las imágenes, los valores del formulario y las firmas pasan a formar parte de las páginas, y un lector de PDF ya no puede moverlos ni cambiarlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’encre, le texte, les images, les valeurs de formulaire et les signatures font partie des pages : un lecteur PDF ne peut plus les déplacer ni les modifier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inchiostro, testo, immagini, valori dei moduli e firme diventano parte delle pagine, quindi un lettore PDF non può più spostarli o modificarli."
+          }
+        }
+      }
+    },
     "Insert": {
       "localizations": {
         "de": {
@@ -6725,6 +6949,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "A righe"
+          }
+        }
+      }
+    },
+    "Manage signature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrift verwalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestionar firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gérer la signature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestisci firma"
           }
         }
       }
@@ -7597,6 +7849,34 @@
         }
       }
     },
+    "No signature yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Unterschrift."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay firma."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de signature."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna firma ancora."
+          }
+        }
+      }
+    },
     "No subfolders. You can move here.": {
       "localizations": {
         "de": {
@@ -8075,6 +8355,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apertura della tua libreria…"
+          }
+        }
+      }
+    },
+    "Option %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opción %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opzione %lld"
           }
         }
       }
@@ -9874,6 +10182,34 @@
         }
       }
     },
+    "Replace signature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrift ersetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer la signature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sostituisci firma"
+          }
+        }
+      }
+    },
     "Replay position": {
       "localizations": {
         "de": {
@@ -11246,6 +11582,146 @@
         }
       }
     },
+    "Sign": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma"
+          }
+        }
+      }
+    },
+    "Sign inside the box first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschreibe zuerst im Feld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma primero dentro del recuadro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signez d’abord dans le cadre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma prima dentro il riquadro."
+          }
+        }
+      }
+    },
+    "Sign with the Pencil or a finger.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschreibe mit dem Apple Pencil oder einem Finger."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma con el Apple Pencil o con un dedo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signez avec l’Apple Pencil ou un doigt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma con l’Apple Pencil o con un dito."
+          }
+        }
+      }
+    },
+    "Signature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrift"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma"
+          }
+        }
+      }
+    },
+    "Signed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmato"
+          }
+        }
+      }
+    },
     "Size": {
       "localizations": {
         "de": {
@@ -12306,6 +12782,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sono supportati campi di testo, scelte e caselle di controllo. I campi firma e i pulsanti di opzione richiedono un altro editor PDF."
+          }
+        }
+      }
+    },
+    "Text fields, choices, checkboxes, radio groups and signature fields are supported.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textfelder, Auswahlen, Kontrollkästchen, Optionsgruppen und Unterschriftsfelder werden unterstützt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se admiten campos de texto, listas, casillas, grupos de botones de radio y campos de firma."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les champs de texte, les listes, les cases à cocher, les groupes de boutons radio et les champs de signature sont pris en charge."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sono supportati campi di testo, scelte, caselle di controllo, gruppi di pulsanti di opzione e campi firma."
           }
         }
       }
@@ -13794,6 +14298,34 @@
         }
       }
     },
+    "This is a drawn signature, not a certified electronic signature.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies ist eine gezeichnete Unterschrift, keine zertifizierte elektronische Signatur."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta es una firma dibujada, no una firma electrónica certificada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il s’agit d’une signature dessinée, et non d’une signature électronique certifiée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa è una firma disegnata, non una firma elettronica certificata."
+          }
+        }
+      }
+    },
     "This is not a NotesCraft theme: there is no readable theme.json.": {
       "localizations": {
         "de": {
@@ -13902,6 +14434,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questa pagina è un PDF, quindi il suo sfondo resta invariato. Attiva «Applica a tutte le pagine non PDF» per cambiare le altre."
+          }
+        }
+      }
+    },
+    "This removes the drawn signature from this device. Signatures already on pages stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gezeichnete Unterschrift wird von diesem Gerät entfernt. Unterschriften auf Seiten bleiben erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La firma dibujada se elimina de este dispositivo. Las firmas que ya están en las páginas se conservan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La signature dessinée est supprimée de cet appareil. Les signatures déjà présentes sur les pages restent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La firma disegnata viene rimossa da questo dispositivo. Le firme già presenti sulle pagine restano."
           }
         }
       }
@@ -14770,6 +15330,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usa la mia scrittura"
+          }
+        }
+      }
+    },
+    "Use signature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschrift verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser la signature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa firma"
           }
         }
       }

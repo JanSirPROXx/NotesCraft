@@ -35,6 +35,11 @@ struct SignatureStore {
       options.insert(.completeFileProtection)
     #endif
     try data.write(to: url, options: options)
+    // "On this device only" also means not in its backup.
+    var file = url
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try file.setResourceValues(values)
   }
 
   func delete() throws {
@@ -61,7 +66,7 @@ struct SignaturePadSheet: View {
           .background(Color.theme(.toolBarText).opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
           .accessibilityIdentifier("signaturePad")
         Text(
-          "This is a drawn signature. It is not a certified electronic signature and has no legal effect on its own."
+          "This is a drawn signature, not a certified electronic signature."
         )
         .font(.theme(.caption)).foregroundStyle(.secondary)
         if let error { Text(error).foregroundStyle(.red) }
@@ -99,8 +104,8 @@ struct SignaturePadSheet: View {
 }
 
 #if canImport(UIKit)
-  // The pad takes one touch at a time: a Pencil touch that starts while a finger draws takes over,
-  // and a finger that lands while the Pencil writes is the hand resting on the screen and is ignored.
+  // One touch writes at a time, by the same rules as on a page (`StrokeCapture`): Pencil takes over
+  // from the hand that touched first, and what it has written is never dropped.
   struct SignaturePadView: UIViewRepresentable {
     @Binding var strokes: [Stroke]
 
@@ -126,7 +131,9 @@ struct SignaturePadSheet: View {
   @MainActor final class SignaturePad: UIView, UIScribbleInteractionDelegate {
     private(set) var committed: [Stroke] = []
     private var current: [Sample] = []
+    private var capture = StrokeCapture<ObjectIdentifier>()
     private var drawing: UITouch?
+    private var pencilSeen = false
     var onCommit: (([Stroke]) -> Void)?
 
     override init(frame: CGRect) {
@@ -141,7 +148,8 @@ struct SignaturePadSheet: View {
 
     private func setUp() {
       backgroundColor = .clear
-      isMultipleTouchEnabled = false
+      // A view that takes one touch only would give it to the hand and never see Pencil.
+      isMultipleTouchEnabled = true
       // Scribble would turn the ink into typed text: the pad refuses it, so a Pencil stroke is
       // always a drawn line.
       addInteraction(UIScribbleInteraction(delegate: self))
@@ -157,17 +165,24 @@ struct SignaturePadSheet: View {
       committed = []
       current = []
       drawing = nil
+      capture = StrokeCapture()
       setNeedsDisplay()
     }
 
+    // The sheet around the pad moves when it is dragged: not by a signature.
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      drawing == nil && super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-      guard let touch = touches.first(where: { $0.type == .pencil }) ?? touches.first else {
-        return
-      }
-      if let open = drawing {
-        // A Pencil takes over from a finger; anything else is the hand and is ignored.
-        guard touch.type == .pencil, open.type != .pencil else { return }
-        finish()
+      let pencil = touches.first { $0.type == .pencil }
+      if pencil != nil { pencilSeen = true }
+      // Once Pencil has signed, a finger on the pad is the hand.
+      guard let touch = pencil ?? (drawing == nil && !pencilSeen ? touches.first : nil) else { return }
+      switch capture.begin(ObjectIdentifier(touch), pencil: pencil != nil) {
+      case .keep: finish()
+      case .discard: current = []
+      case nil: break
       }
       drawing = touch
       current = [sample(touch)]
@@ -184,22 +199,25 @@ struct SignaturePadSheet: View {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-      guard let drawing, touches.contains(drawing) else { return }
+      guard let drawing, touches.contains(drawing), capture.end(ObjectIdentifier(drawing)) else {
+        return
+      }
       finish()
     }
 
-    // A cancelled touch (a system gesture, a call, the Pencil leaving the screen) keeps what was
-    // written so far: losing the end of a signature would look like a mistake to the person.
+    // A touch the system takes away keeps what was written so far, also a finger's: there is nothing
+    // to scroll here, and half a signature can be cleared but not guessed.
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
       guard let drawing, touches.contains(drawing) else { return }
+      _ = capture.cancel(ObjectIdentifier(drawing))
       finish()
     }
 
     private func sample(_ touch: UITouch) -> Sample {
       let point = touch.location(in: self)
-      let pressure =
-        touch.maximumPossibleForce > 0 ? Double(touch.force / touch.maximumPossibleForce) : 1
-      return Sample(point: Point(Double(point.x), Double(point.y)), pressure: max(0.1, pressure))
+      // The weight of a line does not follow the force: Apple Pencil (USB-C) has no sensor for it and
+      // reports 0, which would sign with a hairline.
+      return Sample(point: Point(Double(point.x), Double(point.y)), pressure: 1)
     }
 
     private func finish() {
@@ -236,7 +254,7 @@ struct SignaturePadSheet: View {
   // The package also builds on macOS only as the host of the tests: the pad needs UIKit.
   struct SignaturePadView: View {
     @Binding var strokes: [Stroke]
-    var body: some View { Text("Signing needs the iPad or the Mac app.") }
+    var body: some View { Text(verbatim: "Signing needs the iPad or the Mac app.") }
   }
 #endif
 

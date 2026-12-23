@@ -81,6 +81,15 @@ private func line(_ points: [(Double, Double)], width: Double = 2) -> Stroke {
     #expect(placed[0].width > 0)
   }
 
+  @Test func theSizeOfThePadDoesNotChangeTheWeightOfTheLines() throws {
+    // The same hand on a phone and on an iPad: the bigger signature has finer lines for its size.
+    for pad in [300.0, 900] {
+      let source = try #require(SignatureInk.normalized([line([(0, 0), (pad, pad / 4)], width: 2.2)]))
+      let placed = SignatureInk.placed(source, in: Rect(x: 0, y: 0, width: 260, height: 65))
+      #expect(abs(placed[0].width - max(0.6, 2.2 * 260 / pad)) < 1e-6)
+    }
+  }
+
   @Test func aSignatureRoundTripsThroughJSON() throws {
     let source = try #require(SignatureInk.normalized([line([(0, 0), (100, 40)])]))
     let data = try JSONEncoder().encode(source)

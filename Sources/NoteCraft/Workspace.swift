@@ -512,7 +512,6 @@ struct Workspace: View {
           $0.assets.merge(assets) { _, updated in updated }
           $0.notebook.pages[activePage].strokes += strokes
         }
-        selection = Set(strokes.map(\.id))
       }
     }
     .sheet(isPresented: $signaturePad) {
@@ -724,6 +723,8 @@ struct Workspace: View {
     let strokes = SignatureInk.placed(
       signature, in: SignatureInk.placementBox(for: signature, on: page.dimensions))
     edit { $0.notebook.pages[activePage].strokes += strokes }
+    // The handles of a selection only work with a tool that moves things.
+    tool = .lasso
     selection = Set(strokes.map(\.id))
   }
   // Renders off the main actor; the sheet stays up with its progress until the PDF is ready.
