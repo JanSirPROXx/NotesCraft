@@ -57,13 +57,71 @@ import SwiftUI
     return bytes
   }
 
+  // The outline of every source PDF, with its destinations pointed at the pages of the export. A
+  // final copy calls it too: its pages are in the same order, so the same map holds.
+  nonisolated static func attachOutline(
+    to result: PDFDocument, package: NotebookPackage, originals: [String: PDFDocument],
+    pageMap: [String: [Int: Int]]
+  ) {
+    func remap(_ destination: PDFDestination?, source: PDFDocument, name: String) -> PDFDestination?
+    {
+      guard let destination, let page = destination.page,
+        let index = pageMap[name]?[source.index(for: page)], let target = result.page(at: index)
+      else { return nil }
+      let updated = PDFDestination(page: target, at: destination.point)
+      updated.zoom = destination.zoom
+      return updated
+    }
+    let root = PDFOutline()
+    func clone(_ outline: PDFOutline, source: PDFDocument, name: String, depth: Int) -> PDFOutline?
+    {
+      guard depth < 64 else { return nil }
+      let node = PDFOutline()
+      node.label = outline.label
+      for i in 0..<outline.numberOfChildren {
+        if let child = outline.child(at: i),
+          let copied = clone(child, source: source, name: name, depth: depth + 1)
+        {
+          node.insertChild(copied, at: node.numberOfChildren)
+        }
+      }
+      if let updated = remap(outline.destination, source: source, name: name) {
+        node.destination = updated
+      } else if let action = outline.action as? PDFActionURL {
+        node.action = action.copy() as? PDFAction
+      }
+      node.isOpen = outline.isOpen
+      return node.destination != nil || node.action != nil || node.numberOfChildren > 0 ? node : nil
+    }
+    var seen: Set<String> = []
+    for page in package.notebook.pages {
+      guard let name = page.backgroundPDF, seen.insert(name).inserted,
+        let source = originals[name], let outline = source.outlineRoot
+      else { continue }
+      for i in 0..<outline.numberOfChildren {
+        if let child = outline.child(at: i),
+          let copied = clone(child, source: source, name: name, depth: 0)
+        {
+          root.insertChild(copied, at: root.numberOfChildren)
+        }
+      }
+    }
+    if root.numberOfChildren > 0 { result.outlineRoot = root }
+  }
+
   // `afterPage` is called once each page is in the document (it may throw to stop the export, which is
   // how a cancelled task ends it). Nothing else changes with it: a save passes none.
+  // A final copy (`flattened`) draws everything into the page content and keeps no annotations or
+  // widgets: see `FlatExport`. A whiteboard is drawn into content already, so it is the same.
   nonisolated static func export(
-    _ package: NotebookPackage, afterPage: ((ExportProgress) throws -> Void)? = nil
+    _ package: NotebookPackage, flattened: Bool = false,
+    afterPage: ((ExportProgress) throws -> Void)? = nil
   ) throws -> Data {
     if package.notebook.kind == .whiteboard {
       return try PageRenderer.export(package, afterPage: afterPage)
+    }
+    if flattened {
+      return try FlatExport.export(package, afterPage: afterPage)
     }
     let result = PDFDocument()
     var originals: [String: PDFDocument] = [:]
@@ -222,15 +280,6 @@ import SwiftUI
       try autoreleasepool { try build(index, page) }
       try afterPage?(ExportProgress(completed: index + 1, total: total))
     }
-    func remap(_ destination: PDFDestination?, source: PDFDocument, name: String) -> PDFDestination?
-    {
-      guard let destination, let page = destination.page,
-        let index = pageMap[name]?[source.index(for: page)], let target = result.page(at: index)
-      else { return nil }
-      let updated = PDFDestination(page: target, at: destination.point)
-      updated.zoom = destination.zoom
-      return updated
-    }
     for link in links {
       guard let page = result.page(at: link.output),
         page.annotations.indices.contains(link.annotation)
@@ -245,41 +294,7 @@ import SwiftUI
         annotation.destination = nil
       }
     }
-    let root = PDFOutline()
-    func clone(_ outline: PDFOutline, source: PDFDocument, name: String, depth: Int) -> PDFOutline?
-    {
-      guard depth < 64 else { return nil }
-      let node = PDFOutline()
-      node.label = outline.label
-      for i in 0..<outline.numberOfChildren {
-        if let child = outline.child(at: i),
-          let copied = clone(child, source: source, name: name, depth: depth + 1)
-        {
-          node.insertChild(copied, at: node.numberOfChildren)
-        }
-      }
-      if let updated = remap(outline.destination, source: source, name: name) {
-        node.destination = updated
-      } else if let action = outline.action as? PDFActionURL {
-        node.action = action.copy() as? PDFAction
-      }
-      node.isOpen = outline.isOpen
-      return node.destination != nil || node.action != nil || node.numberOfChildren > 0 ? node : nil
-    }
-    var seen: Set<String> = []
-    for page in package.notebook.pages {
-      guard let name = page.backgroundPDF, seen.insert(name).inserted,
-        let source = originals[name], let outline = source.outlineRoot
-      else { continue }
-      for i in 0..<outline.numberOfChildren {
-        if let child = outline.child(at: i),
-          let copied = clone(child, source: source, name: name, depth: 0)
-        {
-          root.insertChild(copied, at: root.numberOfChildren)
-        }
-      }
-    }
-    if root.numberOfChildren > 0 { result.outlineRoot = root }
+    attachOutline(to: result, package: package, originals: originals, pageMap: pageMap)
     guard let data = result.dataRepresentation() else { throw PackageError.invalidPackage }
     return data
   }

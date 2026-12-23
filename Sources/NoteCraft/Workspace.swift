@@ -122,6 +122,7 @@ struct Workspace: View {
   @State private var exportSheet = false
   @State private var replaySource: ReplaySource?
   @State private var exportChoice = ExportChoice.page
+  @State private var exportFinalCopy = false
   @State private var exportJob = ExportJob()
   // What a finished export hands over once its sheet is gone: a file picker presented while the
   // sheet is still on its way out is dropped, so it waits for `onDismiss`.
@@ -468,7 +469,8 @@ struct Workspace: View {
     .sheet(isPresented: $exportSheet, onDismiss: handOverExport) {
       ExportSheet(
         pageNumber: activePage + 1, pageCount: notebook.pages.count, choice: $exportChoice,
-        job: exportJob, onExport: startExport, onClose: { exportSheet = false })
+        finalCopy: $exportFinalCopy, job: exportJob, onExport: startExport,
+        onClose: { exportSheet = false })
     }
     .sheet(isPresented: $templateSheet) {
       TemplatePicker(
@@ -700,7 +702,7 @@ struct Workspace: View {
   private func startExport() {
     let scope: ExportScope = notebook.pages.count > 1 && exportChoice == .notebook ? .notebook : .page(activePage)
     do {
-      let plan = try ExportPlan(scope: scope, notebook: notebook)
+      let plan = try ExportPlan(scope: scope, notebook: notebook, flattened: exportFinalCopy)
       let title = notebook.title
       exportJob.start(document.package, plan: plan) { result in
         exportOutcome = result.map { ($0, plan.fileName(title: title)) }

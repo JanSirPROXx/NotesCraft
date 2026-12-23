@@ -8,6 +8,8 @@ struct ExportSheet: View {
   let pageNumber: Int
   let pageCount: Int
   @Binding var choice: ExportChoice
+  // Off by default: a final copy has no fields, ink or annotations left to change.
+  @Binding var finalCopy: Bool
   let job: ExportJob
   let onExport: () -> Void
   let onClose: () -> Void
@@ -37,6 +39,11 @@ struct ExportSheet: View {
       }
     }
     .font(.theme(.callout)).foregroundStyle(.secondary)
+    Toggle("Final copy", isOn: $finalCopy).accessibilityIdentifier("exportFinalCopy")
+    Text(
+      "Ink, text, images, form values and signatures are drawn into the pages. Nothing can be changed in the PDF afterwards."
+    )
+    .font(.theme(.caption)).foregroundStyle(.secondary)
     HStack {
       Button("Cancel") { onClose() }.accessibilityIdentifier("exportClose")
       Spacer()

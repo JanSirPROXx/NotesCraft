@@ -11,10 +11,11 @@ actor ExportWorker {
   // writes a document in one call that cannot be stopped, so a cancel that arrives during it is
   // answered when it returns, and the bytes are dropped.
   func render(
-    _ package: NotebookPackage, report: @escaping @Sendable (ExportProgress) -> Void
+    _ package: NotebookPackage, flattened: Bool = false,
+    report: @escaping @Sendable (ExportProgress) -> Void
   ) throws -> Data {
     let data = try autoreleasepool {
-      try PDFEditor.export(package) { progress in
+      try PDFEditor.export(package, flattened: flattened) { progress in
         try Task.checkCancellation()
         report(progress)
       }
@@ -52,7 +53,7 @@ actor ExportWorker {
       let result: Result<Data, any Error>
       do {
         result = .success(
-          try await ExportWorker.shared.render(cut) { progress in
+          try await ExportWorker.shared.render(cut, flattened: plan.flattened) { progress in
             Task { @MainActor in self?.advance(progress) }
           })
       } catch { result = .failure(error) }

@@ -27,8 +27,10 @@ public struct ExportPlan: Equatable, Sendable {
   /// Indexes into `Notebook.pages`, in file order.
   public let pageIndexes: [Int]
   public var count: Int { pageIndexes.count }
+  // A final copy: nothing in it can be changed any more (see `PDFEditor.export`).
+  public let flattened: Bool
 
-  public init(scope: ExportScope, pageCount: Int) throws {
+  public init(scope: ExportScope, pageCount: Int, flattened: Bool = false) throws {
     guard pageCount > 0 else { throw ExportError.nothingToExport }
     switch scope {
     case .notebook: pageIndexes = Array(0..<pageCount)
@@ -37,10 +39,11 @@ public struct ExportPlan: Equatable, Sendable {
       pageIndexes = [index]
     }
     self.scope = scope
+    self.flattened = flattened
   }
 
-  public init(scope: ExportScope, notebook: Notebook) throws {
-    try self.init(scope: scope, pageCount: notebook.pages.count)
+  public init(scope: ExportScope, notebook: Notebook, flattened: Bool = false) throws {
+    try self.init(scope: scope, pageCount: notebook.pages.count, flattened: flattened)
   }
 
   /// The notebook cut down to the planned pages. The assets stay as they are: the exporter takes
@@ -57,10 +60,12 @@ public struct ExportPlan: Equatable, Sendable {
   /// The name the file is offered under: the notebook's own, and for one page also which one, so
   /// two exports from the same notebook do not look alike in Files.
   public func fileName(title: String) -> String {
+    let base: String
     switch scope {
-    case .notebook: title
-    case .page(let index): "\(title) – \(coreText("Page \(index + 1)"))"
+    case .notebook: base = title
+    case .page(let index): base = "\(title) – \(coreText("Page \(index + 1)"))"
     }
+    return flattened ? "\(base) – \(coreText("Final copy"))" : base
   }
 }
 
