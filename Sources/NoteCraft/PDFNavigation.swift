@@ -114,7 +114,7 @@ struct DocumentNavigator: View {
         }
       }.padding(.top, 16).navigationTitle(tr("Navigate document"))
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-    }.frame(minWidth: 380, minHeight: 450).themedSheet()
+    }.frame(minWidth: 340, minHeight: 450).themedSheet()
       .onAppear {
         number = String(currentPage + 1)
         chapters = PDFNavigation.chapters(package)

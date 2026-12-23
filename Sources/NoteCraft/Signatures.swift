@@ -87,7 +87,7 @@ struct SignaturePadSheet: View {
       }
     }
     .interactiveDismissDisabled()
-    .frame(minWidth: 420, minHeight: 440).themedSheet()
+    .frame(minWidth: 320, minHeight: 440).themedSheet()
   }
 
   private func save() {
@@ -309,7 +309,7 @@ struct SignatureManagerSheet: View {
         SignaturePadSheet { signature = $0 }
       }
     }
-    .frame(minWidth: 380, minHeight: 400).themedSheet()
+    .frame(minWidth: 320, minHeight: 400).themedSheet()
   }
 
   private func delete() {

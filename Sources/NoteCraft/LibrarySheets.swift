@@ -97,7 +97,7 @@ struct LibraryMoveSheet: View {
             loadError = nil
           } catch { loadError = error.localizedDescription }
         }
-    }.frame(minWidth: 380, minHeight: 420).themedSheet()
+    }.frame(minWidth: 340, minHeight: 420).themedSheet()
   }
 }
 

@@ -265,7 +265,7 @@ struct PDFFormsSheet: View {
             }.disabled(fields.isEmpty)
           }
         }
-    }.frame(minWidth: 380, minHeight: 420).themedSheet()
+    }.frame(minWidth: 340, minHeight: 420).themedSheet()
       .onAppear {
         if let name = page.backgroundPDF, let data = package.assets[name] {
           fields = PDFForms.fields(
