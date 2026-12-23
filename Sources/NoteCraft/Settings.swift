@@ -197,7 +197,6 @@ struct SettingsView: View {
     NavigationStack {
       Form {
         documentSection
-        searchSection
         pencilSection
         #if os(iOS)
           if Device.expectsPencil { StrokeCheckSection() }
@@ -206,6 +205,7 @@ struct SettingsView: View {
         toolbarSection
         if Features.calculatorPen { calculatorSection }
         languageSection
+        searchSection
         appearanceSection
         if let storage { storageSection(storage) }
         if !ManagedSettings.shared.marketplaceDisabled { marketplaceSection }

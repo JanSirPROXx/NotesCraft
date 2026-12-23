@@ -98,8 +98,14 @@ final class HandwritingSearchUITests: XCTestCase {
     keep("handwriting-opened-from-library")
     app.buttons["Done"].firstMatch.tap()
 
-    _ = toolbarButton(app, "More")
-    changeSetting(app, "Find handwriting")
+    toolbarButton(app, "More").tap()
+    app.buttons["Settings"].tap()
+    let toggle = app.switches["Find handwriting"]
+    scrollSheet(app, to: toggle)
+    XCTAssertEqual(toggle.value as? String, "1", "it is on unless somebody switches it off")
+    flip(toggle)
+    XCTAssertEqual(toggle.value as? String, "0")
+    app.buttons["Done"].firstMatch.tap()
     _ = openSearch(app)
     search.typeText("sitzung")
     XCTAssertTrue(app.staticTexts["noSearchMatches"].waitForExistence(timeout: 10))
