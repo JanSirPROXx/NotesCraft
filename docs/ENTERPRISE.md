@@ -1,0 +1,152 @@
+# NotesCraft for organisations
+
+This page is for the people who approve and deploy NotesCraft: IT, security and device management. It says
+where data lives, which settings an organisation can set, and what NotesCraft deliberately does not claim.
+The published privacy policy is [PRIVACY.md](PRIVACY.md); this page does not replace it.
+
+## Where data goes
+
+| Data | Where it is | Who can reach it |
+| --- | --- | --- |
+| Notebooks, whiteboards, Markdown notes, imported PDFs and images | The storage folder the person chose: on the iPad, in iCloud Drive, or in another provider the Files app shows | Anyone with access to that folder: the person, other apps the person allows, the provider, and Files |
+| Recovery copies (see below) | The app's own container on the iPad, in `Application Support/NotesCraft/Recovery`. Not in the storage folder | Only NotesCraft, and the iPad's own backup if it is enabled for the device |
+| Marketplace index and downloaded packs | The app's own container, in `Application Support/NotesCraft/Marketplace` | Only NotesCraft |
+| Calculator pen samples (only if the person saves them) | The app's own container | Only NotesCraft, and "Share samples" if export is allowed |
+| The drawn signature (only if the person makes one) | The app's own container, encrypted while the device is locked and left out of backups | Only NotesCraft |
+| Preferences and the open-document list | The app's settings on the device (`UserDefaults`) | Only NotesCraft |
+| App lock settings | The app's settings on the device | Only NotesCraft |
+| Organisation settings | Written by the device management system into the app's settings under `com.apple.configuration.managed`; read on the device | Only NotesCraft, and the management system that sent them |
+
+NotesCraft has no accounts, no backend and no analytics. The app's only network traffic is the Marketplace
+catalog and pack downloads (see below). Nothing that is written in a notebook is sent anywhere by NotesCraft.
+
+### Recovery copies
+
+When a save of a document fails (the provider is offline, the file changed on disk, the folder is gone), or
+when the app leaves the foreground with a document that is still unsaved, NotesCraft writes a copy of that
+document to the app's own container. Each document has one copy; a newer copy replaces it, and the next normal
+save of that document removes it. The copies are written with complete-until-first-unlock file protection, so
+they can be written while the iPad is locked after it was unlocked once.
+
+NotesCraft offers the copies at the next start and when the library comes back to the front. Restoring one saves
+it as a new document next to the original, under a free name; the original is never overwritten. Deleting asks
+first. Nothing is deleted silently. The store keeps at most 100 copies; beyond that a new copy is refused with a
+message that asks the person to restore or delete some, and no existing copy is removed to make room.
+
+Copies are protected only by the iPad's own file protection, as the app's other files are. They are not copied
+into the storage folder, so they do not sync through iCloud Drive. They are part of the app's data, so a device
+backup that includes the app includes them too.
+
+## Settings an organisation can set
+
+The app reads the managed dictionary at start and again whenever the system reports a change. A key that the
+organisation sets wins over the person's own choice; the control for it is shown disabled with the note
+"Set by your organization". Keys that are unknown are ignored, and so is a value of the wrong type, so a profile
+that the app does not understand never stops it from starting.
+
+| Key | Type | Effect |
+| --- | --- | --- |
+| `disableMarketplace` | Boolean | Hides the Marketplace (sidebar, menu and Settings). The app makes no request to the Marketplace at all, and no catalog is downloaded. |
+| `marketplaceAddress` | String, `https://` only | The catalog address the Marketplace uses. It is locked to this value; the person cannot change it. A value that is not https with a host is ignored. |
+| `disableExport` | Boolean | Hides Export (the document menu and the toolbar), Screenshot of a selection, and "Share samples" in the calculator trainer. |
+| `requireAppLock` | Boolean | Requires the app lock. The person cannot switch it off. `false` switches it off and locks that switch. |
+| `appLockDelay` | Integer, minutes | How long the app may be away before it asks for the device's check again. The choices are 0 (immediately), 1, 5 and 15. A value between them means the next shorter one (3 is 1), so the app never waits longer than asked, and a value above 15 means 15. The person's own delay is kept when it is stricter. |
+
+`disableExport` and `disableMarketplace` take effect in the app's screens at once; `disableExport` is also
+checked where the toolbar is drawn, so the entry points do not show after a profile change.
+
+NotesCraft does not offer a key to choose the storage folder. iPadOS does not let an app open a folder that
+the person has not picked, so the first choice of the folder is the person's. Once they have chosen it, the
+folder stays in the app.
+
+### Sample property list
+
+The managed dictionary as the device stores it. The keys are optional; any subset may be sent.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>disableMarketplace</key>
+  <true/>
+  <key>disableExport</key>
+  <true/>
+  <key>requireAppLock</key>
+  <true/>
+  <key>appLockDelay</key>
+  <integer>5</integer>
+</dict>
+</plist>
+```
+
+### Sample app configuration for a management system
+
+A management system sends the values for the app's bundle ID (`ch.skyware.notescraft`), and the device stores
+them for the app under `com.apple.configuration.managed`. The example shows the request in the form of the MDM
+protocol's `ManagedApplicationConfiguration` command with the same values. The outer structure depends on the
+management product; the keys and their types do not.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>RequestType</key>
+  <string>ManagedApplicationConfiguration</string>
+  <key>Identifier</key>
+  <string>ch.skyware.notescraft</string>
+  <key>ManagementFlags</key>
+  <integer>0</integer>
+  <key>Configuration</key>
+  <dict>
+    <key>disableMarketplace</key>
+    <true/>
+    <key>marketplaceAddress</key>
+    <string>https://packs.example.com/notecraft/</string>
+    <key>disableExport</key>
+    <false/>
+    <key>requireAppLock</key>
+    <true/>
+    <key>appLockDelay</key>
+    <integer>1</integer>
+  </dict>
+</dict>
+</plist>
+```
+
+## What is deliberately not claimed
+
+- **Encryption.** The app lock hides the notes on the screen and in the app switcher. It does not encrypt
+  them. Files in iCloud Drive and in other folders stay readable to anyone who can open them, and to any
+  process that is allowed to read them. Use the provider's and the device's encryption for that.
+- **Export control is limited to the app.** `disableExport` removes NotesCraft's own export, share and
+  screenshot entry points. The storage folder is visible in the Files app, and Files can share, copy, print
+  or open the documents in other apps. The app cannot stop that.
+- **No data loss prevention.** NotesCraft does not inspect, label or block content. Copy and paste, and
+  screenshots taken by the system, are not controlled.
+- **No audit log.** The app writes no record of who opened, exported or changed a document, and no record of
+  managed settings being applied. The management system and the storage provider keep their own logs.
+- **No remote wipe or remote lock.** The app does not erase data when a device is lost. A lost iPad is handled
+  by device management (remote lock, erase) and by the provider's account.
+- **Recovery copies are not a backup.** They hold only what a failed save or a departure left unsaved, one copy
+  per document, and they are removed by the next successful save. Back up the storage folder with the provider.
+- **The Marketplace reaches the internet.** With the Marketplace on, the catalog host (GitHub by default, or the
+  address the organisation sets) sees the iPad's IP address and the file asked for. With `disableMarketplace`
+  set, there is no such request.
+- **Biometrics.** The device performs Face ID, Touch ID or the passcode check. NotesCraft never sees biometric
+  data and does not store the result of a check.
+- **Managed settings are not a guarantee against a modified app.** The settings apply to the app as published.
+
+## Distribution
+
+NotesCraft is distributed through the App Store as one app for iPhone, iPad and Mac (Mac Catalyst, one bundle
+ID). An organisation can:
+
+- **Deploy the App Store app** through its device management system and Apple Business Manager (or Apple School
+  Manager), as a licensed app. The management system then sends the managed configuration described above.
+- **Turn the Marketplace off** with `disableMarketplace`, and set `marketplaceAddress` to its own catalog if it
+  wants to offer packs of its own. A catalog is a folder of files on an https server; see
+  [MARKETPLACE.md](MARKETPLACE.md).
+
+The store listing, release notes and the App Store privacy label are described in `docs/appstore/`.

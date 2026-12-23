@@ -1,6 +1,6 @@
 # NotesCraft Privacy Policy
 
-_Effective date: 29 November 2026_
+_Effective date: 23 December 2026_
 
 NotesCraft is a note-taking app for iPad. It works on your device and does not collect, transmit or
 share any personal data. The only time it goes online is when you open the Marketplace (see below). This
@@ -34,8 +34,21 @@ the pictures you select and does not get access to the rest of your library.
 the device is locked and left out of backups. It is placed on a page only when you choose to, and
 **Manage signature** deletes it.
 
+**Recovery copies.** If saving a document fails, or the app leaves the screen with a document that is not
+saved, NotesCraft keeps a copy of that document in the app's own storage on your device, outside the folder
+you chose. The copy is offered to you again when you open the app; you can restore it as a new document or
+delete it. A normal save of the document removes it. Copies are not sent anywhere.
+
 **Settings.** Preferences such as the selected pen, colours, scribble and layout options, and your
 last reading position in each document are kept in the app's local settings on the device.
+
+**App lock.** If you turn on the app lock, the device checks you with Face ID, Touch ID or your passcode before
+NotesCraft shows your notes again. NotesCraft receives only the result of that check. It never sees biometric
+data. The app lock hides the notes on the screen; it does not encrypt them.
+
+**Organisation settings.** If an organisation manages NotesCraft, its device management can set the
+Marketplace on or off, its address, whether export is offered, and the app lock. The device gives these
+values to NotesCraft, which reads them on the device and does not send them anywhere. See docs/ENTERPRISE.md.
 
 ## Marketplace
 
