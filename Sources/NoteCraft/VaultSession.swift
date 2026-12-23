@@ -496,12 +496,16 @@ struct WorkspaceTab: Identifiable, Equatable {
         try await packages.save(snapshot, to: session.url, expectedRevision: session.savedRevision)
       }
       session.lastFailure = nil
+      RecoveryCopies.shared.saved(session)
       session.savedRevision = snapshot.notebook.revision
       session.lastSavedGeneration = generation
       session.dirty = session.generation != generation
       session.status = session.dirty ? tr("Unsaved changes") : tr("Saved")
     } catch {
       session.status = tr("Save failed")
+      // What is unsaved is kept outside the memory too, in case the system ends the app before the
+      // save works again (RecoveryCopies).
+      RecoveryCopies.shared.failed(session, storageID: activeStorageID?.uuidString)
       // Every later edit retries the save; one dialog per distinct failure is enough.
       if session.lastFailure != error.localizedDescription { self.error = error.localizedDescription }
       session.lastFailure = error.localizedDescription

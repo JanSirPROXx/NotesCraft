@@ -8,6 +8,7 @@ struct VaultRoot: View {
   @State private var folderPicker = false
   @State private var restoringStorage = true
   @Environment(\.scenePhase) private var scenePhase
+  private let recovery = RecoveryCopies.shared
   var body: some View {
     Group {
       if restoringStorage {
@@ -42,6 +43,7 @@ struct VaultRoot: View {
       }
     }
     .task {
+      recovery.onError = { vault.error = $0 }
       await vault.restoreLastStorage()
       #if DEBUG
         // UI tests and the screenshot tour start with a storage folder in the app's own Documents
@@ -56,8 +58,14 @@ struct VaultRoot: View {
         }
       #endif
       restoringStorage = false
+      await recovery.offer(open: vault.sessions, storageID: vault.activeStorageID?.uuidString)
     }
     .sheet(item: $vault.lockedPDF) { entry in PDFUnlockSheet(vault: vault, entry: entry) }
+    .sheet(
+      isPresented: Binding(get: { recovery.offerVisible }, set: { recovery.offerVisible = $0 })
+    ) {
+      RecoverySheet(vault: vault)
+    }
     .onOpenURL { url in
       // A theme opened from Files or shared to the app is added and used.
       guard url.pathExtension == "notecrafttheme" else { return }
@@ -90,14 +98,21 @@ struct VaultRoot: View {
     .onChange(of: scenePhase) {
       if scenePhase != .active {
         vault.persistOpenState()
-        Task {
+        let storageID = vault.activeStorageID?.uuidString
+        // Unsaved documents are saved, and what could not be saved gets a recovery copy, before the
+        // system may suspend the app (see RecoveryCopies.runWhileLeaving).
+        recovery.runWhileLeaving {
           for session in vault.sessions {
             vault.rememberPage(session, index: session.currentPageIndex)
             if session.dirty { await vault.save(session) }
           }
+          await recovery.leaving(vault.sessions, storageID: storageID)
         }
       } else if vault.showLibrary {
-        Task { await vault.refresh() }
+        Task {
+          await vault.refresh()
+          await recovery.offer(open: vault.sessions, storageID: vault.activeStorageID?.uuidString)
+        }
       }
     }
   }
@@ -180,7 +195,7 @@ struct Library: View {
           navigation.frame(width: min(300, geometry.size.width * 0.25)).padding(12)
         }
         Group {
-          if marketplaceVisible {
+          if marketplaceVisible && !ManagedSettings.shared.marketplaceDisabled {
             MarketplaceView(vault: vault, sidebar: $sidebar) { marketplaceVisible = false }
           } else {
             documents
@@ -318,9 +333,11 @@ struct Library: View {
         marketplaceVisible = false
         Task { await vault.refresh() }
       }
-      navigationItem("Marketplace", symbol: "storefront", selected: marketplaceVisible) {
-        marketplaceVisible = true
-      }.accessibilityIdentifier("showMarketplace")
+      if !ManagedSettings.shared.marketplaceDisabled {
+        navigationItem("Marketplace", symbol: "storefront", selected: marketplaceVisible) {
+          marketplaceVisible = true
+        }.accessibilityIdentifier("showMarketplace")
+      }
       Divider().padding(.vertical, 12)
       Text("STORAGE FOLDERS").font(.theme(11, .medium)).foregroundStyle(secondary)
       ForEach(vault.storages) { storage in
@@ -432,9 +449,11 @@ struct Library: View {
         favoritesOnly = false
         marketplaceVisible = false
       }.accessibilityIdentifier("showTrash")
-      Button("Marketplace", systemImage: Icon.name("storefront")) {
-        marketplaceVisible = true
-      }.accessibilityIdentifier("showMarketplaceMenu")
+      if !ManagedSettings.shared.marketplaceDisabled {
+        Button("Marketplace", systemImage: Icon.name("storefront")) {
+          marketplaceVisible = true
+        }.accessibilityIdentifier("showMarketplaceMenu")
+      }
     } label: {
       Symbol("folder.badge.gearshape")
     }
