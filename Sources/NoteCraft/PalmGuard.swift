@@ -124,9 +124,8 @@
       onPencil?(true)
       guard !Self.isOnPage(pencil) else { return }
       if let canvas = route?(pencil) {
-        InkLog.shared.tally.rerouted += 1
         routed = (pencil, canvas)
-        canvas.penBegan(pencil, with: event)
+        if canvas.penBegan(pencil, with: event) { InkLog.shared.tally.rerouted += 1 }
       } else {
         InkLog.shared.tally.onControls += 1
       }

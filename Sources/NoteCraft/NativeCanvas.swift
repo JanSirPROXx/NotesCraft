@@ -697,8 +697,9 @@ enum PencilAction {
     }
     // Pencil came down on this page. Also called for a touch the page never got itself, see
     // `TouchObserver.route`.
-    func penBegan(_ pencil: UITouch, with event: UIEvent?) {
-      guard let configuration else { return }
+    // False when the page cannot take it, so that a lost stroke is not counted as a saved one.
+    @discardableResult func penBegan(_ pencil: UITouch, with event: UIEvent?) -> Bool {
+      guard let configuration else { return false }
       configuration.onTouchDown?()
       if !pencilSeen {
         pencilSeen = true
@@ -706,10 +707,12 @@ enum PencilAction {
       }
       start(pencil, pencil: true)
       configureScrolling()
+      return true
     }
     private func start(_ touch: UITouch, pencil: Bool) {
       let open = capture.begin(
-        ObjectIdentifier(touch), pencil: pencil, fromCorner: pencil && Self.isInSystemCorner(touch))
+        ObjectIdentifier(touch), pencil: pencil, fromCorner: pencil && Self.isInSystemCorner(touch),
+        at: touch.timestamp)
       if open == .keep {
         // The end of the stroke before this one has not been reported yet (both can arrive together
         // when the main thread was busy): it is finished first, not wiped.
@@ -822,7 +825,7 @@ enum PencilAction {
       guard let touch = activeTouch, touches.contains(touch) else { return }
       // The system took the touch away (a multi-finger gesture it saw in the resting hand, a
       // notification, a recognizer of another view). The ink that is on the paper stays.
-      guard let outcome = capture.cancel(ObjectIdentifier(touch)) else { return }
+      guard let outcome = capture.cancel(ObjectIdentifier(touch), at: touch.timestamp) else { return }
       let keeps = outcome == .keep && laysInk
       if touch.type == .pencil {
         if keeps {
@@ -859,6 +862,7 @@ enum PencilAction {
       }
       activeTouch = nil
       configureScrolling()
+      updateDisplayLink()
       setNeedsDisplay()
     }
     func checkPagePull() {
@@ -964,6 +968,7 @@ enum PencilAction {
         InkActivity.shared.ended()
         resetInput()
         activeTouch = nil
+        updateDisplayLink()
         setNeedsDisplay()
       }
     }
@@ -1175,6 +1180,7 @@ enum PencilAction {
         coolDown?.cancel()
         coolDown = nil
         rescueStroke()
+        if activeTouch != nil { InkActivity.shared.ended() }
         activeTouch = nil
         capture = StrokeCapture()
         resetInput()
@@ -1212,13 +1218,18 @@ enum PencilAction {
     // The page left the screen under the pen (the window was closed, the notebook laid out anew).
     // The owner is told a moment later: this can run in the middle of an update of its views.
     private func rescueStroke() {
-      guard capture.pencilIsWriting, let configuration, configuration.tool == .pen,
-        input.held == nil, input.moveStart == nil, !samples.isEmpty
+      guard capture.pencilIsWriting, let configuration,
+        [.pen, .highlighter].contains(configuration.tool),
+        input.held == nil, input.moveStart == nil, let first = samples.first
       else { return }
-      InkActivity.shared.ended()
       InkLog.shared.tally.keptAfterCancel += 1
       var stroke = rawInk(configuration)
-      stroke.calculator = configuration.calculator
+      if configuration.tool == .highlighter, configuration.straightHighlight,
+        let last = stroke.samples.last
+      {
+        stroke.samples = [first, last]
+      }
+      stroke.calculator = configuration.calculator && configuration.tool == .pen
       DispatchQueue.main.async { configuration.onStroke(stroke) }
     }
     // Apple Pencil (USB-C) has no pressure sensor and reports a force of 0: read as a measured 0

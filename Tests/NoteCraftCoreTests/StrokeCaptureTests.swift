@@ -62,6 +62,13 @@ import Testing
   _ = capture.begin(2, pencil: true, fromCorner: true)
   let step14 = capture.end(2)
   #expect(step14)
+  // So is writing that goes on for longer than a swipe takes, however it ends.
+  _ = capture.begin(4, pencil: true, fromCorner: true, at: 10)
+  let quick = capture.cancel(4, at: 10.3)
+  #expect(quick == .discard)
+  _ = capture.begin(5, pencil: true, fromCorner: true, at: 20)
+  let long = capture.cancel(5, at: 21.5)
+  #expect(long == .keep)
   // The corner is not remembered for the next stroke.
   _ = capture.begin(3, pencil: true)
   let step15 = capture.cancel(3)

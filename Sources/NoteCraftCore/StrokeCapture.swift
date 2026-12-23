@@ -10,8 +10,10 @@ public struct StrokeCapture<ID: Hashable> {
 
   public private(set) var active: ID?
   public private(set) var isPencil = false
-  // The stroke began where a swipe of Pencil is a command of the system.
-  private var fromCorner = false
+  // When a stroke began where a swipe of Pencil is a command of the system; nil for any other.
+  private var cornerStart: Double?
+  // The system takes such a swipe at once. What has been written for longer than this is writing.
+  public static var cornerSwipe: Double { 0.6 }
 
   public init() {}
 
@@ -20,11 +22,14 @@ public struct StrokeCapture<ID: Hashable> {
 
   // A touch takes over. The result says what to do first with the stroke that was still open, nil
   // when there was none. A finger that was down when Pencil came is the hand, so its stroke goes.
-  public mutating func begin(_ id: ID, pencil: Bool, fromCorner: Bool = false) -> Outcome? {
+  // `time` is in seconds, on the clock of the touches.
+  public mutating func begin(
+    _ id: ID, pencil: Bool, fromCorner: Bool = false, at time: Double = 0
+  ) -> Outcome? {
     let open: Outcome? = active == nil ? nil : isPencil ? .keep : .discard
     active = id
     isPencil = pencil
-    self.fromCorner = fromCorner
+    cornerStart = fromCorner ? time : nil
     return open
   }
 
@@ -36,11 +41,12 @@ public struct StrokeCapture<ID: Hashable> {
   }
 
   // The touch was taken away. nil when it is not the one that writes. A finger's stroke is given up:
-  // it turned out to be a scroll or a pinch. So is a Pencil swipe out of a corner of the screen,
-  // which is how the system takes a screenshot or opens a Quick Note.
-  public mutating func cancel(_ id: ID) -> Outcome? {
+  // it turned out to be a scroll or a pinch. So is a quick Pencil swipe out of a corner of the
+  // screen, which is how the system takes a screenshot or opens a Quick Note.
+  public mutating func cancel(_ id: ID, at time: Double = 0) -> Outcome? {
     guard active == id else { return nil }
-    let outcome: Outcome = isPencil && !fromCorner ? .keep : .discard
+    let swipe = cornerStart.map { time - $0 <= Self.cornerSwipe } ?? false
+    let outcome: Outcome = isPencil && !swipe ? .keep : .discard
     clear()
     return outcome
   }
@@ -48,7 +54,7 @@ public struct StrokeCapture<ID: Hashable> {
   private mutating func clear() {
     active = nil
     isPencil = false
-    fromCorner = false
+    cornerStart = nil
   }
 
   // Whether a point is in one of the bottom corners of the screen, where Pencil swipes belong to

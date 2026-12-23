@@ -35,6 +35,10 @@ import UIKit
     }
     // Whether there is ink at a point of the page, as the layers show it.
     func hasInk(_ x: Double, _ y: Double) -> Bool {
+      let p = pixel(x, y)
+      return p[3] > 128 && Int(p[0]) + Int(p[1]) + Int(p[2]) < 380
+    }
+    func pixel(_ x: Double, _ y: Double) -> [UInt8] {
       var pixel = [UInt8](repeating: 0, count: 4)
       let c = CGContext(
         data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
@@ -42,7 +46,7 @@ import UIKit
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
       c.translateBy(x: -x, y: -y)
       tiles.layer.render(in: c)
-      return pixel[3] > 128 && Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2]) < 380
+      return pixel
     }
   }
 
@@ -82,6 +86,42 @@ import UIKit
     #expect(arrived, "a new stroke must not start the drawing of the page over")
     for i in 0..<8 where i < sheet.page.strokes.count - 2400 {
       #expect(sheet.hasInk(60 + Double(i) * 50 + 20, 40), "stroke \(i)")
+    }
+  }
+
+  // The tiles under one long stroke arrive one by one. Where its tile is there, the sheet that showed
+  // the stroke meanwhile is gone: both together would be twice as dark.
+  @Test func aHighlighterAcrossTilesIsNeverSeenTwice() async throws {
+    let sheet = Sheet(heavy: true)
+    for row in 0..<60 {
+      for column in 0..<40 {
+        let x = 20 + Double(column) * 14
+        let y = 300 + Double(row) * 8
+        let samples = (0...8).map { Sample(point: Point(x + Double($0), y + Double($0 % 3))) }
+        sheet.page.strokes.append(Stroke(samples: samples, color: .ink, width: 1))
+      }
+    }
+    sheet.show(density: 4)
+    let samples = (0...100).map { Sample(point: Point(20 + Double($0) * 5.5, 100)) }
+    let stroke = Stroke(samples: samples, color: .ink, width: 20, tool: .highlighter)
+    sheet.page.strokes.append(stroke)
+    sheet.tiles.append(stroke)
+    sheet.tiles.layoutIfNeeded()
+    let places = stride(from: 40.0, through: 540, by: 50).map { $0 }
+    var darkest = places.map { _ in 255 }
+    for _ in 0..<600 where !sheet.tiles.isCurrent {
+      for (i, x) in places.enumerated() {
+        let p = sheet.pixel(x, 100)
+        // Before its tile is there the sheet lies on nothing.
+        if p[3] == 255 { darkest[i] = min(darkest[i], Int(p[0])) }
+      }
+      try await Task.sleep(for: .milliseconds(2))
+    }
+    #expect(sheet.tiles.isCurrent)
+    for (i, x) in places.enumerated() {
+      let settled = Int(sheet.pixel(x, 100)[0])
+      #expect(settled < 230, "the highlighter is on the page at \(x)")
+      #expect(darkest[i] >= settled - 6, "seen twice at \(x): \(darkest[i]) instead of \(settled)")
     }
   }
 

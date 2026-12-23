@@ -372,12 +372,12 @@
       let area = Self.area(of: stroke)
       // On a tile that is still being drawn the stroke would not be seen before the tile is, and the
       // live ink goes away a moment after the pen lifts.
-      let hidden = grid.ids(intersecting: gridRect(onScreen.isNull ? .zero : onScreen)).contains {
+      let late = grid.ids(intersecting: gridRect(onScreen.isNull ? .zero : onScreen)).filter {
         tiles[$0]?.version != generation && docRect(of: $0).intersects(area)
       }
       journal.add(stroke, generation: generation + 1)
       advance(touching: area) { PageRenderer.stroke(stroke, in: $0) }
-      if hidden { showFresh(stroke, area: area) }
+      for id in late { showFresh(stroke, area: area, on: id) }
     }
 
     private static func area(of stroke: Stroke) -> CGRect {
@@ -387,10 +387,21 @@
         x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad)
     }
 
-    private func showFresh(_ stroke: Stroke, area: CGRect) {
+    // One sheet for each late tile, no larger than the tile: they arrive one by one, and over a tile
+    // that has the stroke already it would be seen twice (a highlighter twice as dark).
+    private func showFresh(_ stroke: Stroke, area: CGRect, on id: TileGrid.ID) {
       let k = pageUnitsPerPoint
-      let rect = CGRect(x: area.minX / k, y: area.minY / k, width: area.width / k, height: area.height / k)
+      let r = grid.rect(of: id)
+      let whole = CGRect(x: area.minX / k, y: area.minY / k, width: area.width / k, height: area.height / k)
         .intersection(onScreen)
+      guard !whole.isNull else { return }
+      // On whole pixels, like the tile under it.
+      let rect = CGRect(
+        x: (whole.minX * density).rounded(.down) / density,
+        y: (whole.minY * density).rounded(.down) / density,
+        width: (whole.width * density).rounded(.up) / density + 1 / density,
+        height: (whole.height * density).rounded(.up) / density + 1 / density
+      ).intersection(CGRect(x: r.x, y: r.y, width: r.width, height: r.height))
       guard !rect.isNull, rect.width > 0, rect.height > 0 else { return }
       let format = UIGraphicsImageRendererFormat()
       format.scale = density
@@ -411,17 +422,25 @@
       CATransaction.commit()
       fresh.append(sheet)
     }
+    // A sheet goes once the tiles under it show its stroke, or when it has left the screen.
     private func dropFreshIfCurrent() {
-      guard !fresh.isEmpty, isCurrent else { return }
-      dropFresh()
+      dropFresh { sheet in
+        // Inset: a rectangle that ends where a tile ends does not reach the next one.
+        let seen = sheet.frame.intersection(onScreen).insetBy(dx: 0.01, dy: 0.01)
+        guard !seen.isNull, !seen.isEmpty else { return true }
+        return grid.ids(intersecting: gridRect(seen)).allSatisfy { tiles[$0]?.version == generation }
+      }
     }
-    private func dropFresh() {
+    private func dropFresh(where done: (CALayer) -> Bool = { _ in true }) {
       guard !fresh.isEmpty else { return }
       CATransaction.begin()
       CATransaction.setDisableActions(true)
-      for sheet in fresh { sheet.removeFromSuperlayer() }
+      fresh.removeAll {
+        guard done($0) else { return false }
+        $0.removeFromSuperlayer()
+        return true
+      }
       CATransaction.commit()
-      fresh.removeAll()
     }
 
     // The eraser took ink away from `area` (page units): that part of each tile is drawn again from
