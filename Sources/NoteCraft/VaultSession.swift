@@ -57,6 +57,8 @@ struct WorkspaceTab: Identifiable, Equatable {
   @ObservationIgnored var saveTask: Task<Void, Never>?
   // The page last written to the reading positions, so a stroke on the same page writes nothing.
   @ObservationIgnored var rememberedPage: UUID?
+  // A search of the library led here: the document opens with it, and the word is marked.
+  @ObservationIgnored var searchRequest: String?
   init(url: URL, kind: VaultEntryKind, package: NotebookPackage, stamp: FileStamp? = nil) {
     self.url = url
     self.entryKind = kind
@@ -102,6 +104,8 @@ struct WorkspaceTab: Identifiable, Equatable {
   @ObservationIgnored let packages = PackageStore()
   // What the autosave waits for; a test brings its own so it does not hold up other tests.
   @ObservationIgnored var inkActivity = InkActivity.shared
+  // Makes handwriting findable; the app sets it, a test only when it is about that.
+  @ObservationIgnored var handwriting: HandwritingIndex?
   @ObservationIgnored private var listGeneration = 0
   var active: VaultSession? { sessions.first { $0.id == activeID } }
   var tabs: [WorkspaceTab] {
@@ -139,6 +143,7 @@ struct WorkspaceTab: Identifiable, Equatable {
       preferences.set(try JSONEncoder().encode(storages), forKey: "savedStorages")
       preferences.set(storage.id.uuidString, forKey: "activeStorageID")
       preferences.set(bookmark, forKey: "vaultBookmark")
+      for session in sessions { await handwriting?.closed(session) }
       sessions = []
       activeID = nil
       showLibrary = true
@@ -151,6 +156,7 @@ struct WorkspaceTab: Identifiable, Equatable {
       entries = []
       trashItems = []
       error = nil
+      handwriting?.opened(storage: storage.id.uuidString, documents: url)
       await refresh()
     } catch {
       if scoped { url.stopAccessingSecurityScopedResource() }
@@ -402,6 +408,7 @@ struct WorkspaceTab: Identifiable, Equatable {
           ?? min(max(0, position.index), max(0, pages.count - 1))
       }
       sessions.append(session)
+      readHandwriting(of: session)
       activeID = session.id
       showLibrary = false
       persistOpenState()
@@ -445,6 +452,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     if !session.dirty { session.dirty = true }
     let unsaved = tr("Unsaved changes")
     if session.status != unsaved { session.status = unsaved }
+    handwriting?.changed(session)
     scheduleSave(session)
   }
   // The autosave after a pause in the edits. It is the heaviest thing the app does on its own (the
@@ -530,6 +538,7 @@ struct WorkspaceTab: Identifiable, Equatable {
       // The writing is in the new document now.
       RecoveryCopies.shared.saved(session)
       sessions.removeAll { $0.id == session.id }
+      await handwriting?.closed(session)
       persistOpenState()
       await refresh()
       let candidates = try await files.list(destination.deletingLastPathComponent())
@@ -574,6 +583,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
     let position = sessions.firstIndex { $0.id == id } ?? 0
     sessions.removeAll { $0.id == id }
+    await handwriting?.closed(session)
     if activeID == id {
       if sessions.isEmpty {
         activeID = nil
@@ -585,6 +595,36 @@ struct WorkspaceTab: Identifiable, Equatable {
     persistOpenState()
     if showLibrary { await refresh() }
   }
+  // MARK: handwriting
+
+  private func readHandwriting(of session: VaultSession) {
+    guard let handwriting, let root, let storage = activeStorageID?.uuidString else { return }
+    handwriting.opened(session, storage: storage, documents: root)
+  }
+  // Switches the search in handwriting on or off, for the documents that are open too.
+  func findHandwriting(_ on: Bool) async {
+    guard let handwriting, handwriting.isOn != on else { return }
+    await handwriting.setOn(on)
+    if on { for session in sessions { readHandwriting(of: session) } }
+  }
+  // Opens what a search of the library found: the document, at the page, with the word marked.
+  func open(_ hit: HandwritingHit, query: String) async {
+    guard let root else { return }
+    let url = root.appendingPathComponent(hit.path)
+    let listed = try? await files.list(url.deletingLastPathComponent())
+    guard let entry = listed?.first(where: { $0.url.vaultPath == url.vaultPath }) else {
+      error = tr("“\(hit.title)” is no longer there.")
+      return
+    }
+    await open(entry)
+    guard let session = sessions.first(where: { $0.url.vaultPath == url.vaultPath }) else { return }
+    session.searchRequest = query
+    // The page may be gone since it was read; then the search in the document tells.
+    if let index = session.document.package.notebook.pages.firstIndex(where: { $0.id == hit.pageID }) {
+      rememberPage(session, index: index)
+    }
+  }
+
   func create(title: String, paper: Paper, whiteboard: Bool = false) async {
     guard let folder else { return }
     var notebook = Notebook(title: title, pages: [Page(paper: paper)])
@@ -624,6 +664,17 @@ struct WorkspaceTab: Identifiable, Equatable {
             }
           }
           return page
+        }
+      }
+      // Writing on the last of three pages; `HandwritingIndex` reads it as the words of the argument.
+      if !whiteboard && CommandLine.arguments.contains(where: { $0.hasPrefix("--ui-test-handwriting=") }) {
+        notebook.pages = (0..<3).map { _ in Page(paper: paper) }
+        notebook.pages[2].strokes = (0..<8).map { letter in
+          Stroke(
+            samples: (0..<24).map { i in
+              let t = Double(i) / 23
+              return Sample(point: Point(90 + Double(letter) * 34 + 26 * t, 200 + 16 * sin(t * 6.28)))
+            }, width: 2)
         }
       }
       // A short word with a ring drawn around it, for the Circle to Lasso flow.

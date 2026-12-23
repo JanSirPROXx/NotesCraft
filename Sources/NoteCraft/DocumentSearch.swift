@@ -8,6 +8,19 @@ struct DocumentSearchResult: Identifiable, Sendable {
   let pageNumber: Int
   let snippet: String
   let highlights: [Rect]
+  // What the page was found by. Handwriting that was not read with certainty is only a possible match,
+  // and is listed as one after the others.
+  enum Source: Sendable {
+    case text, handwriting, possible
+    var title: String? {
+      switch self {
+      case .text: nil
+      case .handwriting: tr("Handwriting")
+      case .possible: tr("Possible match")
+      }
+    }
+  }
+  var source = Source.text
 }
 
 @MainActor @Observable final class DocumentSearch {
@@ -16,18 +29,25 @@ struct DocumentSearchResult: Identifiable, Sendable {
   @ObservationIgnored private var worker: Task<[DocumentSearchResult], Never>?
   private var generation = 0
 
-  func update(_ package: NotebookPackage, query: String) {
+  func update(
+    _ package: NotebookPackage, query: String, handwriting: [UUID: HandwritingIndex.ReadPage] = [:],
+    keepingResults: Bool = false
+  ) {
     worker?.cancel()
     generation += 1
     let generation = generation
-    results = []
+    // A page that was read in the meantime adds to the list; emptying it first would make it flicker.
+    if !keepingResults { results = [] }
     let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !query.isEmpty else {
+      results = []
       isSearching = false
       return
     }
     isSearching = true
-    let worker = Task.detached(priority: .userInitiated) { Self.find(package, query: query) }
+    let worker = Task.detached(priority: .userInitiated) {
+      Self.find(package, query: query, handwriting: handwriting)
+    }
     self.worker = worker
     Task { [weak self] in
       let results = await worker.value
@@ -37,9 +57,11 @@ struct DocumentSearchResult: Identifiable, Sendable {
     }
   }
 
-  nonisolated static func find(_ package: NotebookPackage, query: String) -> [DocumentSearchResult]
-  {
+  nonisolated static func find(
+    _ package: NotebookPackage, query: String, handwriting: [UUID: HandwritingIndex.ReadPage] = [:]
+  ) -> [DocumentSearchResult] {
     guard !query.isEmpty else { return [] }
+    let written = HandwritingQuery(query)
     var documents: [String: PDFDocument] = [:]
     var result: [DocumentSearchResult] = []
     for (index, page) in package.notebook.pages.enumerated() {
@@ -82,14 +104,27 @@ struct DocumentSearchResult: Identifiable, Sendable {
           }
         }
       }
+      var source = DocumentSearchResult.Source.text
+      // Only a reading of exactly the ink that is on the page now: what was erased or moved since is
+      // not found where it no longer is.
+      if let written, let read = handwriting[page.id], read.strokes == page.strokes {
+        let matches = read.page.matches(written)
+        let sure = matches.filter(\.sure)
+        if snippet == nil { source = sure.isEmpty ? .possible : .handwriting }
+        if !sure.isEmpty || snippet == nil {
+          let shown = sure.isEmpty ? matches : sure
+          snippet = snippet ?? shown.first?.snippet
+          highlights += shown.flatMap(\.words)
+        }
+      }
       if let snippet {
         result.append(
           DocumentSearchResult(
             pageID: page.id, pageNumber: index + 1,
             snippet: String(snippet.replacingOccurrences(of: "\n", with: " ").prefix(120)),
-            highlights: highlights))
+            highlights: highlights, source: source))
       }
     }
-    return result
+    return result.filter { $0.source != .possible } + result.filter { $0.source == .possible }
   }
 }

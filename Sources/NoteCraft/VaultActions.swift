@@ -48,6 +48,10 @@ extension VaultController {
       })
     persistFavorites()
   }
+  private func relocateHandwriting(_ source: URL, to destination: URL, copy: Bool = false) async {
+    await handwriting?.relocated(
+      source, to: destination, storage: activeStorageID?.uuidString, documents: root, copy: copy)
+  }
   func rename(_ entry: VaultEntry, to name: String) async {
     guard let root, !busy else { return }
     busy = true
@@ -62,6 +66,7 @@ extension VaultController {
       if destination != entry.url {
         try await files.transfer(entry.url, to: destination, in: root)
         relocated(entry.url, to: destination)
+        await relocateHandwriting(entry.url, to: destination)
       }
       if entry.kind == .notebook || entry.kind == .whiteboard {
         var package = try await packages.read(from: destination)
@@ -97,6 +102,7 @@ extension VaultController {
       let destination = folder.appendingPathComponent(entry.url.lastPathComponent)
       try await files.transfer(entry.url, to: destination, in: root)
       relocated(entry.url, to: destination)
+      await relocateHandwriting(entry.url, to: destination)
       await refresh()
     } catch { self.error = error.localizedDescription }
   }
@@ -113,6 +119,7 @@ extension VaultController {
         extension: entry.kind == .folder ? "" : entry.url.pathExtension)
       try await files.transfer(entry.url, to: destination, in: root, copy: true)
       relocateReadingPositions(entry.url, to: destination, copy: true)
+      await relocateHandwriting(entry.url, to: destination, copy: true)
       if entry.kind == .notebook || entry.kind == .whiteboard {
         var package = try await packages.read(from: destination)
         let revision = package.notebook.revision
@@ -135,8 +142,12 @@ extension VaultController {
       try await prepare(entry.url)
       managing = true
       _ = try await files.trash(entry.url, in: root, favorites: Array(favorites))
-      let removed = Set(affected(by: entry.url).map(\.id))
+      let closing = affected(by: entry.url)
+      let removed = Set(closing.map(\.id))
       sessions.removeAll { removed.contains($0.id) }
+      for session in closing { await handwriting?.closed(session) }
+      // What was read of a deleted document is not kept. A restored one is read again.
+      await handwriting?.removed(entry.url, storage: activeStorageID?.uuidString, documents: root)
       if let activeID, removed.contains(activeID) {
         self.activeID = nil
         showLibrary = true

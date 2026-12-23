@@ -130,7 +130,8 @@ targets:
   NoteCraftInputTests:
     type: bundle.unit-test
     supportedDestinations: [iOS]
-    sources: [Tests/NoteCraftInputTests]
+    # The writer of made-up handwriting is shared with the package's tests.
+    sources: [Tests/NoteCraftInputTests, Tests/NoteCraftTests/HandwritingWriter.swift]
     dependencies:
       - target: NoteCraft
   # The Mac build is only driven for its screenshots; the other UI tests use iOS-only gestures.

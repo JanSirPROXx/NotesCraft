@@ -28,6 +28,7 @@ enum Preferences {
   static let tapeWidth = "tapeWidth"
   static let tapePattern = "tapePattern"
   static let straightTape = "straightTape"
+  static let findHandwriting = "findHandwriting"
 }
 
 // What the calculator pen reads handwriting with: the network that comes with the app, or shapes
@@ -180,15 +181,23 @@ struct SettingsView: View {
   @AppStorage(Preferences.circleToLasso) private var circleToLasso = true
   @AppStorage(Preferences.stabilization) private var stabilization = 0.0
   @AppStorage(Preferences.undoRedoPosition) private var undoRedo = UndoRedoPosition.left
+  @AppStorage(Preferences.findHandwriting) private var findHandwriting = true
   @State private var trainer = false
   @AppStorage(Preferences.calculatorRecognition) private var recognition = CalculatorRecognition.pretrained
 
-  init(storage: SettingsStorage? = nil) { self.storage = storage }
+  // Whose open documents are read when finding handwriting is switched on.
+  private let vault: VaultController?
+
+  init(storage: SettingsStorage? = nil, vault: VaultController? = nil) {
+    self.storage = storage
+    self.vault = vault
+  }
 
   var body: some View {
     NavigationStack {
       Form {
         documentSection
+        searchSection
         pencilSection
         #if os(iOS)
           if Device.expectsPencil { StrokeCheckSection() }
@@ -251,6 +260,28 @@ struct SettingsView: View {
           : horizontal
             ? "Pages turn one at a time, side by side."
             : "Pages scroll in a column and zoom together, like a long document.")
+    }
+  }
+
+  private var searchSection: some View {
+    Section {
+      Toggle(
+        "Find handwriting",
+        isOn: Binding(get: { findHandwriting }, set: { setFindHandwriting($0) }))
+    } header: {
+      Text("Search")
+    } footer: {
+      Text(
+        """
+        NotesCraft reads the handwriting of the notebooks you open, on this device and only while the \
+        pen is up. Nothing is sent anywhere. Turning this off deletes what was read.
+        """)
+    }
+  }
+  private func setFindHandwriting(_ on: Bool) {
+    findHandwriting = on
+    Task {
+      if let vault { await vault.findHandwriting(on) } else { await HandwritingIndex.shared.setOn(on) }
     }
   }
 
