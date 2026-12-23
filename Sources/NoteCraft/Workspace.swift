@@ -566,7 +566,8 @@ struct Workspace: View {
       .sheet(isPresented: $scanner) {
         DocumentScanner(onScan: insertScans, onError: { errorMessage = $0 })
       }
-      .sheet(isPresented: $cameraSheet) {
+      // Over the whole screen: in a sheet the camera's preview does not follow the iPad's rotation.
+      .fullScreenCover(isPresented: $cameraSheet) {
         CameraCapture(
           onCapture: { data in
             cameraSheet = false

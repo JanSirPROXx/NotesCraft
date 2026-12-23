@@ -24,9 +24,8 @@ navigation run on the device.
 paper documents or a photo into a notebook. Scans are made with Apple's document scanner; a photo is
 taken with the system camera. Each picture is processed on the device and saved only into the notebook
 you are working in: it is reduced to at most 2400 pixels on its long side, and its metadata, including
-the location where it was taken, is removed before it is stored. The system camera is Apple's: it may
-also keep its own copy in the Photos library, which NotesCraft does not read or change. Camera access
-is requested at that moment and can be revoked in Settings.
+the location where it was taken, is removed before it is stored. A photo is not added to your Photos
+library. Camera access is requested at that moment and can be revoked in Settings.
 
 **Photos.** When you insert a picture, the app uses Apple's photo picker. NotesCraft only receives
 the pictures you select and does not get access to the rest of your library.

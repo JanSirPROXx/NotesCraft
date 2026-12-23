@@ -3,7 +3,8 @@
   import UIKit
 
   // A photo taken with the system camera, for a page. The stock controller is used so the camera is
-  // the one people know; it is offered only where the device has a camera (not on Mac Catalyst).
+  // the one people know; it is offered only where the device has a camera (not on Mac Catalyst). It
+  // does not add the photo to the photo library: an app has to do that itself, and this one does not.
   // The photo is handed over as JPEG data encoded off the main actor; the notebook then downsamples
   // it (ImageIntake) like any picture it is given.
   struct CameraCapture: UIViewControllerRepresentable {
