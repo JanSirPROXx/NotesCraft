@@ -7,8 +7,7 @@ final class PageInsertUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()

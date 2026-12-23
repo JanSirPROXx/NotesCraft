@@ -13,7 +13,6 @@ final class CalculatorUITests: XCTestCase {
   }
 
   @MainActor private func openNotebook(_ app: XCUIApplication) -> XCUIElement {
-    chooseFreshStorageFolder(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -48,7 +47,7 @@ final class CalculatorUITests: XCTestCase {
     app.launchArguments = [
       "--ui-test-reset-input", "--enable-calculator-pen", "--ui-test-calculator-reading=12*3+4",
     ]
-    app.launch()
+    launchWithFreshStorage(app)
     let canvas = openNotebook(app)
     XCTAssertTrue(app.buttons["Calculator"].waitForExistence(timeout: 5), "The tool is on the bar")
     chooseCalculator(app)
@@ -68,7 +67,7 @@ final class CalculatorUITests: XCTestCase {
     app.launchArguments = [
       "--ui-test-reset-input", "--enable-calculator-pen", "--ui-test-calculator-reading=2+2",
     ]
-    app.launch()
+    launchWithFreshStorage(app)
     let canvas = openNotebook(app)
     // The pen is the tool a notebook opens with (tapping it again would open its settings).
     writeCalculation(canvas, row: 0.2)
@@ -81,7 +80,7 @@ final class CalculatorUITests: XCTestCase {
     let app = XCUIApplication()
     // A calculation that cannot be read ends as a question mark, which is then typed in.
     app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen", "--ui-test-no-recognizer"]
-    app.launch()
+    launchWithFreshStorage(app)
     let canvas = openNotebook(app)
     chooseCalculator(app)
     writeCalculation(canvas, row: 0.2)
@@ -105,7 +104,7 @@ final class CalculatorUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
-    app.launch()
+    launchWithFreshStorage(app)
     _ = openNotebook(app)
     let intro = app.staticTexts["calculatorIntroTitle"]
     app.buttons["Calculator"].tap()
@@ -135,7 +134,7 @@ final class CalculatorUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
-    app.launch()
+    launchWithFreshStorage(app)
     _ = openNotebook(app)
     app.buttons["More"].tap()
     app.buttons["Settings"].tap()
@@ -171,7 +170,7 @@ final class CalculatorUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
-    app.launch()
+    launchWithFreshStorage(app)
     let canvas = openNotebook(app)
     chooseCalculator(app)
     func point(_ x: Double, _ y: Double) -> XCUICoordinate {

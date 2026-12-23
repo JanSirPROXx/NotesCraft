@@ -6,8 +6,7 @@ final class LanguageUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
 
     func openSettings(_ title: String) {

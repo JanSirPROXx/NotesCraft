@@ -2,7 +2,6 @@ import XCTest
 
 final class TapeUITests: XCTestCase {
   @MainActor private func openNotebook(_ app: XCUIApplication) -> XCUIElement {
-    chooseFreshStorageFolder(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -35,7 +34,7 @@ final class TapeUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
+    launchWithFreshStorage(app)
     let canvas = openNotebook(app)
     drag(canvas, 0.25, 0.2, 0.45, 0.2)
     expect(canvas, says: "1 strokes", "a line to hide")
@@ -100,7 +99,7 @@ final class TapeUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
+    launchWithFreshStorage(app)
     let canvas = openNotebook(app)
     app.buttons["Tape"].tap()
     app.buttons["tapePatternButton"].tap()

@@ -3,7 +3,6 @@ import XCTest
 // Writing on the trainer's pad must write, not scroll: the screen under the pen stays where it is.
 final class TrainerUITests: XCTestCase {
   @MainActor private func openTrainer(_ app: XCUIApplication) {
-    chooseFreshStorageFolder(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -28,7 +27,7 @@ final class TrainerUITests: XCTestCase {
     let app = XCUIApplication()
     // The trainer is part of the calculator pen, which the 1.0 release leaves out.
     app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
-    app.launch()
+    launchWithFreshStorage(app)
     openTrainer(app)
 
     let pad = app.descendants(matching: .any)["trainerPad"].firstMatch
@@ -58,7 +57,7 @@ final class TrainerUITests: XCTestCase {
     let app = XCUIApplication()
     // The trainer is part of the calculator pen, which the 1.0 release leaves out.
     app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
-    app.launch()
+    launchWithFreshStorage(app)
     openTrainer(app)
     let use = app.buttons["trainerUsePersonal"]
     XCTAssertTrue(use.waitForExistence(timeout: 5), "The pretrained model reads by default")

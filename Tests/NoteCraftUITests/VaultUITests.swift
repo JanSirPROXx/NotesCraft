@@ -241,8 +241,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -267,8 +266,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-horizontal-pages"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -302,8 +300,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -357,8 +354,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-ring-notebook"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -389,8 +385,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-ring-notebook"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -458,8 +453,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -484,8 +478,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -532,8 +525,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-dense-notebook"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -584,8 +576,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = [
       "--ui-test-reset-input", "--ui-test-numbered-notebook", "--ui-test-horizontal-pages",
     ]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -635,8 +626,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-numbered-notebook"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -667,8 +657,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-numbered-notebook"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -704,8 +693,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = [
       "--ui-test-reset-input", "--ui-test-numbered-notebook", "--ui-test-horizontal-pages",
     ]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -729,8 +717,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
 
     // From the library, with the storage section that only makes sense there.
@@ -831,8 +818,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = [
       "--ui-test-reset-input", "--ui-test-numbered-notebook", "--ui-test-horizontal-pages",
     ]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -904,8 +890,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     capture(app, name: "Library, Classic dark")
     setAppearance(app, mode: "Light")
@@ -943,8 +928,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = [
       "--ui-test-reset-input", "--ui-test-reset-marketplace", "--ui-test-offline-catalog",
     ]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     let element = { (id: String) in app.descendants(matching: .any)[id].firstMatch }
 
@@ -1044,8 +1028,7 @@ final class VaultUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-numbered-notebook"]
-    app.launch()
-    chooseFreshStorageFolder(app)
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
@@ -1089,8 +1072,8 @@ final class VaultUITests: XCTestCase {
     XCUIDevice.shared.orientation = .landscapeLeft
     defer { XCUIDevice.shared.orientation = .portrait }
     let app = XCUIApplication()
-    app.launchArguments = ["--ui-test-large-notebook"]
-    app.launch()
+    app.launchArguments = ["--ui-test-reset-input", "--ui-test-large-notebook"]
+    launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     app.buttons["New"].tap()
     app.buttons["Notebook"].tap()
