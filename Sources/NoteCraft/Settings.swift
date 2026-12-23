@@ -199,10 +199,12 @@ struct SettingsView: View {
         languageSection
         appearanceSection
         if let storage { storageSection(storage) }
-        marketplaceSection
+        if !ManagedSettings.shared.marketplaceDisabled { marketplaceSection }
+        privacySection
         aboutSection
       }
       .navigationTitle(tr("Settings"))
+      .onAppear { AppLock.shared.refreshAvailability() }
       #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
       #endif
@@ -427,6 +429,48 @@ struct SettingsView: View {
         Notebooks are plain .notecraft packages in the folder you chose, so Files, iCloud Drive \
         and other apps can see and back them up.
         """)
+    }
+  }
+
+  // The app lock: a switch that needs the device's own check, and how long the app may be away before
+  // it asks again. The footer says what it does not do.
+  private var privacySection: some View {
+    let lock = AppLock.shared
+    let settings = lock.settings
+    return Section {
+      Toggle(
+        lock.method.toggleTitle,
+        isOn: Binding(
+          get: { settings.enabled },
+          set: { on in Task { _ = await lock.setEnabled(on) } })
+      )
+      .disabled(settings.enabledIsManaged || !lock.passcodeAvailable)
+      .accessibilityIdentifier("appLockSwitch")
+      if settings.enabled {
+        Picker(
+          tr("Lock after"),
+          selection: Binding(get: { settings.delay }, set: { lock.setDelay($0) })
+        ) {
+          // The organisation's delay is the longest the person may choose; shorter ones stay.
+          ForEach(AppLockDelay.allCases.filter { $0.rawValue <= settings.longestDelay.rawValue }, id: \.self) { delay in
+            Text(delay.title).tag(delay)
+          }
+        }
+        .accessibilityIdentifier("appLockDelay")
+      }
+    } header: {
+      Text("Privacy")
+    } footer: {
+      VStack(alignment: .leading, spacing: 6) {
+        if !lock.passcodeAvailable { Text("Set a passcode on this device to use app lock.") }
+        if settings.enabledIsManaged || settings.delayIsManaged { Text("Set by your organization") }
+        Text(
+          """
+          The app lock hides your notes on the screen, also in the app switcher, until you check \
+          with the device. It does not encrypt them: files in iCloud Drive and in other folders stay \
+          readable to anyone who can open them.
+          """)
+      }
     }
   }
 

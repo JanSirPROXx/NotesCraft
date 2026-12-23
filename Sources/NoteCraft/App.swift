@@ -17,6 +17,7 @@ struct NoteDocument: FileDocument {
   }
 }
 @main struct NoteCraftApp: App {
+  @Environment(\.scenePhase) private var scenePhase
   init() {
     #if DEBUG
       if CommandLine.arguments.contains("--ui-test-reset-input") {
@@ -32,6 +33,7 @@ struct NoteDocument: FileDocument {
           Preferences.calculatorRecognition,
           Preferences.tapeColor, Preferences.tapeWidth, Preferences.tapePattern,
           Preferences.straightTape,
+          AppLock.enabledKey, AppLock.delayKey,
           LanguageStore.defaultsKey,
           "appearanceTheme", "appearanceMode", "appearanceAccent", "appearanceSecondary",
           "savedStorages", "activeStorageID", "vaultBookmark", "readingPositions",
@@ -47,7 +49,13 @@ struct NoteDocument: FileDocument {
     #endif
   }
   var body: some Scene {
-    WindowGroup("NotesCraft") { ThemedRoot { VaultRoot() }.readsCompactWidth().pinsWindowSizeForTests() }
-      .commands { WorkspaceCommands() }
+    WindowGroup("NotesCraft") {
+      // The app lock covers the content as the app leaves the foreground, and asks for the device's
+      // check on return (AppLock). A cold start is active without a change, hence the appearance too.
+      ThemedRoot { VaultRoot() }.readsCompactWidth().pinsWindowSizeForTests()
+        .onAppear { AppLock.shared.scenePhaseChanged(scenePhase) }
+        .onChange(of: scenePhase) { AppLock.shared.scenePhaseChanged(scenePhase) }
+    }
+    .commands { WorkspaceCommands() }
   }
 }

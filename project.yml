@@ -89,6 +89,7 @@ targets:
         CFBundleLocalizations: [en, de, fr, es, it]
         LSApplicationCategoryType: public.app-category.productivity
         NSCameraUsageDescription: Take photos and scan paper documents into a notebook.
+        NSFaceIDUsageDescription: NotesCraft uses Face ID to unlock your notes after it was in the background.
         CFBundleDocumentTypes:
           - CFBundleTypeName: NotesCraft Notebook
             CFBundleTypeRole: Editor

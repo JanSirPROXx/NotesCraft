@@ -63,6 +63,8 @@
 	<string>public.app-category.productivity</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos and scan paper documents into a notebook.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>NotesCraft uses Face ID to unlock your notes after it was in the background.</string>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

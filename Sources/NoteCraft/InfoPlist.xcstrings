@@ -65,6 +65,41 @@
           }
         }
       }
+    },
+    "NSFaceIDUsageDescription" : {
+      "comment" : "Shown by iOS when the app lock asks for Face ID to show the notes again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotesCraft verwendet Face ID, um deine Notizen nach einer Pause zu entsperren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotesCraft uses Face ID to unlock your notes after it was in the background."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotesCraft usa Face ID para desbloquear tus notas después de estar en segundo plano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotesCraft utilise Face ID pour déverrouiller vos notes après une mise en arrière-plan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotesCraft usa Face ID per sbloccare le tue note dopo essere stato in background."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
