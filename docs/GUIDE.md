@@ -124,6 +124,12 @@ The library has a free **Marketplace**: themes, sticker packs, page templates an
 **Your templates.** *Save as template* (the overflow menu of a notebook, or the library's menu for it) keeps a copy in the `Templates` folder at the root of the storage, either as an empty form or with its handwriting. The folder is an ordinary folder, so a team that shares a OneDrive or iCloud folder shares its templates. The sheet *New notebook* lists them under *Your templates*; choosing one makes a new, dated notebook in the folder you are in and leaves the template as it was. Saving under a name that is taken asks whether to replace the template or keep both.
 
 Use the overflow menu for import, scan, take photo, paste, PDF forms, paper and page actions, and Settings. Settings (also the gear in the library) holds the preferences in one sheet: scrolling direction, infinite scrolling, adding pages by pulling past the last one, the page number and zoom indicators, Apple Pencil only, fast GPU ink, the pen gestures, stroke stabilization, which tools the toolbar shows and in what order, where undo and redo sit, the storage folder and the version.
+**App lock** (Settings ▸ Privacy) covers the notes until Face ID, Touch ID or the passcode says it is you, at once or up to 15 minutes after the app was left. It hides them on the screen and in the app switcher; it does not encrypt the files.
+
+**Recovered writing.** When a document cannot be saved (the provider is offline, the folder is gone), its writing is kept on the device. The app offers it at the next start: *Restore* saves it as a new document next to the original, *Delete* asks first. Settings that an organisation can preset are listed in [ENTERPRISE.md](ENTERPRISE.md).
+
+**Stroke check** (Settings, on the iPad) counts what became of every touch of Apple Pencil since the app was started. If a stroke is missing, it tells whether the app lost it or never got it.
+
 Navigate document opens a page-number jump, bookmarks and a PDF table of contents.
 **Ink Replay** in the ⋯ menu redraws the current notebook or annotated PDF page stroke by
 stroke. Press Play, drag the timeline to any point, or change speed from ½× to 8×. It works

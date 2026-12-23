@@ -51,7 +51,8 @@ has not been established.
 - Advanced PDF forms: certificate signatures, shared-field behavior and scripted
   calculations. Destination geometry in rotated PDFs with generated appearance pages
   and large-document rendering/import/export profiling.
-- Provider-specific conflict recovery and a recoverable PDF/sidecar save transaction.
+- Provider-specific conflict recovery and a single PDF/sidecar save transaction (what could not be saved is
+  kept as a recovery copy and offered at the next start).
 - Broader editing parity such as audio recording/playback, image cropping, richer text
   formatting, study sets and more template/cover customization.
 - Screenshot comparison on physical iPad sizes and both appearance settings, followed

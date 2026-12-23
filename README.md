@@ -25,6 +25,10 @@ No account, no ads, no tracking.
   <img src="docs/screenshots/readme/mac-notes.jpg" width="100%" alt="NotesCraft on the Mac">
 </p>
 
+## For work
+
+Photos and scans on a page, your own form templates, PDF forms with a drawn signature, and a final copy nobody can edit by accident. If a save fails, your writing is kept and offered again. An app lock with Face ID and settings for device management are described in [NotesCraft for organisations](docs/ENTERPRISE.md).
+
 ## Build
 
 Open `NoteCraft.xcodeproj` in Xcode 16 or newer and run the `NoteCraft-iPad` scheme.
