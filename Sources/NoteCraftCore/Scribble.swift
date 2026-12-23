@@ -8,6 +8,9 @@ import Foundation
 //   - a stroke that is only partly inside but was deliberately scribbled over (long wires,
 //     underlines, table borders) goes entirely too: a stroke is what the pen drew between
 //     touching down and lifting, and erasing half of it leaves ink nobody asked to keep.
+// Joined-up writing goes back and forth as well ("minimum", a resistor), so a path that travels
+// along the line like writing only erases when there is writing under it: taking a word somebody
+// has just written is worse than leaving one they wanted gone.
 extension InkGestures {
   public struct ScratchOutcome: Equatable, Sendable {
     public enum Certainty: Sendable {
@@ -28,6 +31,13 @@ extension InkGestures {
   // A scribble that only crosses long ink needs at least this many reversals, otherwise it
   // is more likely a symbol drawn across a wire than an eraser gesture.
   static let scratchDenseReversals = 5
+  // Upright sweeps that move on sideways by more than this many times their own height read as
+  // writing. An "m" does not get there, a scrub over one letter stays below it.
+  static let writingAdvance = 0.9
+  // Unless they lie this close together (as a share of their height): no letter is that narrow.
+  static let writingPitch = 0.08
+  // How much of the way such a path travels must have covered ink under it to be an eraser.
+  static let writtenOverShare = 0.4
 
   private struct Scribble {
     var path: [Point]
@@ -87,6 +97,7 @@ extension InkGestures {
     var crossed = false
     var closeCall = false
     var affected: [Stroke] = []
+    var covered: [Rect] = []
     // What a covered strip of tape hides cannot be seen, so a scribble is not meant for it.
     let covers = strokes.filter(\.isCover)
     for stroke in strokes {
@@ -98,6 +109,7 @@ extension InkGestures {
         break
       case .remove(let coverage):
         removed = true
+        covered.append(stroke.bounds)
         affected.append(stroke)
         closeCall = closeCall || coverage < scratchComfortableCoverage
       case .crossed:
@@ -106,6 +118,7 @@ extension InkGestures {
       }
     }
     guard removed || crossed else { return nil }
+    if zone.runsLikeWriting, zone.share(of: covered) < writtenOverShare { return nil }
     // Only crossing long ink with a loose scribble: that is how a symbol drawn across a wire
     // looks, so it stays a drawing. A dense scrub is unmistakable and does erase the wire.
     if !removed && scribble.reversals < scratchDenseReversals { return nil }
@@ -135,6 +148,7 @@ extension InkGestures {
     }
     var segments: [Segment] = []
     var radius = 3.0
+    var runsLikeWriting = false
     var minX = 0.0
     var maxX = 0.0
     var minY = 0.0
@@ -183,9 +197,28 @@ extension InkGestures {
         let across = path.map { ($0.x * -dy + $0.y * dx) / norm }
         let extent = across.max()! - across.min()!
         gap = extent / Double(max(1, sweep))
+        let height = norm / Double(sweep + 1)
+        runsLikeWriting =
+          abs(dy) > abs(dx) * 0.8 && extent > height * InkGestures.writingAdvance
+          && gap > height * InkGestures.writingPitch
       }
       radius = min(16, max(3, gap * 0.6))
       buildGrid()
+    }
+
+    // How much of the path's width has one of these boxes under it.
+    func share(of boxes: [Rect]) -> Double {
+      var total = 0.0
+      var reached = minX
+      for box in boxes.sorted(by: { $0.x < $1.x }) {
+        let from = max(reached, box.x)
+        let to = min(maxX, box.x + box.width)
+        if to > from {
+          total += to - from
+          reached = to
+        }
+      }
+      return total / max(1, maxX - minX)
     }
 
     private func cell(_ value: Double, origin: Double, count: Int) -> Int {
