@@ -124,6 +124,14 @@ targets:
     sources: [Tests/NoteCraftUITests]
     dependencies:
       - target: NoteCraft
+  # Runs inside the app on the simulator: UIKit code `swift test` cannot reach, driven with made-up
+  # touches of Pencil, which no simulator and no UI test can produce.
+  NoteCraftInputTests:
+    type: bundle.unit-test
+    supportedDestinations: [iOS]
+    sources: [Tests/NoteCraftInputTests]
+    dependencies:
+      - target: NoteCraft
   # The Mac build is only driven for its screenshots; the other UI tests use iOS-only gestures.
   NoteCraftMacUITests:
     type: bundle.ui-testing
@@ -145,9 +153,10 @@ schemes:
     build:
       targets:
         NoteCraft: all
+        NoteCraftInputTests: [test]
         NoteCraftUITests: [test]
     test:
-      targets: [NoteCraftUITests]
+      targets: [NoteCraftInputTests, NoteCraftUITests]
   NoteCraft-Mac:
     build:
       targets:

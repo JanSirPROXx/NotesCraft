@@ -98,7 +98,9 @@ finger navigation, opt-in finger ink, erase/undo, reopen, pull-to-add-page, thum
 duplication, both paging directions, transient page indicators, notebook pinch zoom,
 immediate image source selection, library rename/duplicate/trash/restore, page-number
 navigation, whiteboard drawing/zoom and last-storage/page restoration after app relaunch. Simulator input does
-not establish physical Pencil or palm behavior.
+not establish physical Pencil or palm behavior. `NoteCraftInputTests` drives the canvas with made-up Pencil
+touches (cancelled, overlapping, on a page still being built), which proves the rules, not the feel;
+Settings ▸ Stroke check counts what became of every touch on a real iPad.
 
 - Notebooks and whiteboards offer blank, lined, dotted, large squares and 5 mm / 2.5 mm graph backgrounds; notebooks also offer weekly planner paper. Backgrounds can be changed on existing pages without changing ink, images or page dimensions, and applied across non-PDF pages. Whiteboard patterns continue across negative and distant canvas coordinates and PDF exports. New notebook pages inherit the current paper selection.
 

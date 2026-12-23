@@ -292,6 +292,9 @@ enum PencilAction {
       let pencil = UIPencilInteraction()
       pencil.delegate = view
       view.addInteraction(pencil)
+      // iPadOS turns handwriting into text wherever Pencil writes near a text field, and holds back
+      // or takes quick strokes to find out whether they are for it. On paper every stroke is ink.
+      view.addInteraction(UIScribbleInteraction(delegate: view))
       view.addGestureRecognizer(
         UIHoverGestureRecognizer(target: view, action: #selector(DrawingView.hover(_:))))
       return view
@@ -310,7 +313,9 @@ enum PencilAction {
     }
   }
   @MainActor
-  final class DrawingView: UIView, UIPencilInteractionDelegate, UIGestureRecognizerDelegate {
+  final class DrawingView: UIView, UIPencilInteractionDelegate, UIGestureRecognizerDelegate,
+    UIScribbleInteractionDelegate
+  {
     var configuration: CanvasConfiguration? {
       didSet {
         // A pen stroke that was only appended changes the pixels inside its own box: repainting
@@ -604,7 +609,9 @@ enum PencilAction {
         self.metalInk?.clear()
       }
     }
+    // The touch that writes, and the rules for what becomes of its stroke.
     private var activeTouch: UITouch?
+    private var capture = StrokeCapture<ObjectIdentifier>()
     private var pencilSeen = false
     private var pullStarted: TimeInterval?
     private var pullTriggered = false
@@ -667,48 +674,78 @@ enum PencilAction {
       // A contact whose end this view never heard of (it went to another view) must not count.
       fingersDown = fingersDown.filter { $0.phase != .ended && $0.phase != .cancelled }
       for touch in touches where Self.isFingerLike(touch) { fingersDown.insert(touch) }
+      if let pencil = touches.first(where: { $0.type == .pencil }) {
+        penBegan(pencil, with: event)
+        return
+      }
       guard let configuration else { return }
-      let pencil = touches.first { $0.type == .pencil }
       // The hand that rests on the glass is not a touch on the page: it must not dismiss anything.
-      if pencil != nil || touches.contains(where: { !PalmGuard.shared.isHand($0) }) {
-        configuration.onTouchDown?()
+      if touches.contains(where: { !PalmGuard.shared.isHand($0) }) { configuration.onTouchDown?() }
+      // A finger never inks while Pencil-only is on, but it must still operate objects:
+      // tapping images/text/elements and dragging an existing lasso selection.
+      guard activeTouch == nil,
+        let touch = touches.first(where: { Self.isFingerLike($0) && !PalmGuard.shared.isHand($0) })
+      else { return }
+      let operatesObjects =
+        [.readOnly, .image, .text, .elements].contains(configuration.tool)
+        || (Self.manipulatingTools.contains(configuration.tool)
+          && !configuration.selection.isEmpty
+          && selectionHit(at: sample(touch).point, configuration,
+            allowsShapeMove: canMoveShape(with: touch, configuration)) != nil)
+      guard operatesObjects || (!pencilSeen && !configuration.pencilOnly) else { return }
+      start(touch, pencil: false)
+    }
+    // Pencil came down on this page. Also called for a touch the page never got itself, see
+    // `TouchObserver.route`.
+    func penBegan(_ pencil: UITouch, with event: UIEvent?) {
+      guard let configuration else { return }
+      configuration.onTouchDown?()
+      if !pencilSeen {
+        pencilSeen = true
+        configuration.onPencilDetected?()
       }
-      if let pencil {
-        if !pencilSeen {
-          pencilSeen = true
-          configuration.onPencilDetected?()
-        }
-        resetInput()
-        activeTouch = pencil
-        configureScrolling()
+      start(pencil, pencil: true)
+      configureScrolling()
+    }
+    private func start(_ touch: UITouch, pencil: Bool) {
+      let open = capture.begin(
+        ObjectIdentifier(touch), pencil: pencil, fromCorner: pencil && Self.isInSystemCorner(touch))
+      if open == .keep {
+        // The end of the stroke before this one has not been reported yet (both can arrive together
+        // when the main thread was busy): it is finished first, not wiped.
+        InkLog.shared.tally.keptAfterOverlap += 1
+        finishStroke()
       } else {
-        // A finger never inks while Pencil-only is on, but it must still operate objects:
-        // tapping images/text/elements and dragging an existing lasso selection.
-        guard activeTouch == nil,
-          let touch = touches.first(where: { Self.isFingerLike($0) && !PalmGuard.shared.isHand($0) })
-        else { return }
-        let operatesObjects =
-          [.readOnly, .image, .text, .elements].contains(configuration.tool)
-          || (Self.manipulatingTools.contains(configuration.tool)
-            && !configuration.selection.isEmpty
-            && selectionHit(at: sample(touch).point, configuration,
-              allowsShapeMove: canMoveShape(with: touch, configuration)) != nil)
-        guard operatesObjects || (!pencilSeen && !configuration.pencilOnly) else { return }
         resetInput()
-        activeTouch = touch
       }
-      if let activeTouch {
-        InkActivity.shared.began()
-        append(activeTouch)
-      }
+      activeTouch = touch
+      InkActivity.shared.began()
+      append(touch)
+      guard let configuration else { return }
       if configuration.tool == .pen { invalidateInk() }
       // A finger that grabbed a selection handle must move it instead of scrolling the page.
-      if input.moveStart != nil { configureScrolling() }
+      if input.moveStart != nil, !pencil { configureScrolling() }
       updateDisplayLink()
       // Plain pen ink lives on the GPU/overlay layer: repainting the page at the moment the first
       // ink should appear would only delay it.
       if !(configuration.tool == .pen && input.moveStart == nil) { setNeedsDisplay() }
     }
+    private static func isInSystemCorner(_ touch: UITouch) -> Bool {
+      guard let window = touch.window else { return false }
+      let screen = window.screen.coordinateSpace
+      let p = window.convert(touch.location(in: window), to: screen)
+      return StrokeCapture<ObjectIdentifier>.isSystemCorner(
+        Point(p.x, p.y), screen: Point(screen.bounds.width, screen.bounds.height))
+    }
+    // A touch whose end was never reported must not keep the fingers off the paper for good.
+    private var pencilIsWriting: Bool {
+      guard capture.pencilIsWriting, let phase = activeTouch?.phase else { return false }
+      return phase != .ended && phase != .cancelled
+    }
+    // The canvas takes every stroke of Pencil as ink; it is never a place to write text.
+    func scribbleInteraction(
+      _ interaction: UIScribbleInteraction, shouldBeginAt location: CGPoint
+    ) -> Bool { false }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
       guard let touch = activeTouch, touches.contains(touch) else { return }
       // A finger that spreads into the heel of a hand was the hand all along.
@@ -716,7 +753,7 @@ enum PencilAction {
         cancelActiveTouch()
         return
       }
-      for sample in event?.coalescedTouches(for: touch) ?? [touch] { append(sample) }
+      appendAll(of: touch, with: event)
       predictedSamples =
         input.held == nil && input.moveStart == nil
         ? smoothedPrediction(from: event?.predictedTouches(for: touch) ?? []) : []
@@ -749,9 +786,24 @@ enum PencilAction {
     }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
       fingersDown.subtract(touches)
-      guard let touch = activeTouch, touches.contains(touch) else { return }
+      guard let touch = activeTouch, touches.contains(touch), capture.end(ObjectIdentifier(touch))
+      else { return }
+      // A quick tick can be over within one frame: what lies between its two ends then comes with
+      // the last event.
+      appendAll(of: touch, with: event)
+      if touch.type == .pencil { InkLog.shared.tally.finished += 1 }
+      finishStroke()
+      configureScrolling()
+    }
+    // Every sample the system collected since the last event, not only the newest.
+    private func appendAll(of touch: UITouch, with event: UIEvent?) {
+      let collected = event?.coalescedTouches(for: touch) ?? []
+      for sample in collected { append(sample) }
+      if collected.last.map({ $0.timestamp < touch.timestamp }) ?? true { append(touch) }
+    }
+    // Commits what is on the paper and leaves the canvas ready for the next touch.
+    private func finishStroke() {
       InkActivity.shared.ended()
-      append(touch)
       // Measured before `finish` empties the samples. The committed stroke is drawn into the page
       // cache by the model update, which repaints the same box; this covers the moment before.
       var inkRect: CGRect?
@@ -761,16 +813,42 @@ enum PencilAction {
         inkRect = viewRect(of: samples, width: configuration.width, in: configuration)
       }
       finish()
+      if activeTouch?.type == .pencil { keepWarm() }
       activeTouch = nil
-      configureScrolling()
       if let inkRect { setNeedsDisplay(inkRect) } else { setNeedsDisplay() }
     }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
       fingersDown.subtract(touches)
       guard let touch = activeTouch, touches.contains(touch) else { return }
-      cancelActiveTouch()
+      // The system took the touch away (a multi-finger gesture it saw in the resting hand, a
+      // notification, a recognizer of another view). The ink that is on the paper stays.
+      guard let outcome = capture.cancel(ObjectIdentifier(touch)) else { return }
+      let keeps = outcome == .keep && laysInk
+      if touch.type == .pencil {
+        if keeps {
+          InkLog.shared.tally.keptAfterCancel += 1
+        } else {
+          InkLog.shared.tally.systemGestures += 1
+        }
+      }
+      if keeps {
+        finishStroke()
+        configureScrolling()
+      } else {
+        dropStroke()
+      }
     }
+    // A finger's touch is given up: it was the hand all along.
     private func cancelActiveTouch() {
+      if let activeTouch { _ = capture.cancel(ObjectIdentifier(activeTouch)) }
+      dropStroke()
+    }
+    // Whether the stroke under way puts something on the page, rather than selecting or moving.
+    private var laysInk: Bool {
+      guard let tool = configuration?.tool, input.moveStart == nil else { return false }
+      return [.pen, .highlighter, .shapes, .tape, .eraser].contains(tool)
+    }
+    private func dropStroke() {
       InkActivity.shared.ended()
       // What the eraser already wiped from the screen has to stay gone; dropping the gesture would
       // bring the ink back as soon as the page is redrawn.
@@ -882,6 +960,7 @@ enum PencilAction {
       guard onLongPress(point) else { return }
       // A finger that is allowed to ink would otherwise leave a dot behind the menu.
       if let touch = activeTouch, Self.isFingerLike(touch) {
+        _ = capture.cancel(ObjectIdentifier(touch))
         InkActivity.shared.ended()
         resetInput()
         activeTouch = nil
@@ -911,8 +990,11 @@ enum PencilAction {
       }
       return accepted
     }
-    // Nothing the finger does here starts while the writing hand or Pencil is on the glass.
+    // Nothing the finger does here starts while the writing hand or Pencil is on the glass. UIKit
+    // asks the touched view about the recognizers of the views around it too, so while Pencil writes
+    // no recognizer of the app or of a system container can begin and take the stroke away.
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      if pencilIsWriting { return false }
       if gestureRecognizer === boardPan || gestureRecognizer === boardPinch
         || gestureRecognizer === fingerTap || gestureRecognizer === fingerHold,
         !PalmGuard.shared.allowsGesture()
@@ -931,6 +1013,8 @@ enum PencilAction {
         boardPinch.delegate = self
         addGestureRecognizer(boardPan)
         addGestureRecognizer(boardPinch)
+        // A whiteboard is not inside the notebook view, which watches the hand for its pages.
+        if board { addGestureRecognizer(TouchObserver()) }
         fingerTap.allowedTouchTypes = Self.fingerTouchTypes
         fingerTap.cancelsTouchesInView = false
         fingerTap.delegate = self
@@ -1038,14 +1122,33 @@ enum PencilAction {
     // leave it alone: a second draw in the same frame (after a late force estimate, say) finds
     // both drawables taken and blocks the main thread in `nextDrawable` until the next vsync.
     private(set) var drawsInkFromUpdateLink = false
+    // Between the strokes of a word the link keeps running: started anew for each of them, the first
+    // ink of every stroke would wait for it.
+    private var warmUntil: TimeInterval = 0
+    private var coolDown: Task<Void, Never>?
+    private static let warmth = 1.0
+    private func keepWarm() {
+      warmUntil = ProcessInfo.processInfo.systemUptime + Self.warmth
+      guard coolDown == nil else { return }
+      coolDown = Task { @MainActor [weak self] in
+        while let self, !Task.isCancelled {
+          let left = self.warmUntil - ProcessInfo.processInfo.systemUptime
+          if left <= 0 { break }
+          try? await Task.sleep(for: .seconds(left))
+        }
+        guard let self, !Task.isCancelled else { return }
+        self.coolDown = nil
+        self.updateDisplayLink()
+      }
+    }
     private func updateLowLatencyDispatch() {
       // UIUpdateLink does not exist in Mac Catalyst, where there is no Pencil to dispatch early.
       #if !targetEnvironment(macCatalyst)
         guard #available(iOS 18.0, *), let link = updateLink as? UIUpdateLink else { return }
-        let inking =
-          activeTouch?.type == .pencil
-          && [.pen, .highlighter].contains(configuration?.tool)
-          && input.moveStart == nil
+        let writes = [.pen, .highlighter].contains(configuration?.tool)
+        let down = activeTouch?.type == .pencil && input.moveStart == nil
+        let inking = writes && (down || ProcessInfo.processInfo.systemUptime < warmUntil)
+        guard link.isEnabled != inking else { return }
         link.wantsLowLatencyEventDispatch = inking
         link.requiresContinuousUpdates = inking
         link.isEnabled = inking
@@ -1069,7 +1172,11 @@ enum PencilAction {
       updateLink = nil
       drawsInkFromUpdateLink = false
       guard window != nil else {
+        coolDown?.cancel()
+        coolDown = nil
+        rescueStroke()
         activeTouch = nil
+        capture = StrokeCapture()
         resetInput()
         cachedPage = nil
         observedScroll?.panGestureRecognizer.removeTarget(
@@ -1101,6 +1208,18 @@ enum PencilAction {
         }
       #endif
       updateDisplayLink()
+    }
+    // The page left the screen under the pen (the window was closed, the notebook laid out anew).
+    // The owner is told a moment later: this can run in the middle of an update of its views.
+    private func rescueStroke() {
+      guard capture.pencilIsWriting, let configuration, configuration.tool == .pen,
+        input.held == nil, input.moveStart == nil, !samples.isEmpty
+      else { return }
+      InkActivity.shared.ended()
+      InkLog.shared.tally.keptAfterCancel += 1
+      var stroke = rawInk(configuration)
+      stroke.calculator = configuration.calculator
+      DispatchQueue.main.async { configuration.onStroke(stroke) }
     }
     // Apple Pencil (USB-C) has no pressure sensor and reports a force of 0: read as a measured 0
     // that would draw every stroke at its thinnest. Until a Pencil has reported force, its
@@ -2327,7 +2446,7 @@ extension DrawingView {
       false
     #endif
   }
-  private func rawInk(_ configuration: CanvasConfiguration) -> Stroke {
+  fileprivate func rawInk(_ configuration: CanvasConfiguration) -> Stroke {
     var ink = samples
     if configuration.tool == .pen, let raw = input.lastRaw, let last = ink.last, raw != last.point {
       ink.append(Sample(point: raw, pressure: last.pressure, altitude: last.altitude))

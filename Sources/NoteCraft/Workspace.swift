@@ -1140,6 +1140,17 @@ struct Workspace: View {
     }.frame(width: 160).background(Color.theme(.surface))
       .accessibilityIdentifier("pageSidebar")
   }
+  // The page a canvas acts on becomes the current one. Writing on the blank page after the last one
+  // makes it a page of the notebook first. False when there is no such page (any more).
+  private func reach(_ index: Int) -> Bool {
+    if index == notebook.pages.count, let next = trailingPage {
+      trailingPage = nil
+      appendPage(next)
+    }
+    guard notebook.pages.indices.contains(index) else { return false }
+    if activePage != index { activePage = index }
+    return true
+  }
   // Kept out of `pageView`: one expression holding every canvas callback is too big for the type checker.
   private func canvasConfiguration(
     _ p: Page, index: Int, boardHeight: Double?, viewScale: Double
@@ -1150,7 +1161,7 @@ struct Workspace: View {
         color: color, width: width, style: tool == .calculator ? .ballpoint : penStyle,
         pencilOnly: pencilOnly, selection: index == activePage ? selection : [],
         onStroke: { stroke in
-          activePage = index
+          guard reach(index) else { return }
           let s = stroke
           if tool == .shapes {
             selection = s.tool == .shapes ? [s.id] : []
@@ -1176,7 +1187,7 @@ struct Workspace: View {
           if s.calculator { requestCalculation(after: s, pageIndex: index) }
         },
         onGesture: { points in
-          activePage = index
+          guard reach(index) else { return }
           if tool == .eraser {
             edit { package in
               package.notebook.pages[index].strokes = Editing.erase(
@@ -1196,7 +1207,7 @@ struct Workspace: View {
           }
         },
         onTap: { point in
-          activePage = index
+          guard reach(index) else { return }
           insertPoint = point
           // Reading is when tape is used: a tap peels a strip back, anywhere else it follows a link.
           if tool == .readOnly, !toggleTape(at: point, pageIndex: index, tolerance: 8 / viewScale) {
@@ -1226,14 +1237,14 @@ struct Workspace: View {
         }, viewport: boardHeight == nil ? nil : boardViewport,
         onViewportChange: { boardViewport = $0 },
         onTranslateSelection: { delta in
-          activePage = index
+          guard reach(index) else { return }
           edit { package in
             package.notebook.pages[index] = InkGestures.translate(
               package.notebook.pages[index], ids: selection, by: delta)
           }
         },
         onTransformSelection: { transform in
-          activePage = index
+          guard reach(index) else { return }
           edit { package in
             package.notebook.pages[index] = InkGestures.transform(
               package.notebook.pages[index],
@@ -1262,6 +1273,7 @@ struct Workspace: View {
         },
         onLoopHold: circleToLasso && tool == .pen
           ? { point in
+            guard reach(index) else { return false }
             // Judged against the page as it is now, like a scribble.
             let current = document.package.notebook.pages[index]
             guard
@@ -1291,7 +1303,7 @@ struct Workspace: View {
           if pasteSpot != nil { pasteSpot = nil }
           if scribbleHint != nil { scribbleHint = nil }
         },
-        onPencilDetected: { pencilOnly = true },
+        onPencilDetected: { if !pencilOnly { pencilOnly = true } },
         onPencilAction: { action in
           switch action {
           case .switchEraser:

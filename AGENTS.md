@@ -34,6 +34,16 @@ Coordinates are PDF points everywhere in the model. Views convert through `ViewT
    On a page in tiles the Metal view covers only the part of the page that is on screen, at the page's tile density, and is placed when a stroke starts (`placeGPUInkWindow`): the drawable is a screen of pixels at any zoom, and the live ink is as sharp as the committed ink.
 4. On touch end the stroke is stored as `pendingStroke`, handed to `onStroke`, and drawn straight into the page cache or tiles once the model update arrives, so no full re-render is needed.
 
+Rules that keep every stroke (`StrokeCapture` in Core, tested; UIKit side in `DrawingView`):
+- What Pencil has put on the paper stays there. A Pencil stroke whose touch is cancelled, overtaken by the next one before its end was reported, or whose page leaves the window is committed, not dropped. Only a finger's stroke, a selection under way and a Pencil swipe out of a bottom corner (Quick Note, screenshot) are given up.
+- The canvas refuses Scribble (`UIScribbleInteraction`): iPadOS otherwise holds back or takes quick strokes near a text field. Text fields over a page keep it.
+- While Pencil writes, `gestureRecognizerShouldBegin` refuses every recognizer, also those of the views around the canvas.
+- Pencil on a page that is still a blank sheet, or on the blank page after the last one, builds that page and is passed on to it (`TouchObserver.route`).
+- A tile on its way is not asked for again because a stroke was added: `InkJournal` keeps those strokes and puts them on the tile when it arrives, and a picture of them lies above the tiles until then. Without it, a full page never catches up with quick writing and the ink vanishes after the pen lifts.
+- Scribble to erase never fires for joined-up writing ("minimum") across a line, a dot or a border: a path that runs like writing needs covered ink under 40 % of its way (`ScribbleWritingTests`).
+- `InkLog` counts what became of every Pencil touch, shown in Settings ▸ Stroke check. A new way to end a stroke has to count itself.
+- `Tests/NoteCraftInputTests` runs in the app on the simulator and drives the canvas with made-up Pencil touches; a UI test can only make fingers.
+
 Rules that keep latency low:
 - Invalidate with dirty rects (`setNeedsDisplay(_:)`), never the whole view, while drawing.
 - Do not rebuild `cachedPage` or the tiles, or run SwiftUI state changes per touch sample.
@@ -126,6 +136,7 @@ One app target (`NoteCraft`, bundle ID `ch.skyware.notescraft`) for iPhone and i
 ```sh
 swift build                      # macOS package build
 swift test                       # core, rendering and vault tests (macOS)
+# Pencil input inside the app: add -only-testing:NoteCraftInputTests to the iPad test command
 xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad \
   -destination 'platform=iOS Simulator,name=iPad Pro 11-inch (M5)' build
 xcodebuild ... test              # includes the iPad UI tests

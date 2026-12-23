@@ -125,7 +125,9 @@
     }
   }
 
-  @MainActor final class NotebookDocumentController: UIViewController, UIScrollViewDelegate {
+  @MainActor final class NotebookDocumentController: UIViewController, UIScrollViewDelegate,
+    UIScribbleInteractionDelegate
+  {
     private let scroll = DocumentScrollView()
     // The zoomed surface: every page sits on it at fit size, and the scroll view scales it.
     private let surface = UIView()
@@ -162,6 +164,9 @@
     private var lastSelected = -1
     // The paper was gliding when Pencil came down and was stopped where it was.
     private var stoppedForInk = false
+    // The blank sheet Pencil came down on, already replaced by its page. It stays in the view until
+    // the pen lifts, because UIKit gives up a touch whose view is gone.
+    private var touchedSheet: UIView?
 
     private var zoom: CGFloat { scroll.zoomScale }
     private var columns: Bool { props?.axis != .horizontal }
@@ -184,7 +189,9 @@
       configureGestures()
       let observer = TouchObserver()
       observer.onPencil = { [weak self] down in self?.pencilChanged(down: down) }
+      observer.route = { [weak self] touch in self?.canvas(for: touch) }
       view.addGestureRecognizer(observer)
+      view.addInteraction(UIScribbleInteraction(delegate: self))
       scroll.onBoundsChange = { [weak self] in self?.applyLayout() }
       scroll.addSubview(surface)
       view.addSubview(scroll)
@@ -475,21 +482,29 @@
           continue
         }
         built += 1
-        scales[id] = canvasDensity(for: frame)
-        let host = UIHostingController(rootView: rootView(index, id, frame.size))
-        host.safeAreaRegions = []
-        host.view.backgroundColor = .clear
-        host.view.frame = frame
-        addChild(host)
-        surface.addSubview(host.view)
-        host.didMove(toParent: self)
-        hosts[id] = host
-        if let placeholder = placeholders[id] {
-          placeholder.removeFromSuperview()
-          placeholders[id] = nil
-        }
+        build(index)
       }
       if deferred { scheduleSync() }
+    }
+
+    private func build(_ index: Int) {
+      guard let props, props.ids.indices.contains(index) else { return }
+      let id = props.ids[index]
+      let f = layout.frames[index]
+      let frame = CGRect(x: f.x, y: f.y, width: f.width, height: f.height)
+      scales[id] = canvasDensity(for: frame)
+      let host = UIHostingController(rootView: rootView(index, id, frame.size))
+      host.safeAreaRegions = []
+      host.view.backgroundColor = .clear
+      host.view.frame = frame
+      addChild(host)
+      surface.addSubview(host.view)
+      host.didMove(toParent: self)
+      hosts[id] = host
+      if let placeholder = placeholders[id] {
+        placeholder.removeFromSuperview()
+        placeholders[id] = nil
+      }
     }
 
     private func intersectsVisible(_ frame: Rect, _ rect: Rect) -> Bool {
@@ -531,6 +546,54 @@
         host.rootView = rootView(index, id, size, state: state)
       }
       syncHosts()
+    }
+
+    // MARK: Pencil on paper that was not ready
+
+    // The page that takes a stroke of Pencil which came down on the notebook but not on a canvas:
+    // the page is still a blank sheet waiting to be built, or it is the blank one after the last. A
+    // touch on a control that lies over a page stays with the control.
+    private func canvas(for touch: UITouch) -> DrawingView? {
+      guard let props, laidOut, layout.count == props.ids.count, let hit = touch.view else {
+        return nil
+      }
+      let trailing = props.trailingIndex.flatMap { hosts[props.ids[$0]]?.view }
+      guard hit === scroll || hit === surface || hit === trailing
+        || placeholders.values.contains(where: { $0 === hit })
+      else { return nil }
+      let p = touch.location(in: surface)
+      guard let index = layout.frames.firstIndex(where: {
+        CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height).contains(p)
+      }) else { return nil }
+      let id = props.ids[index]
+      if hosts[id] == nil {
+        if let sheet = placeholders.removeValue(forKey: id) {
+          touchedSheet?.removeFromSuperview()
+          touchedSheet = sheet
+        }
+        build(index)
+      }
+      guard let view = hosts[id]?.view else { return nil }
+      view.layoutIfNeeded()
+      return Self.canvas(in: view)
+    }
+    private static func canvas(in view: UIView) -> DrawingView? {
+      if let canvas = view as? DrawingView { return canvas }
+      for child in view.subviews {
+        if let found = canvas(in: child) { return found }
+      }
+      return nil
+    }
+    // Text boxes on a page take handwriting as text; the paper between and under them does not.
+    func scribbleInteraction(
+      _ interaction: UIScribbleInteraction, shouldBeginAt location: CGPoint
+    ) -> Bool {
+      var hit = view.hitTest(location, with: nil)
+      while let current = hit, current !== view {
+        if current is any UITextInput { return true }
+        hit = current.superview
+      }
+      return false
     }
 
     // MARK: navigation
@@ -659,6 +722,10 @@
     // Ink goes on paper that stands still. A glide (a flick, a page turn) is stopped when Pencil
     // touches, and a row that was left between two pages settles on one when Pencil lifts.
     private func pencilChanged(down: Bool) {
+      if !down {
+        touchedSheet?.removeFromSuperview()
+        touchedSheet = nil
+      }
       if down {
         guard scroll.isDecelerating || animatingTo != nil else { return }
         animatingTo = nil

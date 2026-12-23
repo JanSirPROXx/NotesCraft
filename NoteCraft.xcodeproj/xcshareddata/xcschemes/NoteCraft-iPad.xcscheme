@@ -29,6 +29,20 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "6C648C30C786066821E41516"
+               BuildableName = "NoteCraftInputTests.xctest"
+               BlueprintName = "NoteCraftInputTests"
+               ReferencedContainer = "container:NoteCraft.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "A60E630F27D8B4ACDCFE9250"
                BuildableName = "NoteCraftUITests.xctest"
                BlueprintName = "NoteCraftUITests"
@@ -53,6 +67,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "6C648C30C786066821E41516"
+               BuildableName = "NoteCraftInputTests.xctest"
+               BlueprintName = "NoteCraftInputTests"
+               ReferencedContainer = "container:NoteCraft.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
          <TestableReference
             skipped = "NO"
             parallelizable = "NO">

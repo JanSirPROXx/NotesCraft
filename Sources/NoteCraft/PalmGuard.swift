@@ -78,12 +78,23 @@
     }
   }
 
+  // What became of the touches of Pencil, shown in Settings (`InkTally`).
+  @MainActor final class InkLog {
+    static let shared = InkLog()
+    var tally = InkTally()
+  }
+
   // Sees every touch over the view it is added to and recognizes nothing: it never delays,
   // cancels or prevents a touch or another recognizer, so the ink and the scroll view behave as
   // without it.
   @MainActor final class TouchObserver: UIGestureRecognizer {
     // Pencil came down (true) or lifted (false) somewhere over the view.
     var onPencil: ((Bool) -> Void)?
+    // Pencil came down on something that is neither a page nor a control (a page that is still being
+    // built, a blank page that is not part of the notebook yet): the page that takes the stroke. The
+    // touch is then passed on from here, since UIKit never moves a touch to another view.
+    var route: ((UITouch) -> DrawingView?)?
+    private var routed: (touch: UITouch, canvas: DrawingView)?
     private var live = 0
 
     init() {
@@ -108,13 +119,48 @@
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
       live += touches.count
       PalmGuard.shared.began(touches)
-      if touches.contains(where: { $0.type == .pencil }) { onPencil?(true) }
+      guard let pencil = touches.first(where: { $0.type == .pencil }) else { return }
+      InkLog.shared.tally.touches += 1
+      onPencil?(true)
+      guard !Self.isOnPage(pencil) else { return }
+      if let canvas = route?(pencil) {
+        InkLog.shared.tally.rerouted += 1
+        routed = (pencil, canvas)
+        canvas.penBegan(pencil, with: event)
+      } else {
+        InkLog.shared.tally.onControls += 1
+      }
+    }
+    private static func isOnPage(_ touch: UITouch) -> Bool {
+      var view = touch.view
+      while let current = view {
+        if current is DrawingView { return true }
+        view = current.superview
+      }
+      return false
     }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
       PalmGuard.shared.moved(touches)
+      if let routed, touches.contains(routed.touch) {
+        routed.canvas.touchesMoved([routed.touch], with: event)
+      }
     }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { finish(touches) }
+    override func touchesEstimatedPropertiesUpdated(_ touches: Set<UITouch>) {
+      // Force and tilt of a stroke that was passed on; the canvas knows its own samples.
+      routed?.canvas.touchesEstimatedPropertiesUpdated(touches)
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+      if let routed, touches.contains(routed.touch) {
+        self.routed = nil
+        routed.canvas.touchesEnded([routed.touch], with: event)
+      }
+      finish(touches)
+    }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+      if let routed, touches.contains(routed.touch) {
+        self.routed = nil
+        routed.canvas.touchesCancelled([routed.touch], with: event)
+      }
       finish(touches)
     }
     private func finish(_ touches: Set<UITouch>) {
@@ -129,6 +175,11 @@
     override func reset() {
       super.reset()
       live = 0
+      // Taken out of the touch sequence without a word: the stroke it passed on is closed.
+      if let routed {
+        self.routed = nil
+        routed.canvas.touchesCancelled([routed.touch], with: nil)
+      }
     }
   }
 #endif
