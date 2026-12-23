@@ -17,17 +17,22 @@ public enum AppLockDelay: Int, CaseIterable, Sendable {
 // which is why nothing here stops a save), so this decides when the cover comes and goes, and nothing
 // else. It is pure so that the rules can be tested without a device.
 //
-// The app leaves the foreground in two steps: `inactive` (the app switcher, Control Centre, a system
-// sheet) and `background`. The cover is shown from the first step on, because the system takes its
-// picture of the app at that moment and the content must not be in it. The lock itself is decided
-// when the app is back: after the delay, measured from the first time it left.
+// The app leaves the foreground in two steps, and they mean different things. `inactive` is the app
+// switcher, Control Centre, a system question, and also the device's own check: the cover is shown,
+// because the system takes its picture of the app at that moment, but nothing is locked, or the check
+// itself would lock the app again as soon as it has succeeded. `background` is an absence: the delay is
+// measured from its start, and the lock is decided when the app is back.
 public struct AppLockPolicy: Equatable, Sendable {
   public private(set) var enabled: Bool
   public private(set) var delay: AppLockDelay
   // True while the content is hidden until the person authenticates.
   public private(set) var locked: Bool
-  // When the app first left the foreground in the current absence; nil while it is in front.
+  // Whether the app is not in front, and since when it is in the background.
+  private var away = false
   private var leftAt: Date?
+  // The device is asked once for each absence. A check the person cancels ends with the app in front
+  // again: asking then would put the same question on the screen for ever. The cover has a button.
+  private var asked = false
 
   public init(enabled: Bool = false, delay: AppLockDelay = .immediately) {
     self.enabled = enabled
@@ -38,12 +43,13 @@ public struct AppLockPolicy: Equatable, Sendable {
   }
 
   // Whether the cover must be on the screen now.
-  public var covering: Bool { enabled && (locked || leftAt != nil) }
+  public var covering: Bool { enabled && (locked || away) }
 
   public mutating func setEnabled(_ on: Bool) {
     enabled = on
     if !on {
       locked = false
+      away = false
       leftAt = nil
     }
   }
@@ -52,20 +58,32 @@ public struct AppLockPolicy: Equatable, Sendable {
     self.delay = delay
   }
 
-  // The app has left the foreground. Only the first step records the time, so a move from inactive
-  // to background does not restart the delay.
-  public mutating func didResignActive(at now: Date) {
-    guard enabled, leftAt == nil else { return }
-    leftAt = now
+  // The app is not in front, but has not left the screen (or has not left it yet).
+  public mutating func didResignActive() {
+    guard enabled else { return }
+    away = true
   }
 
-  // The app is in front again. It locks if it was away for at least the delay.
-  public mutating func didBecomeActive(at now: Date) {
-    defer { leftAt = nil }
-    guard enabled, let leftAt else { return }
-    if delay == .immediately || now.timeIntervalSince(leftAt) >= delay.seconds {
-      locked = true
+  // The app has left the screen. Only the first step records the time.
+  public mutating func didEnterBackground(at now: Date) {
+    guard enabled else { return }
+    away = true
+    asked = false
+    if leftAt == nil { leftAt = now }
+  }
+
+  // The app is in front again. It locks if it was in the background for at least the delay, also when
+  // the clock was set back meanwhile. Returns whether to ask the device now.
+  public mutating func didBecomeActive(at now: Date) -> Bool {
+    away = false
+    if enabled, let leftAt {
+      let absence = now.timeIntervalSince(leftAt)
+      if absence >= delay.seconds || absence < 0 { locked = true }
     }
+    leftAt = nil
+    guard enabled, locked, !asked else { return false }
+    asked = true
+    return true
   }
 
   // The device authenticated the person (or the lock was switched off by them).

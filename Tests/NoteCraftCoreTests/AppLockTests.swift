@@ -17,12 +17,21 @@ private let start = Date(timeIntervalSinceReferenceDate: 0)
   #expect(!policy.covering)
 }
 
+// `#expect` cannot call what changes a value, and what these return is often beside the point.
+private func leave(_ policy: inout AppLockPolicy, at seconds: TimeInterval) {
+  policy.didResignActive()
+  policy.didEnterBackground(at: start.addingTimeInterval(seconds))
+}
+@discardableResult private func comeBack(_ policy: inout AppLockPolicy, at seconds: TimeInterval) -> Bool {
+  policy.didBecomeActive(at: start.addingTimeInterval(seconds))
+}
+
 @Test func theCoverComesAtOnceWhenTheAppLeavesTheForeground() {
   var policy = AppLockPolicy(enabled: true, delay: .fifteenMinutes)
   policy.unlock()
   #expect(!policy.covering)
   // The app switcher takes its picture at this step: the content must already be hidden.
-  policy.didResignActive(at: start)
+  policy.didResignActive()
   #expect(policy.covering)
   #expect(!policy.locked)
 }
@@ -30,17 +39,19 @@ private let start = Date(timeIntervalSinceReferenceDate: 0)
 @Test func returningWithinTheDelayOnlyRemovesTheCover() {
   var policy = AppLockPolicy(enabled: true, delay: .fiveMinutes)
   policy.unlock()
-  policy.didResignActive(at: start)
-  policy.didBecomeActive(at: start.addingTimeInterval(60))
+  leave(&policy, at: 0)
+  let asks = comeBack(&policy, at: 60)
+  #expect(!asks)
   #expect(!policy.locked)
   #expect(!policy.covering)
 }
 
-@Test func returningAfterTheDelayLocks() {
+@Test func returningAfterTheDelayLocksAndAsks() {
   var policy = AppLockPolicy(enabled: true, delay: .fiveMinutes)
   policy.unlock()
-  policy.didResignActive(at: start)
-  policy.didBecomeActive(at: start.addingTimeInterval(5 * 60))
+  leave(&policy, at: 0)
+  let asks = comeBack(&policy, at: 5 * 60)
+  #expect(asks)
   #expect(policy.locked)
   #expect(policy.covering)
 }
@@ -48,40 +59,77 @@ private let start = Date(timeIntervalSinceReferenceDate: 0)
 @Test func immediatelyLocksOnReturnFromAnyAbsence() {
   var policy = AppLockPolicy(enabled: true, delay: .immediately)
   policy.unlock()
-  policy.didResignActive(at: start)
-  policy.didBecomeActive(at: start.addingTimeInterval(1))
+  leave(&policy, at: 0)
+  comeBack(&policy, at: 0)
   #expect(policy.locked)
+}
+
+// The device's check, Control Centre and a question such as "allow the camera?" make the app inactive.
+// None of them is an absence.
+@Test func theDevicesOwnCheckDoesNotLockTheAppAgain() {
+  var policy = AppLockPolicy(enabled: true, delay: .immediately)
+  let asks = comeBack(&policy, at: 0)
+  #expect(asks)
+  policy.didResignActive()  // Face ID is on the screen.
+  policy.unlock()
+  let again = comeBack(&policy, at: 2)
+  #expect(!again)
+  #expect(!policy.locked)
+  #expect(!policy.covering)
+}
+
+@Test func aCancelledCheckIsNotAskedAgainUntilTheNextAbsence() {
+  var policy = AppLockPolicy(enabled: true, delay: .immediately)
+  let first = comeBack(&policy, at: 0)
+  policy.didResignActive()
+  // The person cancelled: the app is in front again and still locked, with its button.
+  let second = comeBack(&policy, at: 2)
+  #expect(first)
+  #expect(!second)
+  #expect(policy.covering)
+  leave(&policy, at: 10)
+  let third = comeBack(&policy, at: 20)
+  #expect(third)
 }
 
 @Test func aSecondStepOutOfTheForegroundDoesNotRestartTheDelay() {
   var policy = AppLockPolicy(enabled: true, delay: .oneMinute)
   policy.unlock()
-  policy.didResignActive(at: start)
-  policy.didResignActive(at: start.addingTimeInterval(50))
+  leave(&policy, at: 0)
+  leave(&policy, at: 50)
   #expect(!policy.locked)
-  policy.didBecomeActive(at: start.addingTimeInterval(61))
+  comeBack(&policy, at: 61)
+  #expect(policy.locked)
+}
+
+@Test func settingTheClockBackDoesNotAvoidTheLock() {
+  var policy = AppLockPolicy(enabled: true, delay: .fifteenMinutes)
+  policy.unlock()
+  leave(&policy, at: 0)
+  comeBack(&policy, at: -3600)
   #expect(policy.locked)
 }
 
 @Test func aLockedAppStaysLockedUntilUnlocked() {
   var policy = AppLockPolicy(enabled: true, delay: .fifteenMinutes)
   policy.unlock()
-  policy.didResignActive(at: start)
-  policy.didBecomeActive(at: start.addingTimeInterval(1))
+  leave(&policy, at: 0)
+  comeBack(&policy, at: 1)
   #expect(!policy.locked)
-  policy.didResignActive(at: start.addingTimeInterval(2))
-  policy.didBecomeActive(at: start.addingTimeInterval(3600))
+  leave(&policy, at: 2)
+  comeBack(&policy, at: 3600)
   #expect(policy.locked)
-  policy.didResignActive(at: start.addingTimeInterval(3601))
-  policy.didBecomeActive(at: start.addingTimeInterval(3602))
+  leave(&policy, at: 3601)
+  comeBack(&policy, at: 3602)
   #expect(policy.locked)
 }
 
 @Test func withTheLockOffNothingIsCoveredOrLocked() {
   var policy = AppLockPolicy(enabled: false, delay: .immediately)
-  policy.didResignActive(at: start)
+  leave(&policy, at: 0)
   #expect(!policy.covering)
-  policy.didBecomeActive(at: start.addingTimeInterval(9999))
+  let asks = comeBack(&policy, at: 9999)
+  #expect(!asks)
   #expect(!policy.locked)
 }
 

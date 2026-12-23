@@ -55,6 +55,7 @@ extension AppLockDelay {
   @ObservationIgnored private var authenticating = false
   #if os(iOS)
     @ObservationIgnored private var cover: UIWindow?
+    @ObservationIgnored private weak var uncovered: UIWindow?
   #endif
 
   init(defaults: UserDefaults = .standard, managed: ManagedSettings = .shared) {
@@ -75,9 +76,11 @@ extension AppLockDelay {
   }
 
   // UI tests start with a storage folder of their own; a lock would stand between them and the library.
+  // `--ui-test-lock` is the test of the lock itself.
   static var uiTesting: Bool {
     #if DEBUG
       CommandLine.arguments.contains { $0.hasPrefix("--ui-test-storage=") }
+        && !CommandLine.arguments.contains("--ui-test-lock")
     #else
       false
     #endif
@@ -124,27 +127,31 @@ extension AppLockDelay {
     syncPolicy()
   }
 
-  // Called with every scene change, and once when the window appears (a cold start is already active,
-  // so no change is reported for it).
+  // Called with every scene change, and once when the window appears (a cold start may be active
+  // already, so no change is reported for it).
   func scenePhaseChanged(_ phase: ScenePhase, now: Date = .now) {
     syncPolicy()
+    var asks = false
     switch phase {
-    case .active:
-      policy.didBecomeActive(at: now)
-      applyCover()
-      if policy.locked { Task { await unlockIfNeeded() } }
-    case .inactive, .background:
-      // The cover must be up before the system takes the picture for the app switcher.
-      policy.didResignActive(at: now)
-      applyCover()
-    @unknown default:
-      break
+    case .active: asks = policy.didBecomeActive(at: now)
+    case .inactive:
+      // On the Mac a window is inactive whenever another app is used, next to it: that is not leaving.
+      // On iPhone and iPad the cover must be up before the system takes the app switcher's picture.
+      #if !targetEnvironment(macCatalyst)
+        policy.didResignActive()
+      #endif
+    case .background: policy.didEnterBackground(at: now)
+    @unknown default: break
     }
+    applyCover()
+    if asks { Task { await unlock() } }
   }
 
-  func unlockIfNeeded() async {
+  func unlock() async {
     guard policy.locked else { return }
-    guard await authenticate(reason: tr("Unlock NotesCraft")) else { return }
+    // Without a passcode there is nothing to check against; the cover says what to do.
+    refreshAvailability()
+    guard passcodeAvailable, await authenticate(reason: tr("Unlock NotesCraft")) else { return }
     policy.unlock()
     applyCover()
   }
@@ -158,38 +165,53 @@ extension AppLockDelay {
 
   private func applyCover() {
     #if os(iOS)
-      if policy.covering {
-        if cover == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
-          let window = UIWindow(windowScene: scene)
-          window.windowLevel = .alert + 1
-          let host = UIHostingController(rootView: ThemedRoot { LockCover() })
-          host.view.backgroundColor = .clear
-          window.rootViewController = host
-          cover = window
-        }
-        cover?.isHidden = false
-      } else {
-        cover?.isHidden = true
+      guard policy.covering else {
+        guard let cover else { return }
+        self.cover = nil
+        // The keyboard goes back to what is under the cover.
+        if cover.isKeyWindow { uncovered?.makeKey() }
+        cover.isHidden = true
+        return
       }
+      guard cover == nil,
+        let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
+      else { return }
+      let window = UIWindow(windowScene: scene)
+      window.windowLevel = .alert + 1
+      window.rootViewController = UIHostingController(rootView: ThemedRoot { LockCover() })
+      uncovered = scene.keyWindow
+      // The key window gets the keys of a keyboard: they must not write into the notes under the cover.
+      window.makeKeyAndVisible()
+      cover = window
     #endif
   }
 }
 
-// What is shown instead of the notes. It is opaque: nothing of the document shows through it.
+// What is shown instead of the notes. It is opaque: nothing of the document shows through it. While the
+// app is only covered (the app switcher, Control Centre) there is nothing to unlock.
 struct LockCover: View {
   var body: some View {
+    let lock = AppLock.shared
     VStack(spacing: 20) {
       Symbol("lock.fill").font(.theme(54, .light)).foregroundStyle(Color.theme(.secondaryAccent))
-      Text("NotesCraft is locked").font(.theme(.title2)).foregroundStyle(Color.theme(.textPrimary))
-      Button {
-        Task { await AppLock.shared.unlockIfNeeded() }
-      } label: {
-        Label("Unlock", systemImage: Icon.name("lock.open")).font(.theme(.headline))
+      if lock.policy.locked {
+        Text("NotesCraft is locked").font(.theme(.title2)).foregroundStyle(Color.theme(.textPrimary))
+        if lock.passcodeAvailable {
+          Button {
+            Task { await lock.unlock() }
+          } label: {
+            Label("Unlock", systemImage: Icon.name("lock.open")).font(.theme(.headline))
+          }
+          .buttonStyle(.themedProminent(horizontal: 24, vertical: 14))
+          .accessibilityIdentifier("appLockUnlock")
+        } else {
+          Text("Set a passcode on this device to use app lock.")
+            .font(.theme(.callout)).foregroundStyle(Color.theme(.textSecondary))
+            .multilineTextAlignment(.center)
+        }
       }
-      .buttonStyle(.themedProminent(horizontal: 24, vertical: 14))
-      .accessibilityIdentifier("appLockUnlock")
     }
     .padding(40).frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Color.theme(.background))
+    .background(Color.theme(.background).ignoresSafeArea())
   }
 }
