@@ -36,12 +36,18 @@ jobs:
         part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
+      # A cold simulator takes about six minutes here before it can run a test: it starts during the build.
+      - name: Start an iPad
+        run: |
+          ipad="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for group in devices.values() for d in group if "iPad" in d["name"]))')"
+          echo "IPAD=$ipad" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ipad"
       - name: Build
         run: xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build-for-testing
       - name: Test on an iPad
         run: |
-          ipad_simulator_id="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for group in devices.values() for d in group if "iPad" in d["name"]))')"
-          xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination "platform=iOS Simulator,id=$ipad_simulator_id" -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath TestResults/iPad.xcresult CODE_SIGNING_ALLOWED=NO $(python3 scripts/ui_shard.py ${{ matrix.part }} 3) test-without-building
+          xcrun simctl bootstatus "$IPAD"
+          xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination "platform=iOS Simulator,id=$IPAD" -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath TestResults/iPad.xcresult CODE_SIGNING_ALLOWED=NO $(python3 scripts/ui_shard.py ${{ matrix.part }} 3) test-without-building
       - name: Save iPad UI diagnostics
         if: always()
         uses: actions/upload-artifact@v7
