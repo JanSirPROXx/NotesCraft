@@ -6,7 +6,7 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  verify:
+  core:
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -15,19 +15,37 @@ jobs:
         run: swift test
       - name: Marketplace catalog
         run: python3 scripts/catalog.py check
-      - name: macOS application and Xcode tests
+      - name: Texts in five languages
+        run: python3 scripts/l10n.py check
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Xcode tests
         run: xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
-      - name: iPad simulator application
-        run: xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-      - name: iPad folder selection and drawing
-        timeout-minutes: 12
+      - name: Mac Catalyst application
+        run: xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination 'generic/platform=macOS,variant=Mac Catalyst' CODE_SIGNING_ALLOWED=NO build
+  # Pencil input and the UI tests on an iPad simulator, split over machines (scripts/ui_shard.py).
+  ipad:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build-for-testing
+      - name: Test on an iPad
         run: |
           ipad_simulator_id="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for group in devices.values() for d in group if "iPad" in d["name"]))')"
-          xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination "platform=iOS Simulator,id=$ipad_simulator_id" -parallel-testing-enabled NO -resultBundlePath TestResults/iPad.xcresult CODE_SIGNING_ALLOWED=NO test
+          xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination "platform=iOS Simulator,id=$ipad_simulator_id" -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath TestResults/iPad.xcresult CODE_SIGNING_ALLOWED=NO $(python3 scripts/ui_shard.py ${{ matrix.part }} 3) test-without-building
       - name: Save iPad UI diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ipad-test-results
+          name: ipad-test-results-${{ matrix.part }}
           path: TestResults/iPad.xcresult
           if-no-files-found: ignore
