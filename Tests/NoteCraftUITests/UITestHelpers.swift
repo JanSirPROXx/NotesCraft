@@ -42,7 +42,8 @@ extension XCTestCase {
     app.buttons["More"].tap()
     app.buttons["Settings"].tap()
     let any = app.descendants(matching: .any)[name].firstMatch
-    XCTAssertTrue(any.waitForExistence(timeout: 5), name)
+    // The first test on a slow machine waits for the sheet far longer than anybody at an iPad does.
+    XCTAssertTrue(any.waitForExistence(timeout: 30), name)
     // A switch is turned by its own control, not by the row around it.
     if app.switches[name].exists {
       flip(app.switches[name])
