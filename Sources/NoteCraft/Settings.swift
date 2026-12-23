@@ -190,6 +190,9 @@ struct SettingsView: View {
       Form {
         documentSection
         pencilSection
+        #if os(iOS)
+          if Device.expectsPencil { StrokeCheckSection() }
+        #endif
         gestureSection
         toolbarSection
         if Features.calculatorPen { calculatorSection }
@@ -615,3 +618,35 @@ struct ThemePreview: View {
     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.gray.opacity(0.35), lineWidth: 0.5))
   }
 }
+
+#if os(iOS)
+  // What became of every touch of Pencil since the app was started. Whether a stroke was lost by the
+  // app or never reached it cannot be told by looking at the paper.
+  private struct StrokeCheckSection: View {
+    // Read when Settings opens: nobody writes while it is up.
+    @State private var tally = InkLog.shared.tally
+
+    var body: some View {
+      Section {
+        LabeledContent("Pencil touches", value: tally.touches.formatted())
+        LabeledContent("Saved from being lost", value: tally.rescued.formatted())
+        LabeledContent("Beside the page or on buttons", value: tally.onControls.formatted())
+        LabeledContent("Not accounted for", value: tally.unexplained.formatted())
+          .accessibilityIdentifier("strokesUnaccounted")
+        Button("Start counting again") {
+          InkLog.shared.tally = InkTally()
+          tally = InkTally()
+        }.disabled(tally == InkTally())
+      } header: {
+        Text("Stroke check")
+      } footer: {
+        Text(
+          """
+          Counted on this iPad since the app was started, and never sent anywhere. If a stroke is \
+          missing although nothing is unaccounted for, Pencil did not reach the app: check that its \
+          tip is tight and that it is charged.
+          """)
+      }
+    }
+  }
+#endif
