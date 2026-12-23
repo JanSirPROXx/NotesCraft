@@ -705,7 +705,10 @@ final class VaultUITests: XCTestCase {
     scroll.swipeLeft()
     XCTAssertTrue(waitForVisiblePage(app, "2 strokes"))
     let handle = app.descendants(matching: .any)["pageScrubber"].firstMatch
-    XCTAssertTrue(handle.waitForExistence(timeout: 3))
+    // The handle goes away 1.8 s after a scroll, about as long as the check above takes: scroll once
+    // more and take hold of it at once (waiting for it looks only after a second).
+    scroll.swipeLeft()
+    XCTAssertTrue(handle.exists || handle.waitForExistence(timeout: 3))
     handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
       forDuration: 0.1,
       thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.97)))
