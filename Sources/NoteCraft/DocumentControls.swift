@@ -7,6 +7,15 @@
     event?.allTouches?.contains { $0.type == .pencil } == true
   }
 
+  // How long something that floats over the document stays after its last use. A UI test on a slow machine
+  // needs longer than a hand to take hold of it (`--ui-test-slow-fade`).
+  private func stay(_ usual: Duration) -> Duration {
+    #if DEBUG
+      if CommandLine.arguments.contains("--ui-test-slow-fade") { return .seconds(8) }
+    #endif
+    return usual
+  }
+
   // "125%" with a button that fits the notebook to the width of the view again. It appears while the
   // notebook is being zoomed and goes away a little after. Like the other things that float over the
   // document it is UIKit: a SwiftUI state change per frame of a pinch would redo every page.
@@ -19,6 +28,7 @@
         withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)))
     private var hideDeadline = ContinuousClock.Instant.now
     private var hideTask: Task<Void, Never>?
+    private static let stay = NoteCraft.stay(.milliseconds(2500))
     private var shownPercent = -1
 
     override init(frame: CGRect) {
@@ -95,7 +105,7 @@
     }
 
     private func keepVisible() {
-      hideDeadline = .now.advanced(by: .milliseconds(2500))
+      hideDeadline = .now.advanced(by: Self.stay)
       isHidden = false
       if alpha < 1, !isHighlighted { alpha = 1 }
       guard hideTask == nil else { return }
@@ -143,14 +153,7 @@
     private static let thickness: CGFloat = 5
     private static let grabbedThickness: CGFloat = 9
     private static let edgeGap: CGFloat = 3
-    // How long the handle stays after the last scroll. A UI test on a slow machine needs longer than a
-    // hand to take hold of it (`--ui-test-slow-fade`).
-    private static let stay: Duration = {
-      #if DEBUG
-        if CommandLine.arguments.contains("--ui-test-slow-fade") { return .seconds(8) }
-      #endif
-      return .milliseconds(1800)
-    }()
+    private static let stay = NoteCraft.stay(.milliseconds(1800))
 
     override init(frame: CGRect) {
       super.init(frame: frame)

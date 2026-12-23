@@ -616,7 +616,9 @@ final class VaultUITests: XCTestCase {
   @MainActor func testZoomIndicatorShowsThePercentAndFitsTheNotebook() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
-    app.launchArguments = ["--ui-test-reset-input", "--ui-test-numbered-notebook"]
+    app.launchArguments = [
+      "--ui-test-reset-input", "--ui-test-numbered-notebook", "--ui-test-slow-fade",
+    ]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
     chooseNew(app, "Notebook")
@@ -636,7 +638,7 @@ final class VaultUITests: XCTestCase {
 
     indicator.tap()
     XCTAssertTrue(waitForZoom(surface, "Zoom 100 percent", timeout: 5), "The button fits the width")
-    XCTAssertTrue(indicator.waitForNonExistence(timeout: 8), "The indicator goes away again")
+    XCTAssertTrue(indicator.waitForNonExistence(timeout: 30), "The indicator goes away again")
 
     zoomIn(surface)
     app.typeKey("0", modifierFlags: .command)
