@@ -22,6 +22,8 @@ final class WritingProfileUITests: XCTestCase {
     app.buttons["Create"].tap()
     let canvas = app.descendants(matching: .any).matching(identifier: "drawingCanvas").firstMatch
     XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+    // A test only has fingers, and on the iPad a finger draws nothing until it is allowed to.
+    if UIDevice.current.userInterfaceIdiom == .pad { changeSetting(app, "Apple Pencil only") }
     RunLoop.current.run(until: Date().addingTimeInterval(2))
     let before = canvas.value as? String
     for n in 0..<40 {

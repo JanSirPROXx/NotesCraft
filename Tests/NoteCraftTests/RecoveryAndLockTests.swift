@@ -8,7 +8,9 @@ import Testing
 // the save that starts them, and other tests may write their own copies into the same store meanwhile,
 // so the copy is looked up by its document, never by counting.
 private func settle(_ store: RecoveryStore, key: String, present: Bool) async throws {
-  for _ in 0..<300 {
+  // A copy waits for a pause of the pen (10 s at most), and other tests write at the same time.
+  let deadline = ContinuousClock.now.advanced(by: .seconds(30))
+  while ContinuousClock.now < deadline {
     if (await store.list().contains { $0.id == key }) == present { return }
     try await Task.sleep(for: .milliseconds(10))
   }

@@ -14,7 +14,10 @@ extension XCTestCase {
     var steps = 0
     func placed() -> Bool {
       guard element.exists, element.isHittable else { return false }
+      // A row that still sticks out below the sheet counts as hittable, but a tap on its middle lands
+      // beside the sheet and closes it.
       return element.frame.minY > (bar.exists ? bar.frame.maxY : 0) + 48
+        && element.frame.maxY < list.frame.maxY
     }
     while !placed() && steps < 30 {
       list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
