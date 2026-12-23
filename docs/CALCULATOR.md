@@ -450,6 +450,30 @@ nicht durch den Aufbau zugesichert; ein falsches Ergebnis lässt sich durch Tipp
 Korrektur wird als Probe gemerkt. Auf den verbogenen Stock-Glyphen (`SymbolRecognitionTests`, 300 Rechnungen je Stärke):
 264 und 212 richtig und sicher, kein sicherer Fehler.
 
+### Daten aus normalem Schreiben
+
+Entschieden am 23. Dezember 2026: Niemand schreibt Proben auf Kommando. Trainiert wird mit dem, was beim normalen
+Gebrauch der App entsteht. Ein Notizbuch speichert ohnehin jeden Strich in der Reihenfolge, in der er geschrieben
+wurde; die App zeichnet dafür nichts zusätzlich auf, und auch alte Notizbücher zählen.
+
+1. **Export** (Einstellungen ▸ Speicher ▸ Handschrift exportieren, `HandwritingExport.swift`): Man wählt Dokumente und
+   bekommt eine ZIP-Datei mit den Wegen des Stifts (`HandwritingSamples`). Titel, getippter Text, Bilder, PDF-Seiten,
+   Farben, Druck, Neigung und Kennungen sind nicht darin, wohl aber alles, was von Hand geschrieben ist: Die Datei
+   ist so privat wie die Notizen und gehört nicht ins Repository.
+2. **Schneiden:** `python3 -I scripts/symbols/notebook_strokes.py <export.zip> <dir>` macht daraus Seiten in einheitlicher
+   Schriftgröße, `goodnotes_symbols.py <dir> <symbols.json>` schneidet sie in Kandidaten für einzelne Symbole.
+3. **Raten:** `NOTECRAFT_SYMBOLS_IN=<symbols.json> NOTECRAFT_SYMBOLS_OUT=<pred.tsv> swift test -c release -Xswiftc
+   -enable-testing --filter theNetworkReadsEachCutSymbol` lässt das Netz jeden Kandidaten lesen.
+4. **Säubern:** `symbol_sheets.py make` malt Bögen mit je 80 gleich gelesenen Symbolen, das unsicherste zuerst, jedes mit
+   seinen Nachbarn in Grau. Wer sie ansieht, schreibt auf, welche Bögen stimmen und welche Symbole falsch geraten
+   sind; `symbol_sheets.py apply` macht daraus `reader.json`. Was auf keinem angesehenen Bogen steht, wird nicht benutzt.
+5. **Trainieren:** `train_symbols.py --mine reader.json`. Neu lernt das Netz auch echte Operatoren und echte
+   Nicht-Symbole (Teile von Wörtern) statt nur gezeichneter; jede vierte Seite bleibt zum Messen zurück.
+
+Der ganze Weg lässt sich ohne fremde Notizen ausprobieren: `NOTECRAFT_SAMPLE_EXPORT=<datei.zip> swift test --filter
+anExportOfMadeUpNotebooks` schreibt einen erfundenen Export und daneben, was jeder Strich bedeutet. Zeichen, für die das
+Netz noch keine Klasse hat (`=`, `x`), lassen sich auf den Bögen schon beschriften und bleiben in `reader.json` stehen.
+
 **Noch nicht gemessen:** Schrift auf dem iPad mit dem Pencil. Die Daten stammen von einem Tablet aus den 1990ern (100-ms-Takt)
 und von Formularen von Angestellten und Schülern (NIST); Neigung, Tempo und Strichbreite des Pencils können abweichen. Auch Operatoren sind nur gezeichnet,
 nicht von Menschen geschrieben. Wer Ziffern häufiger falsch gelesen bekommt, wählt "My handwriting" und schreibt Proben.
@@ -467,8 +491,8 @@ nicht von Menschen geschrieben. Wer Ziffern häufiger falsch gelesen bekommt, w�
 
 ## 14. Noch offen
 
-1. Wer schreibt Trainingsdaten? Du allein (ca. 30–45 min) reicht für den Anfang; für andere Schriften bräuchten wir
-   weitere Personen.
+1. Trainingsdaten kommen aus normalen Notizbüchern (Abschnitt „Daten aus normalem Schreiben“). Offen ist, wer außer dir
+   einen Export beisteuert; eine einzige Hand reicht nicht für andere Schriften.
 2. Soll die App kommerziell werden? Das entscheidet, ob Fremd-Datensätze je in Frage kommen.
 3. Name und Symbol des Tools in der Toolbar.
 4. Undo-Verhalten (Abschnitt 8) und Mindestzeit der Punkte nach dem ersten Test am iPad bestätigen.

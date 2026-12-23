@@ -312,8 +312,9 @@ def place(strokes, x, y, height):
 class Symbols:
     """Everything that can be written as strokes: real digits (pendigits) and drawn operators."""
 
-    def __init__(self, digits, rng, european=0.0):
+    def __init__(self, digits, rng, european=0.0, real=None):
         self.digits = digits  # list of (label, strokes) already smoothed and centred
+        self.real = real or {}  # the reader's own operators and what they wrote that is no symbol, by label
         self.rng = rng
         self.european = european  # share of the digits that are drawn Λ-shaped ones
 
@@ -325,7 +326,14 @@ class Symbols:
 
     def operator(self):
         symbol = ["+", "-", "*", "÷", "(", ")"][int(self.rng.integers(6))]
-        return symbol, operator_strokes(symbol, self.rng)
+        return symbol, self.own(symbol) or operator_strokes(symbol, self.rng)
+
+    def own(self, label):
+        """One of the reader's own strokes of that label, half of the time if there are any."""
+        written = self.real.get(label)
+        if not written or self.rng.random() < 0.5:
+            return None
+        return [np.array(s) for s in written[int(self.rng.integers(len(written)))]]
 
     def any_symbol(self):
         return self.digit() if self.rng.random() < 0.6 else self.operator()
@@ -378,6 +386,9 @@ class Symbols:
 
     def reject(self):
         """Strokes that are no symbol, and the kind of them (a slash is not tilted like the rest)."""
+        written = self.own("reject")
+        if written:
+            return written, "written"
         r = self.rng.random()
         if r < 0.62:
             return self.pair(), "pair"
@@ -438,10 +449,10 @@ _SHARED = {}
 def _chunk(job):
     seed, counts = job
     rng = np.random.default_rng(seed)
-    return build_stroke_set(Symbols(_SHARED["digits"], rng, _SHARED.get("european", 0.0)), rng, counts)
+    return build_stroke_set(Symbols(_SHARED["digits"], rng, _SHARED.get("european", 0.0), _SHARED.get("real")), rng, counts)
 
 
-def build_stroke_set_parallel(digits, seed, counts, european=0.0):
+def build_stroke_set_parallel(digits, seed, counts, european=0.0, real=None):
     """The same, spread over the cores: rendering is the slow part of the whole script."""
     import multiprocessing
     cores = os.cpu_count() or 1
@@ -451,6 +462,7 @@ def build_stroke_set_parallel(digits, seed, counts, european=0.0):
         jobs.append((seed * 1000 + k, {name: (count // parts) + (1 if k < count % parts else 0) for name, count in counts.items()}))
     _SHARED["digits"] = digits
     _SHARED["european"] = european
+    _SHARED["real"] = real
     with multiprocessing.get_context("fork").Pool(cores) as pool:
         results = pool.map(_chunk, jobs)
     return np.concatenate([r[0] for r in results]), np.concatenate([r[1] for r in results])
@@ -540,7 +552,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=14)
     ap.add_argument("--seed", type=int, default=20261114)
     ap.add_argument("--quick", action="store_true", help="few samples, for trying the script")
-    ap.add_argument("--mine", help="JSON of strokes cut from a reader's pages: [{label, page, strokes}], see goodnotes_labels.py")
+    ap.add_argument("--mine", help="JSON of strokes cut from a reader's pages: [{label, page, strokes}], see symbol_sheets.py")
     ap.add_argument("--hold-out-mod", type=int, default=4, help="pages whose number divides by this are only evaluated on")
     ap.add_argument("--european", type=float, default=0.0, help="share of the training digits drawn as Λ-shaped ones")
     ap.add_argument("--mine-repeat", type=int, default=1, help="how often each of the reader's strokes is in the digit pool")
@@ -556,21 +568,32 @@ def main():
 
     train_digits = [(l, prepare_digit(s)) for l, s in pen["train"]]
     test_digits = [(l, prepare_digit(s)) for l, s in pen["test"]]
-    mine_train, mine_test = [], []
+    mine_train, mine_test, real, unknown = [], [], {}, 0
     if args.mine:
         import json
         for item in json.load(open(args.mine)):
             strokes = [np.asarray(st, dtype=np.float64) for st in item["strokes"] if len(st) > 0]
             if not strokes:
                 continue
-            sample = (int(item["label"]), prepare_digit(strokes))
-            (mine_test if item["page"] % args.hold_out_mod == 0 else mine_train).append(sample)
+            label = item["label"]
+            if label != "reject" and label not in SYMBOLS:
+                unknown += 1  # a symbol the network has no class for yet
+                continue
+            sample = (REJECT if label == "reject" else SYMBOLS.index(label), prepare_digit(strokes))
+            if item["page"] % args.hold_out_mod == 0:
+                mine_test.append(sample)
+            elif label.isdigit():
+                mine_train.append(sample)
+            else:
+                real.setdefault(label, []).append(sample[1])
         train_digits = train_digits + mine_train * args.mine_repeat
-        print("reader's strokes: training", len(mine_train), np.bincount([l for l, _ in mine_train], minlength=10), "held out", len(mine_test))
+        print("reader's strokes: training", len(mine_train), np.bincount([l for l, _ in mine_train], minlength=10), "operators and no symbols", {k: len(v) for k, v in real.items()}, "held out", len(mine_test), "without a class", unknown)
     scale = 0.05 if args.quick else 1.0
     n = lambda v: max(50, int(v * scale))
     # Rendering is the slow part; the pictures are kept next to the data for the next run.
     tag = f"_mine{len(mine_train)}x{args.mine_repeat}_eu{args.european}" if (args.mine or args.european) else ""
+    if real:
+        tag += f"_own{sum(map(len, real.values()))}"
     cache = os.path.join(args.data, f"rendered_{args.seed}_{'quick' if args.quick else 'full'}{tag}.npz")
     if os.path.exists(cache):
         cached = np.load(cache)
@@ -578,7 +601,7 @@ def main():
     else:
         xs, ys = build_stroke_set_parallel(
             train_digits, args.seed, {"digits": n(60000), "operators": n(48000), "reject": n(50000)},
-            european=args.european)
+            european=args.european, real=real)
         np.savez(cache, xs=xs, ys=ys)
     mx, my = mnist["train"]
     if args.quick:
@@ -651,7 +674,7 @@ def main():
             imgs = [render(st) for l, st in mine_test if l == digit]
             imgs = np.stack([i for i in imgs if i is not None])
             acc, pred = accuracy(model, imgs, np.full(len(imgs), digit))
-            print(f"reader's held-out {digit}: {acc:.4f} of {len(imgs)} right, {float((pred == REJECT).mean()):.4f} called 'not a symbol'")
+            print(f"reader's held-out {(SYMBOLS + ['reject'])[digit]}: {acc:.4f} of {len(imgs)} right, {float((pred == REJECT).mean()):.4f} called 'not a symbol'")
 
     notes = [
         f"MNIST test {mn:.4f}; pendigits, 14 writers not in training, {pn:.4f}; drawn operators {on:.4f}; pairs and scribbles refused {rn:.4f}.",
