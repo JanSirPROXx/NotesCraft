@@ -7,13 +7,9 @@ import Testing
 // Waits until the copy of one document is there (or gone). The copies are written by a queue, not by
 // the save that starts them, and other tests may write their own copies into the same store meanwhile,
 // so the copy is looked up by its document, never by counting.
-private func settle(_ store: RecoveryStore, key: String, present: Bool) async throws {
+@MainActor private func settle(_ store: RecoveryStore, key: String, present: Bool) async throws {
   // A copy waits for a pause of the pen (10 s at most), and other tests write at the same time.
-  let deadline = ContinuousClock.now.advanced(by: .seconds(30))
-  while ContinuousClock.now < deadline {
-    if (await store.list().contains { $0.id == key }) == present { return }
-    try await Task.sleep(for: .milliseconds(10))
-  }
+  try await eventually { await store.list().contains { $0.id == key } == present }
 }
 
 @MainActor @Suite(.serialized) struct RecoveryFlowTests {

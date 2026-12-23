@@ -301,11 +301,7 @@ import UniformTypeIdentifiers
     view.accept(
       Sample(point: Point(100 + 40 * cos(angle), 100 + 40 * sin(angle))), time: 100 + Double(i) / 240)
   }
-  // The hold task runs on the main actor, which other tests keep busy for seconds at a time.
-  let deadline = ContinuousClock.now.advanced(by: .seconds(15))
-  while view.input.held == nil && ContinuousClock.now < deadline {
-    try await Task.sleep(for: .milliseconds(50))
-  }
+  try await eventually { view.input.held != nil }
   #expect(view.input.held != nil)
   #expect(committed == nil)
   view.accept(Sample(point: Point(180, 100)))
@@ -336,11 +332,7 @@ import UniformTypeIdentifiers
     view.accept(
       Sample(point: Point(100 + 40 * cos(angle), 100 + 40 * sin(angle))), time: 100 + Double(i) / 240)
   }
-  // The hold task runs on the main actor, which other tests keep busy for seconds at a time.
-  let deadline = ContinuousClock.now.advanced(by: .seconds(15))
-  while view.input.held == nil && ContinuousClock.now < deadline {
-    try await Task.sleep(for: .milliseconds(50))
-  }
+  try await eventually { view.input.held != nil }
   #expect(view.input.held != nil)
   let lift = Point(90, 112)
   view.accept(Sample(point: lift))

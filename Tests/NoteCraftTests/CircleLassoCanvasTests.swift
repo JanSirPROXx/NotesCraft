@@ -17,14 +17,6 @@ import Testing
   return view
 }
 
-@MainActor private func wait(until condition: () -> Bool) async throws {
-  // The hold task runs on the main actor, which other tests keep busy for seconds at a time.
-  let deadline = ContinuousClock.now.advanced(by: .seconds(15))
-  while !condition() && ContinuousClock.now < deadline {
-    try await Task.sleep(for: .milliseconds(50))
-  }
-}
-
 @MainActor @Test func aPenHeldStillOnALoopTurnsItIntoASelectionWithoutLeavingInk() async throws {
   var asked: [Point] = []
   var committed: [Stroke] = []
@@ -34,7 +26,7 @@ import Testing
   }
   view.accept(Sample(point: Point(200, 157)), time: 100)
   view.accept(Sample(point: Point(200.4, 157.3)), time: 100.01)
-  try await wait { view.input.consumed }
+  try await eventually { view.input.consumed }
   #expect(view.input.consumed)
   #expect(asked.count == 1)
   #expect(asked.first == Point(200, 157))
@@ -59,7 +51,7 @@ import Testing
     return false
   }
   view.accept(Sample(point: Point(200, 157)), time: 100)
-  try await wait { asked > 0 }
+  try await eventually { asked > 0 }
   #expect(asked == 1)
   #expect(!view.input.consumed)
   view.finish()
@@ -88,7 +80,7 @@ import Testing
     return true
   }
   view.accept(Sample(point: Point(50, 50)), time: 100)
-  try await wait { view.input.consumed }
+  try await eventually { view.input.consumed }
   #expect(asked == 1)
 }
 

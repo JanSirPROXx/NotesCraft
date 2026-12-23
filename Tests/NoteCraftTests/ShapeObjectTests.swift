@@ -100,10 +100,7 @@ import Testing
     for point in [Point(100, 100), Point(160, 100), Point(160, 160), Point(100, 160), Point(100, 100)] {
       view.accept(Sample(point: point))
     }
-    let deadline = ContinuousClock.now.advanced(by: .seconds(10))
-    while view.input.held == nil && ContinuousClock.now < deadline {
-      try await Task.sleep(for: .milliseconds(40))
-    }
+    try await eventually { view.input.held != nil }
     let held = try #require(view.input.held)
     #expect(held.shape?.kind == .rectangle)
     view.finish()
