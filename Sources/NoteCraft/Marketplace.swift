@@ -14,9 +14,11 @@ enum MarketplaceError: LocalizedError, Equatable {
   case server(Int)
   case tooLarge
   case notFound(String)
+  case lockedByOrganization
 
   var errorDescription: String? {
     switch self {
+    case .lockedByOrganization: tr("Your organization sets the catalog address.")
     case .badAddress: tr("The catalog address has to start with https://.")
     case .unreachable: tr("The catalog could not be reached. Check your connection and try again.")
     case .server(let code): tr("The catalog answered with an error (\(code)).")
@@ -160,7 +162,7 @@ struct InstalledPack: Codable, Identifiable, Equatable {
     self.makeRemote = makeRemote
     self.themes = themes ?? .shared
     self.elements = elements ?? .shared
-    address = defaults.string(forKey: Key.address) ?? Self.defaultAddress
+    address = Self.defaultAddress
     let bundledIndex = (bundled as? FolderCatalogSource).flatMap { Self.readIndex(at: $0.root) }
     self.bundledIndex = bundledIndex
     let catalogFolder = directory.appendingPathComponent("Catalog", isDirectory: true)
@@ -173,6 +175,7 @@ struct InstalledPack: Codable, Identifiable, Equatable {
         .resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
     installed = Self.load([InstalledPack].self, from: directory.appendingPathComponent("installed.json")) ?? []
     saved = Set(Self.load([String].self, from: directory.appendingPathComponent("saved.json")) ?? [])
+    syncAddress()
     #if DEBUG
       if CommandLine.arguments.contains("--ui-test-reset-marketplace") { reset() }
     #endif
@@ -187,13 +190,23 @@ struct InstalledPack: Codable, Identifiable, Equatable {
     return Bundle.main.url(forResource: "catalog", withExtension: nil).map { FolderCatalogSource(root: $0) }
   }
 
-  // A catalog that is only the one of the app: tests do not go to the network.
+  // A catalog that is only the one of the app: tests do not go to the network. An organisation that
+  // turned the Marketplace off gets no request at all.
   static var usesNetwork: Bool {
+    if ManagedSettings.shared.marketplaceDisabled { return false }
     #if DEBUG
       return !CommandLine.arguments.contains("--ui-test-offline-catalog")
     #else
       return true
     #endif
+  }
+
+  // The address the organisation sets, if it does; then the person's own choice is not used.
+  private var managedAddress: String? {
+    ManagedConfiguration(dictionary: defaults.dictionary(forKey: ManagedConfiguration.key)).marketplaceAddress
+  }
+  private func syncAddress() {
+    address = managedAddress ?? defaults.string(forKey: Key.address) ?? Self.defaultAddress
   }
 
   // MARK: files
@@ -233,6 +246,7 @@ struct InstalledPack: Codable, Identifiable, Equatable {
   // Fetches the index again. What was shown stays when it cannot be reached.
   func refresh() async {
     guard Self.usesNetwork else { return }
+    syncAddress()
     guard let remote = makeRemote(address) else {
       status = .failed(MarketplaceError.badAddress.localizedDescription)
       return
@@ -257,6 +271,7 @@ struct InstalledPack: Codable, Identifiable, Equatable {
 
   // Where the catalog is looked for. An empty address is the default one.
   func setAddress(_ new: String) throws {
+    guard managedAddress == nil else { throw MarketplaceError.lockedByOrganization }
     let text = new.trimmingCharacters(in: .whitespacesAndNewlines)
     if text.isEmpty || text == Self.defaultAddress {
       defaults.removeObject(forKey: Key.address)
@@ -266,6 +281,7 @@ struct InstalledPack: Codable, Identifiable, Equatable {
       defaults.set(text, forKey: Key.address)
       address = text
     }
+    syncAddress()
     // What was downloaded was from the other address.
     try? FileManager.default.removeItem(at: indexFile.deletingLastPathComponent())
     index = bundledIndex ?? CatalogIndex(updated: "", packs: [])

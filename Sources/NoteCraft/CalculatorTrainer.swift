@@ -79,8 +79,11 @@ struct CalculatorTrainer: View {
       }.frame(maxWidth: 560)
 
       HStack(spacing: 18) {
-        ShareLink(item: store.fileURL) { Label("Share samples", systemImage: "square.and.arrow.up") }
-          .disabled(store.corpus.samples.isEmpty)
+        // The samples are the reader's handwriting: they leave the app only where export is allowed.
+        if !ManagedSettings.shared.exportDisabled {
+          ShareLink(item: store.fileURL) { Label("Share samples", systemImage: "square.and.arrow.up") }
+            .disabled(store.corpus.samples.isEmpty)
+        }
         Button("Delete all samples", role: .destructive) { confirmDelete = true }
           .disabled(store.corpus.samples.isEmpty)
       }.font(.theme(.callout))

@@ -433,29 +433,35 @@ struct MarketplaceSettings: View {
 
   var body: some View {
     let store = MarketplaceStore.shared
+    // An address the organisation sets is shown and not changed.
+    let locked = ManagedSettings.shared.configuration.marketplaceAddress != nil
     Form {
       Section {
         TextField("Catalog address", text: $address)
+          .disabled(locked)
           .autocorrectionDisabled().accessibilityIdentifier("marketplaceAddress")
           #if os(iOS)
             .textInputAutocapitalization(.never).keyboardType(.URL)
           #endif
           .onSubmit(apply)
-        Button("Use this address", action: apply)
+        Button("Use this address", action: apply).disabled(locked)
         Button("Use the default address") {
           address = MarketplaceStore.defaultAddress
           apply()
-        }.disabled(store.address == MarketplaceStore.defaultAddress)
+        }.disabled(locked || store.address == MarketplaceStore.defaultAddress)
         if let message { Text(message).font(.theme(13)).foregroundStyle(Color.theme(.danger)) }
       } header: {
         Text("Catalog")
       } footer: {
-        Text(
-          """
-          Packs are downloaded from a folder on a web server (https only) that holds an index.json, \
-          the packs and their previews. Every pack is checked against the size and hash in the \
-          index before it is opened, and a pack never holds code. See docs/MARKETPLACE.md.
-          """)
+        VStack(alignment: .leading, spacing: 6) {
+          if locked { Text("Set by your organization") }
+          Text(
+            """
+            Packs are downloaded from a folder on a web server (https only) that holds an index.json, \
+            the packs and their previews. Every pack is checked against the size and hash in the \
+            index before it is opened, and a pack never holds code. See docs/MARKETPLACE.md.
+            """)
+        }
       }
       Section {
         LabeledContent("Installed packs", value: "\(store.installed.count)")

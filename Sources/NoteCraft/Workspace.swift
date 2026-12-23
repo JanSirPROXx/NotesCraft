@@ -390,13 +390,15 @@ struct Workspace: View {
     var whiteboard: Bool
     var canPaste: Bool
     var singlePage: Bool
+    // An organisation that turned export off hides the export entry points (ManagedSettings).
+    var exportAllowed: Bool
   }
   private var toolBarKey: ToolBarKey {
     ToolBarKey(
       tools: toolbarLayout.visible, tool: tool, bookmarked: page.bookmarked,
       pdfPage: page.backgroundPDF != nil, whiteboard: notebook.kind == .whiteboard,
       canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
-      singlePage: notebook.pages.count == 1)
+      singlePage: notebook.pages.count == 1, exportAllowed: !ManagedSettings.shared.exportDisabled)
   }
   private struct QuickBarKey: Equatable {
     var tool: InkTool
@@ -644,8 +646,10 @@ struct Workspace: View {
       Button("Add signature", systemImage: Icon.name("signature")) { addSignature() }
         .accessibilityIdentifier("addSignatureMenu")
       Button("Manage signature", systemImage: Icon.name("pencil.tip")) { signatureManager = true }
-      Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
-        .accessibilityIdentifier("exportMenu")
+      if key.exportAllowed {
+        Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
+          .accessibilityIdentifier("exportMenu")
+      }
       Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
         saveTemplateSheet = true
       }.disabled(vault == nil)
@@ -884,7 +888,7 @@ struct Workspace: View {
             }
           }
           Spacer(minLength: 8)
-          exportButton
+          if key.exportAllowed { exportButton }
           documentMenu(key)
         }.buttonStyle(.plain).frame(minWidth: max(0, geometry.size.width - 32)).padding(
           .horizontal, 16
@@ -1648,14 +1652,16 @@ struct Workspace: View {
           selectionMenuPresented = false
           saveElementSheet = true
         }
-        menuRow("Screenshot", "camera.viewfinder") {
-          do {
-            exportData = try PageRenderer.screenshot(
-              page, assets: document.package.assets, bounds: selectionBounds())
-            exportType = .png
-            exportName = nil
-            exporter = true
-          } catch { errorMessage = error.localizedDescription }
+        if !ManagedSettings.shared.exportDisabled {
+          menuRow("Screenshot", "camera.viewfinder") {
+            do {
+              exportData = try PageRenderer.screenshot(
+                page, assets: document.package.assets, bounds: selectionBounds())
+              exportType = .png
+              exportName = nil
+              exporter = true
+            } catch { errorMessage = error.localizedDescription }
+          }
         }
         menuRow("Deselect", "xmark.circle") {
           selection = []
