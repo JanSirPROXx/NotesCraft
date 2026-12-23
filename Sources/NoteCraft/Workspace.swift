@@ -101,6 +101,7 @@ struct Workspace: View {
   @State private var navigator = false
   @State private var pdfForms = false
   @State private var templateSheet = false
+  @State private var cameraSheet = false
   @State private var paperSheet = false
   @State private var renameSheet = false
   @State private var titleDraft = ""
@@ -552,7 +553,7 @@ struct Workspace: View {
       Task {
         do {
           if let data = try await photoItem?.loadTransferable(type: Data.self) {
-            try insertImage(data, name: UUID().uuidString + ".image")
+            try await placeImage(data)
           }
           photoItem = nil
         } catch { errorMessage = error.localizedDescription }
@@ -561,6 +562,15 @@ struct Workspace: View {
     #if os(iOS)
       .sheet(isPresented: $scanner) {
         DocumentScanner(onScan: insertScans, onError: { errorMessage = $0 })
+      }
+      .sheet(isPresented: $cameraSheet) {
+        CameraCapture(
+          onCapture: { data in
+            cameraSheet = false
+            takePhoto(data)
+          },
+          onCancel: { cameraSheet = false }
+        ).ignoresSafeArea()
       }
     #endif
     // On a view of its own: the library above holds a file importer too (for the storage folder), and
@@ -620,6 +630,9 @@ struct Workspace: View {
       }
       Button("Photo library", systemImage: Icon.name("photo.on.rectangle")) { photoLibrary = true }
       #if os(iOS)
+        if CameraCapture.isAvailable {
+          Button("Take photo", systemImage: Icon.name("camera")) { cameraSheet = true }
+        }
         Button("Scan documents", systemImage: Icon.name("doc.viewfinder")) { scanner = true }.disabled(
           !VNDocumentCameraViewController.isSupported)
       #endif
@@ -1071,6 +1084,14 @@ struct Workspace: View {
           settings = false
           photoLibrary = true
         }
+        #if os(iOS)
+          if CameraCapture.isAvailable {
+            Button("Take photo") {
+              settings = false
+              cameraSheet = true
+            }
+          }
+        #endif
         Divider()
         Button("Cancel") { settings = false }
       case .text: Text("Tap the page to type a text box.")
@@ -2239,12 +2260,36 @@ struct Workspace: View {
             activePage = notebook.pages.count - imported.notebook.pages.count
           } else {
             let data = try await engine.read(url)
-            try insertImage(data, name: UUID().uuidString + "." + url.pathExtension)
+            try await placeImage(data)
           }
         } catch { errorMessage = error.localizedDescription }
         importing = false
       }
     } catch { errorMessage = error.localizedDescription }
+  }
+  // Every picture (camera, Photos, Files, a drop) takes this one path: it is bounded and stripped of
+  // metadata off the main actor (ImageIntake) before it becomes an asset on the page.
+  private func placeImage(_ raw: Data) async throws {
+    let prepared = try await ImageIntake.prepared(raw)
+    try insertImage(prepared.data, name: UUID().uuidString + "." + prepared.fileExtension)
+  }
+  // A photo goes under the last picture on the page, so a run of photos fills the page in order with
+  // no dragging. A page with no room left gets a new page, and the photo starts it.
+  private func takePhoto(_ raw: Data) {
+    if notebook.kind != .whiteboard, let last = page.images.last {
+      let y = last.frame.y + last.frame.height + 16
+      if y > page.dimensions.y - 160 {
+        let paper = page.paper
+        edit { $0.notebook.pages.append(Page(paper: paper)) }
+        activePage = notebook.pages.count - 1
+        insertPoint = Point(40, 40)
+      } else {
+        insertPoint = Point(last.frame.x, y)
+      }
+    }
+    Task {
+      do { try await placeImage(raw) } catch { errorMessage = error.localizedDescription }
+    }
   }
   private func insertImage(_ data: Data, name: String) throws {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),

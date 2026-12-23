@@ -88,7 +88,7 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, de, fr, es, it]
         LSApplicationCategoryType: public.app-category.productivity
-        NSCameraUsageDescription: Scan paper documents into a notebook.
+        NSCameraUsageDescription: Take photos and scan paper documents into a notebook.
         CFBundleDocumentTypes:
           - CFBundleTypeName: NotesCraft Notebook
             CFBundleTypeRole: Editor

@@ -62,7 +62,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan paper documents into a notebook.</string>
+	<string>Take photos and scan paper documents into a notebook.</string>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

@@ -20,10 +20,13 @@ stored as files in a folder you choose (on the iPad, in iCloud Drive, or with an
 appears in the Files app). NotesCraft reads and writes those files on your device. Search and page
 navigation run on the device.
 
-**Camera.** If you use "Scan documents", the app asks for camera access to scan paper documents
-into a notebook. The images are processed on the device with Apple's document scanner and saved only
-into the notebook you are working in. Camera access is requested at that moment and can be revoked
-in Settings.
+**Camera.** If you use "Scan documents" or "Take photo", the app asks for camera access to put
+paper documents or a photo into a notebook. Scans are made with Apple's document scanner; a photo is
+taken with the system camera. Each picture is processed on the device and saved only into the notebook
+you are working in: it is reduced to at most 2400 pixels on its long side, and its metadata, including
+the location where it was taken, is removed before it is stored. The system camera is Apple's: it may
+also keep its own copy in the Photos library, which NotesCraft does not read or change. Camera access
+is requested at that moment and can be revoked in Settings.
 
 **Photos.** When you insert a picture, the app uses Apple's photo picker. NotesCraft only receives
 the pictures you select and does not get access to the rest of your library.
