@@ -70,6 +70,20 @@ public struct NotebookPackage: Sendable {
     }
     try validateAssets()
   }
+  // The notebook of a package without its pictures and PDFs, for work that only looks at the pages.
+  public static func notebook(at url: URL) throws -> Notebook {
+    var coordinationError: NSError?
+    var result: Result<Data, Error>?
+    NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) {
+      location in
+      result = Result { try Data(contentsOf: location.appendingPathComponent("manifest.json")) }
+    }
+    if let coordinationError { throw coordinationError }
+    guard let result else { throw PackageError.invalidPackage }
+    let manifest = try JSONDecoder().decode(Manifest.self, from: try result.get())
+    guard manifest.version == 1 else { throw PackageError.unsupportedVersion(manifest.version) }
+    return manifest.notebook
+  }
   // A reference to media that no longer exists can never be rendered or saved. Dropping it keeps
   // one dangling image from blocking every later save of the surrounding handwriting.
   @discardableResult

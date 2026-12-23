@@ -284,7 +284,7 @@ public enum Editing {
     }
     return InkGestures.recognizedShape(stroke) ?? stroke
   }
-  private static func simplify(_ points: [Point], tolerance: Double) -> [Point] {
+  static func simplify(_ points: [Point], tolerance: Double) -> [Point] {
     guard points.count > 2, let first = points.first, let last = points.last else { return points }
     var largest = 0.0
     var split = 0
