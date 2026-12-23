@@ -4,10 +4,10 @@ import Foundation
 public enum AppLockDelay: Int, CaseIterable, Sendable {
   case immediately = 0, oneMinute = 1, fiveMinutes = 5, fifteenMinutes = 15
 
-  // The delay the organisation asked for in minutes, rounded up to the nearest choice: a lock that
-  // would be laxer than requested is never the result. Values beyond the longest choice get the longest.
-  public init(atLeastMinutes minutes: Int) {
-    self = AppLockDelay.allCases.first { $0.rawValue >= minutes } ?? .fifteenMinutes
+  // The longest choice that is not longer than the minutes the organisation asked for: a lock is never
+  // laxer than requested (3 minutes is one minute, 60 is fifteen, 0 is immediately).
+  public init(atMostMinutes minutes: Int) {
+    self = AppLockDelay.allCases.last { $0.rawValue <= minutes } ?? .immediately
   }
 
   public var seconds: TimeInterval { TimeInterval(rawValue * 60) }
@@ -82,22 +82,24 @@ public struct AppLockSettings: Equatable, Sendable {
   // Set by the organisation: the switch is shown disabled with "Set by your organization".
   public var enabledIsManaged: Bool
   public var delayIsManaged: Bool
+  // The longest delay the person may choose: the organisation's, or the longest choice.
+  public var longestDelay: AppLockDelay
 
   public static func resolve(
     chosenEnabled: Bool, chosenDelay: AppLockDelay, managed: ManagedConfiguration
   ) -> AppLockSettings {
     let managedEnabled = managed.requireAppLock
     let enabled = managedEnabled ?? chosenEnabled
-    let managedDelay = managed.appLockDelay.map { AppLockDelay(atLeastMinutes: $0) }
+    let managedDelay = managed.appLockDelay.map { AppLockDelay(atMostMinutes: $0) }
+    // The shorter of the two wins: the person may be stricter than the organisation, never laxer.
     let delay: AppLockDelay
     if let managedDelay {
-      // The person's delay is kept when it is already stricter than the organisation's.
-      delay = AppLockDelay(rawValue: max(chosenDelay.rawValue, managedDelay.rawValue)) ?? managedDelay
+      delay = AppLockDelay(rawValue: min(chosenDelay.rawValue, managedDelay.rawValue)) ?? managedDelay
     } else {
       delay = chosenDelay
     }
     return AppLockSettings(
       enabled: enabled, delay: delay, enabledIsManaged: managedEnabled != nil,
-      delayIsManaged: managedDelay != nil && delay == managedDelay)
+      delayIsManaged: managedDelay != nil, longestDelay: managedDelay ?? .fifteenMinutes)
   }
 }

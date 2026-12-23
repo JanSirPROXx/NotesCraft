@@ -92,19 +92,22 @@ private let start = Date(timeIntervalSinceReferenceDate: 0)
   #expect(!policy.covering)
 }
 
-@Test func delayChoicesRoundUpToTheNearestAllowedValue() {
-  #expect(AppLockDelay(atLeastMinutes: 0) == .immediately)
-  #expect(AppLockDelay(atLeastMinutes: 1) == .oneMinute)
-  #expect(AppLockDelay(atLeastMinutes: 2) == .fiveMinutes)
-  #expect(AppLockDelay(atLeastMinutes: 10) == .fifteenMinutes)
-  #expect(AppLockDelay(atLeastMinutes: 90) == .fifteenMinutes)
+@Test func delayChoicesRoundDownToTheLongestAllowedValue() {
+  #expect(AppLockDelay(atMostMinutes: 0) == .immediately)
+  #expect(AppLockDelay(atMostMinutes: 1) == .oneMinute)
+  #expect(AppLockDelay(atMostMinutes: 3) == .oneMinute)
+  #expect(AppLockDelay(atMostMinutes: 10) == .fiveMinutes)
+  #expect(AppLockDelay(atMostMinutes: 60) == .fifteenMinutes)
   #expect(AppLockDelay.fiveMinutes.seconds == 300)
 }
 
 @Test func withoutManagementTheChosenSettingsApply() {
   let settings = AppLockSettings.resolve(
     chosenEnabled: true, chosenDelay: .oneMinute, managed: .none)
-  #expect(settings == AppLockSettings(enabled: true, delay: .oneMinute, enabledIsManaged: false, delayIsManaged: false))
+  #expect(
+    settings == AppLockSettings(
+      enabled: true, delay: .oneMinute, enabledIsManaged: false, delayIsManaged: false,
+      longestDelay: .fifteenMinutes))
 }
 
 @Test func aRequiredLockCannotBeSwitchedOff() {
@@ -123,12 +126,27 @@ private let start = Date(timeIntervalSinceReferenceDate: 0)
 
 @Test func aManagedDelayIsNeverLaxerThanTheOrganisationAsked() {
   let managed = ManagedConfiguration(appLockDelay: 5)
-  let lax = AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .oneMinute, managed: managed)
-  #expect(lax.delay == .fiveMinutes)
-  #expect(lax.delayIsManaged)
+  let shorter = AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .oneMinute, managed: managed)
+  #expect(shorter.delay == .oneMinute)
+  #expect(shorter.delayIsManaged)
+  #expect(shorter.longestDelay == .fiveMinutes)
   let stricter = AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .immediately, managed: managed)
-  #expect(stricter.delay == .fiveMinutes)
-  let person = AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .fifteenMinutes, managed: managed)
-  #expect(person.delay == .fifteenMinutes)
-  #expect(!person.delayIsManaged)
+  #expect(stricter.delay == .immediately)
+  let laxer = AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .fifteenMinutes, managed: managed)
+  #expect(laxer.delay == .fiveMinutes)
+}
+
+@Test func thePersonsStricterDelayIsKeptAndALaxerOneIsNot() {
+  // The organisation asks for one minute; the person may choose less, never more.
+  let managed = ManagedConfiguration(appLockDelay: 1)
+  #expect(AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .fifteenMinutes, managed: managed).delay == .oneMinute)
+  #expect(AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .immediately, managed: managed).delay == .immediately)
+  // Fifteen minutes from the organisation does not let the person have one minute less than that.
+  let fifteen = ManagedConfiguration(appLockDelay: 15)
+  #expect(AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .oneMinute, managed: fifteen).delay == .oneMinute)
+}
+
+@Test func aManagedDelayBelowAChoiceRoundsDown() {
+  #expect(AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .fifteenMinutes, managed: ManagedConfiguration(appLockDelay: 3)).delay == .oneMinute)
+  #expect(AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .fifteenMinutes, managed: ManagedConfiguration(appLockDelay: 3)).delayIsManaged)
 }
