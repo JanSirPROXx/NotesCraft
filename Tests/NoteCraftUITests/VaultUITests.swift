@@ -54,8 +54,7 @@ final class VaultUITests: XCTestCase {
       forDuration: 0.05,
       thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.35)))
     XCTAssertEqual(canvas.value as? String, "1 strokes")
-    app.buttons["More"].tap()
-    app.buttons["Paper background"].tap()
+    chooseMore(app, "Paper background")
     XCTAssertTrue(app.buttons["Grid · 2.5 mm"].waitForExistence(timeout: 5))
     capture(app, name: "Paper background selection")
     app.buttons["Grid · 2.5 mm"].tap()
@@ -158,8 +157,7 @@ final class VaultUITests: XCTestCase {
     capture(app, name: "Library after rename duplicate and restore")
     app.buttons["Study Notes"].firstMatch.tap()
     XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: 5))
-    app.buttons["More"].tap()
-    app.buttons["documentNavigatorMenu"].tap()
+    chooseMore(app, "documentNavigatorMenu")
     let pageNumber = app.textFields["pageNumberField"]
     XCTAssertTrue(pageNumber.waitForExistence(timeout: 5))
     pageNumber.tap()
@@ -193,8 +191,7 @@ final class VaultUITests: XCTestCase {
     XCTAssertTrue(app.buttons["addStorageFolder"].exists)
     app.buttons["Study Notes"].firstMatch.tap()
     XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: 5))
-    app.buttons["More"].tap()
-    app.buttons["documentNavigatorMenu"].tap()
+    chooseMore(app, "documentNavigatorMenu")
     XCTAssertTrue(pageNumber.waitForExistence(timeout: 5))
     XCTAssertEqual(pageNumber.value as? String, "3", "Resume the notebook after app relaunch")
     capture(app, name: "Last storage and notebook page restored after relaunch")
@@ -229,8 +226,7 @@ final class VaultUITests: XCTestCase {
       thenDragTo: pageScroll.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.65)),
       withVelocity: .slow, thenHoldForDuration: 0.5)
     Thread.sleep(forTimeInterval: 1.0)
-    app.buttons["More"].tap()
-    app.buttons["documentNavigatorMenu"].tap()
+    chooseMore(app, "documentNavigatorMenu")
     XCTAssertTrue(pageNumber.waitForExistence(timeout: 5))
     XCTAssertEqual(pageNumber.value as? String, "5", "A drag must settle on one adjacent page")
     app.buttons["Done"].tap()
@@ -288,8 +284,7 @@ final class VaultUITests: XCTestCase {
     // A second swipe back must still work after zooming (the paging pan is restored).
     surface.pinch(withScale: 0.3, velocity: -1)
     pageScroll.swipeRight()
-    app.buttons["More"].tap()
-    app.buttons["documentNavigatorMenu"].tap()
+    chooseMore(app, "documentNavigatorMenu")
     let pageNumber = app.descendants(matching: .any)["pageNumberField"].firstMatch
     _ = pageNumber.waitForExistence(timeout: 3)
     app.buttons["Done"].tap()
@@ -761,15 +756,13 @@ final class VaultUITests: XCTestCase {
     flip(hold)
     XCTAssertNotEqual(hold.value as? String, before)
     app.buttons["Done"].tap()
-    app.buttons["More"].tap()
-    app.buttons["Settings"].tap()
+    chooseMore(app, "Settings")
     scrollSheet(app, to: hold)
     XCTAssertNotEqual(hold.value as? String, before, "The switch stayed where it was put")
     flip(hold)
     XCTAssertEqual(hold.value as? String, before)
     app.buttons["Done"].tap()
-    app.buttons["More"].tap()
-    app.buttons["Settings"].tap()
+    chooseMore(app, "Settings")
 
     // Customizing the toolbar: switch the text tool off, and it leaves the bar.
     scrollSheet(app, to: app.buttons["Customize toolbar"])
@@ -790,8 +783,7 @@ final class VaultUITests: XCTestCase {
     let swatch = app.buttons["Ink color #1F2B3D"]
     XCTAssertTrue(swatch.waitForExistence(timeout: 5))
     XCTAssertLessThan(app.buttons["Undo"].frame.minX, swatch.frame.minX)
-    app.buttons["More"].tap()
-    app.buttons["Settings"].tap()
+    chooseMore(app, "Settings")
     // A picker row: its value, at the trailing end, opens the menu.
     let position = app.cells.containing(.staticText, identifier: "Undo and redo").firstMatch
     scrollSheet(app, to: position)
@@ -852,8 +844,7 @@ final class VaultUITests: XCTestCase {
   @MainActor private func setAppearance(
     _ app: XCUIApplication, mode: String? = nil, theme: String? = nil, inNotebook: Bool = false
   ) {
-    if inNotebook { app.buttons["More"].tap() }
-    app.buttons["Settings"].tap()
+    if inNotebook { chooseMore(app, "Settings") } else { app.buttons["Settings"].tap() }
     let appearance = app.cells.containing(.staticText, identifier: "Theme").firstMatch
     scrollSheet(app, to: appearance)
     if let mode {
@@ -986,8 +977,7 @@ final class VaultUITests: XCTestCase {
     XCTAssertTrue(element("template-free.template.to-do-list").waitForExistence(timeout: 5))
     capture(app, name: "New page with an installed template")
     element("template-free.template.to-do-list").tap()
-    app.buttons["More"].tap()
-    app.buttons["documentNavigatorMenu"].tap()
+    chooseMore(app, "documentNavigatorMenu")
     let pageNumber = app.textFields["pageNumberField"]
     XCTAssertTrue(pageNumber.waitForExistence(timeout: 5))
     XCTAssertEqual(pageNumber.value as? String, "2", "the template's page is where you are")
@@ -1024,8 +1014,7 @@ final class VaultUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
-    app.buttons["More"].tap()
-    app.buttons["documentNavigatorMenu"].tap()
+    chooseMore(app, "documentNavigatorMenu")
     let pageNumber = app.textFields["pageNumberField"]
     XCTAssertTrue(pageNumber.waitForExistence(timeout: 5))
     pageNumber.tap()
@@ -1041,8 +1030,7 @@ final class VaultUITests: XCTestCase {
     app.launch()
     XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: 20), "the notebook is open again")
     XCTAssertFalse(app.buttons["New"].exists, "not the library")
-    app.buttons["More"].tap()
-    app.buttons["documentNavigatorMenu"].tap()
+    chooseMore(app, "documentNavigatorMenu")
     XCTAssertTrue(pageNumber.waitForExistence(timeout: 5))
     XCTAssertEqual(pageNumber.value as? String, "5", "on the page it was left on")
     capture(app, name: "Notebook reopened on its page after relaunch")
@@ -1073,8 +1061,7 @@ final class VaultUITests: XCTestCase {
     let options = XCTMeasureOptions()
     options.iterationCount = 1
     measure(metrics: [XCTMemoryMetric(application: app)], options: options) {
-      app.buttons["More"].tap()
-      app.buttons["documentNavigatorMenu"].tap()
+      chooseMore(app, "documentNavigatorMenu")
       let field = app.textFields["pageNumberField"]
       XCTAssertTrue(field.waitForExistence(timeout: 5))
       field.tap()
@@ -1086,8 +1073,7 @@ final class VaultUITests: XCTestCase {
       XCTAssertTrue(surfaces.firstMatch.waitForExistence(timeout: 5))
       XCTAssertLessThan(surfaces.count, 12)
     }
-    app.buttons["More"].tap()
-    app.buttons["documentNavigatorMenu"].tap()
+    chooseMore(app, "documentNavigatorMenu")
     XCTAssertEqual(app.textFields["pageNumberField"].value as? String, "300")
     app.buttons["Done"].tap()
     capture(app, name: "300-page notebook with bounded live canvases")

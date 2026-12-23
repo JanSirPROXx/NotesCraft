@@ -29,8 +29,7 @@ final class ShapeDrawingUITests: XCTestCase {
     point(0.55, 0.42).press(forDuration: 0.05, thenDragTo: point(0.72, 0.46))
     XCTAssertEqual(canvas.value as? String, "2 strokes")
 
-    app.buttons["More"].tap()
-    app.buttons["Settings"].tap()
+    chooseMore(app, "Settings")
     let snap = app.switches["snapShapesSetting"]
     scrollSheet(app, to: snap)
     XCTAssertTrue(snap.isHittable)

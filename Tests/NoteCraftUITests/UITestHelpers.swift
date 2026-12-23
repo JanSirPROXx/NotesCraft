@@ -3,8 +3,13 @@ import XCTest
 
 extension XCTestCase {
   // The control of a switch sits at the trailing end of its row; the middle of the row is its label.
+  // A busy machine shows the new value a moment after the tap: read right away it is still the old one.
   @MainActor func flip(_ toggle: XCUIElement, at x: Double = 0.93) {
+    let before = toggle.value as? String ?? ""
     toggle.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
+    let turned = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value != %@", before), object: toggle)
+    XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 10), .completed, "the switch did not turn")
   }
   // The settings sheet lists lazily: drag it up in small steps until the control is on screen and
   // clear of the title bar that the list scrolls under. A drag that ends in a hold has no momentum.
@@ -37,20 +42,31 @@ extension XCTestCase {
     }
     choice.tap()
   }
+  // Picks something in the ⋯ menu of a notebook. A tap on the button is lost while a sheet is still
+  // sliding away or a cold machine stalls: the menu is then opened again.
+  @MainActor func chooseMore(_ app: XCUIApplication, _ item: String) {
+    let choice = app.buttons[item]
+    for _ in 0..<2 where !choice.exists {
+      app.buttons["More"].tap()
+      if choice.waitForExistence(timeout: 10) { break }
+    }
+    choice.tap()
+  }
   // Settings is a sheet: open it from the ⋯ menu of a notebook, use one control, close it.
   @MainActor func changeSetting(_ app: XCUIApplication, _ name: String) {
-    app.buttons["More"].tap()
-    app.buttons["Settings"].tap()
+    chooseMore(app, "Settings")
     let any = app.descendants(matching: .any)[name].firstMatch
     // The first test on a slow machine waits for the sheet far longer than anybody at an iPad does.
     XCTAssertTrue(any.waitForExistence(timeout: 30), name)
     // A switch is turned by its own control, not by the row around it.
-    if app.switches[name].exists {
-      flip(app.switches[name])
+    let toggle = app.switches[name]
+    if toggle.exists {
+      flip(toggle)
     } else {
       any.tap()
     }
     app.buttons["Done"].tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 10), "Settings closes")
   }
   // Starts the app with an empty storage folder of its own. The system's folder picker is driven only
   // by the test that is about it (`testFolderLibraryManagementDrawingAndPDFNavigation`): it takes long,

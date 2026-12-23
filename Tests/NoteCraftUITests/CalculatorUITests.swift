@@ -40,6 +40,16 @@ final class CalculatorUITests: XCTestCase {
     drag(0.44, y + 0.01, 0.54, y + 0.01)
   }
 
+  // Waits for the answer to a calculation of six strokes. A failure says what is on the page instead:
+  // a missing stroke is another fault than a missing answer.
+  @MainActor private func expectAnswer(_ canvas: XCUIElement) {
+    let written = "6 strokes, 1 calculations"
+    let answered = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value == %@", written), object: canvas)
+    _ = XCTWaiter().wait(for: [answered], timeout: 30)
+    XCTAssertEqual(canvas.value as? String, written)
+  }
+
   @MainActor func testEqualsWritesTheAnswerAndUndoTakesItAway() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
@@ -51,10 +61,7 @@ final class CalculatorUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Calculator"].waitForExistence(timeout: 5), "The tool is on the bar")
     chooseCalculator(app)
     writeCalculation(canvas, row: 0.2)
-    let answered = NSPredicate(format: "value CONTAINS '1 calculations'")
-    expectation(for: answered, evaluatedWith: canvas)
-    waitForExpectations(timeout: 10) { _ in }
-    XCTAssertEqual(canvas.value as? String, "6 strokes, 1 calculations")
+    expectAnswer(canvas)
     // The answer is part of the undo step of the "=": one undo takes both away.
     app.buttons["Undo"].tap()
     XCTAssertEqual(canvas.value as? String, "5 strokes")
@@ -83,8 +90,7 @@ final class CalculatorUITests: XCTestCase {
     let canvas = openNotebook(app)
     chooseCalculator(app)
     writeCalculation(canvas, row: 0.2)
-    expectation(for: NSPredicate(format: "value CONTAINS '1 calculations'"), evaluatedWith: canvas)
-    waitForExpectations(timeout: 10)
+    expectAnswer(canvas)
     // With Apple Pencil only on again, as it is by default, a finger only taps: on the question
     // mark, right of the "=", that opens the sheet.
     changeSetting(app, "Apple Pencil only")
@@ -135,8 +141,7 @@ final class CalculatorUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--enable-calculator-pen"]
     launchWithFreshStorage(app)
     _ = openNotebook(app)
-    app.buttons["More"].tap()
-    app.buttons["Settings"].tap()
+    chooseMore(app, "Settings")
     let link = app.descendants(matching: .any)["teachHandwriting"].firstMatch
     var swipes = 0
     while !link.exists && swipes < 5 {
@@ -185,8 +190,7 @@ final class CalculatorUITests: XCTestCase {
     drag(0.40, y - 0.03, 0.40, y + 0.03)  // 1
     drag(0.46, y - 0.01, 0.56, y - 0.01)  // = (upper bar)
     drag(0.46, y + 0.01, 0.56, y + 0.01)  // = (lower bar)
-    expectation(for: NSPredicate(format: "value CONTAINS '1 calculations'"), evaluatedWith: canvas)
-    waitForExpectations(timeout: 10)
+    expectAnswer(canvas)
     changeSetting(app, "Apple Pencil only")
     // Where the answer stands: to the right of the "=", on the line.
     point(0.63, y).tap()

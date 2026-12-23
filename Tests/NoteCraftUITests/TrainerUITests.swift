@@ -8,8 +8,7 @@ final class TrainerUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
-    app.buttons["More"].tap()
-    app.buttons["Settings"].tap()
+    chooseMore(app, "Settings")
     let link = app.descendants(matching: .any)["teachHandwriting"].firstMatch
     var swipes = 0
     while !link.exists && swipes < 5 {

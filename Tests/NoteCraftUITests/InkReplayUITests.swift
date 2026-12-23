@@ -17,8 +17,7 @@ final class InkReplayUITests: XCTestCase {
     let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
     XCTAssertTrue(canvas.waitForExistence(timeout: 15))
     let savedInk = canvas.value as? String
-    app.buttons["More"].tap()
-    app.buttons["inkReplayMenu"].tap()
+    chooseMore(app, "inkReplayMenu")
     let slider = app.sliders["inkReplayPosition"]
     XCTAssertTrue(slider.waitForExistence(timeout: 10))
     let beginning = slider.value as? String
