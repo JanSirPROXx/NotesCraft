@@ -35,7 +35,7 @@ struct VaultRoot: View {
             onBack: { Task { await vault.library() } }, tabs: vault.tabs,
             onSelectTab: { id in Task { await vault.selectTab(id) } },
             onCloseTab: { id in Task { await vault.closeTab(id) } },
-            history: session.history
+            history: session.history, vault: vault
           )
           .id(session.id)
         }
@@ -144,6 +144,7 @@ struct Library: View {
   @State private var marketplaceVisible = false
   @State private var renameEntry: VaultEntry?
   @State private var moveEntry: VaultEntry?
+  @State private var templateEntry: VaultEntry?
   @State private var lastTrashed: TrashItem?
   private var background: Color { Color.theme(.background) }
   private var secondary: Color { Color.theme(.textSecondary) }
@@ -214,6 +215,11 @@ struct Library: View {
     }
     .sheet(item: $renameEntry) { entry in LibraryRenameSheet(vault: vault, entry: entry) }
     .sheet(item: $moveEntry) { entry in LibraryMoveSheet(vault: vault, entry: entry) }
+    .sheet(item: $templateEntry) { entry in
+      SaveTemplateSheet(vault: vault, title: entry.title) {
+        try await vault.packages.read(from: entry.url)
+      }
+    }
     .sheet(item: $creation) { kind in creationSheet(kind) }
     .fileImporter(
       isPresented: $pdfImport, allowedContentTypes: [.pdf, .image, .plainText, .noteCraft]
@@ -659,6 +665,11 @@ struct Library: View {
     Button("Rename", systemImage: Icon.name("pencil")) { renameEntry = entry }
     Button("Move", systemImage: Icon.name("folder")) { moveEntry = entry }
     Button("Duplicate", systemImage: Icon.name("doc.on.doc")) { Task { await vault.duplicate(entry) } }
+    if entry.kind == .notebook || entry.kind == .whiteboard {
+      Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
+        templateEntry = entry
+      }
+    }
     Button(
       vault.favorites.contains(entry.url.vaultPath) ? "Remove favorite" : "Favorite",
       systemImage: Icon.name("star")
@@ -672,7 +683,13 @@ struct Library: View {
     }
   }
   private func creationSheet(_ kind: CreationKind) -> some View {
-    VaultCreationSheet(kind: kind) { name, paper in
+    VaultCreationSheet(
+      kind: kind, vault: vault,
+      onTemplate: { entry in
+        creation = nil
+        Task { await vault.createNotebook(from: entry) }
+      }
+    ) { name, paper in
       creation = nil
       Task {
         switch kind {
@@ -756,12 +773,20 @@ struct MarkdownWorkspace: View {
 
 private struct VaultCreationSheet: View {
   let kind: Library.CreationKind
+  let vault: VaultController
+  var onTemplate: (TemplateEntry) -> Void = { _ in }
   let onCreate: (String, Paper) -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var title: String
   @State private var paper = Paper()
-  init(kind: Library.CreationKind, onCreate: @escaping (String, Paper) -> Void) {
+  init(
+    kind: Library.CreationKind, vault: VaultController,
+    onTemplate: @escaping (TemplateEntry) -> Void = { _ in },
+    onCreate: @escaping (String, Paper) -> Void
+  ) {
     self.kind = kind
+    self.vault = vault
+    self.onTemplate = onTemplate
     self.onCreate = onCreate
     _paper = State(initialValue: Paper(pattern: kind == .whiteboard ? .blank : .ruled))
     _title = State(
@@ -779,6 +804,7 @@ private struct VaultCreationSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 22) {
           if kind == .notebook {
+            YourTemplates(vault: vault, onPick: onTemplate)
             Picker("Size", selection: $paper.size) {
               ForEach(PaperSize.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)

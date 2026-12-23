@@ -98,7 +98,7 @@ Lasso filters select handwriting, images and text, with cut/copy/paste, deletion
 direct corner resize and rotation handles, cropped PNG export and a named reusable element
 library. Elements preserve handwriting, images and rotated text across notebooks and vaults. Text boxes support font,
 size, alignment, width, border and background; with the text tool, touch a box to select it and drag it to move it; its handles widen, scale and rotate it, a tap on the selected box edits it, and a tap beside it lets go. Images can
-be imported from Files or Photos, dropped as file URLs, moved, pinched and rotated.
+be imported from Files or Photos, dropped as file URLs, moved, pinched and rotated. **Take photo** (the image tool, or the overflow menu) puts a picture from the camera on the page, under the last one, so a run of photos fills a page in order; a full page gets a new page. Every picture is reduced to 2400 pixels on its long side and stored without its metadata, location included.
 
 Tape is for learning by covering the answer. Pick the tape tool and draw a strip over a word, a
 formula or a whole line: it lies on top of everything on the page (ink, images, text boxes, a
@@ -121,7 +121,9 @@ Settings ▸ Appearance sets Light, Dark or System, the accent and second color,
 
 The library has a free **Marketplace**: themes, sticker packs, page templates and planners from a community catalog that is just a folder in this repository (`catalog/`). Browse by Home, Work, Study and Life, search, save packs for later, get one with a tap, and take it away again. Templates are offered in *New page*; a planner starts a notebook of its own. Every download is checked against the size and SHA-256 in the index, a pack never holds code, and anyone can add one with a pull request: see [MARKETPLACE.md](MARKETPLACE.md).
 
-Use the overflow menu for import, scan, paste, PDF forms, paper and page actions, and Settings. Settings (also the gear in the library) holds the preferences in one sheet: scrolling direction, infinite scrolling, adding pages by pulling past the last one, the page number and zoom indicators, Apple Pencil only, fast GPU ink, the pen gestures, stroke stabilization, which tools the toolbar shows and in what order, where undo and redo sit, the storage folder and the version.
+**Your templates.** *Save as template* (the overflow menu of a notebook, or the library's menu for it) keeps a copy in the `Templates` folder at the root of the storage, either as an empty form or with its handwriting. The folder is an ordinary folder, so a team that shares a OneDrive or iCloud folder shares its templates. The sheet *New notebook* lists them under *Your templates*; choosing one makes a new, dated notebook in the folder you are in and leaves the template as it was. Saving under a name that is taken asks whether to replace the template or keep both.
+
+Use the overflow menu for import, scan, take photo, paste, PDF forms, paper and page actions, and Settings. Settings (also the gear in the library) holds the preferences in one sheet: scrolling direction, infinite scrolling, adding pages by pulling past the last one, the page number and zoom indicators, Apple Pencil only, fast GPU ink, the pen gestures, stroke stabilization, which tools the toolbar shows and in what order, where undo and redo sit, the storage folder and the version.
 Navigate document opens a page-number jump, bookmarks and a PDF table of contents.
 **Ink Replay** in the ⋯ menu redraws the current notebook or annotated PDF page stroke by
 stroke. Press Play, drag the timeline to any point, or change speed from ½× to 8×. It works

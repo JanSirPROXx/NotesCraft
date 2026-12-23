@@ -29,6 +29,8 @@ struct Workspace: View {
   var onSelectTab: ((UUID) -> Void)? = nil
   var onCloseTab: ((UUID) -> Void)? = nil
   var history: EditHistory = EditHistory()
+  // The storage the notebook lives in: "Save as template" puts the template in its Templates folder.
+  var vault: VaultController? = nil
   @Environment(\.dismiss) private var dismiss
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -101,6 +103,7 @@ struct Workspace: View {
   @State private var navigator = false
   @State private var pdfForms = false
   @State private var templateSheet = false
+  @State private var saveTemplateSheet = false
   @State private var cameraSheet = false
   @State private var paperSheet = false
   @State private var renameSheet = false
@@ -573,6 +576,11 @@ struct Workspace: View {
         ).ignoresSafeArea()
       }
     #endif
+    .sheet(isPresented: $saveTemplateSheet) {
+      if let vault {
+        SaveTemplateSheet(vault: vault, title: notebook.title) { document.package }
+      }
+    }
     // On a view of its own: the library above holds a file importer too (for the storage folder), and
     // two importers on the same chain of views leave the inner one without a picker.
     .background(
@@ -623,6 +631,9 @@ struct Workspace: View {
       }.disabled(!key.pdfPage)
       Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
         .accessibilityIdentifier("exportMenu")
+      Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
+        saveTemplateSheet = true
+      }.disabled(vault == nil)
       Divider()
       Button("Import PDF", systemImage: Icon.name("doc")) {
         importType = .pdf
