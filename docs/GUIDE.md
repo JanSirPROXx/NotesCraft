@@ -132,8 +132,13 @@ absent, and moved ink replays in its current position. Covered tape still hides 
 underneath it.
 PDF export retains outlines and remaps internal links after page reordering; links to
 removed pages are disabled. Export (toolbar or ⋯ menu) asks for the current page or the whole notebook and makes one PDF with the pages in notebook order; it renders off the main actor with a progress bar and can be cancelled.
-Fill PDF forms edits text fields, choices and checkboxes on the current page as an undoable
-change. Read-only fields, radio buttons and signatures are not edited.
+Fill PDF forms edits text fields, choices, checkboxes and radio groups on the current page as an
+undoable change; read-only fields are not edited. A signature field is signed with a signature you draw
+once: it is kept on this device only, and goes into the field as ink. **Add signature** in the ⋯ menu puts it
+anywhere on a page, **Manage signature** replaces or deletes it. It is a drawing of your signature, not a
+certified electronic signature.
+**Final copy** in the export sheet makes ink, text, pictures, form values and signatures part of the
+pages, so a PDF reader can no longer move or change them. Links go with it; text stays searchable.
 Password-protected PDFs prompt for a password and create an unlocked working PDF copy,
 leaving the encrypted original unchanged. Passwords are not stored.
 iPad scanning uses VisionKit on supported physical hardware. Read-only mode follows PDF
@@ -173,7 +178,7 @@ hundreds of full pages need measuring on a device. PDF saves and editable sideca
 writes, not a single transaction; a mismatched sidecar is ignored on reopen. PDFs containing
 images or filled shapes use a generated visual page with preserved native annotations.
 Encrypted originals remain unchanged; editing uses an explicitly unlocked copy.
-Advanced forms (including radio groups, signatures and scripted calculations), destinations
+Advanced forms (shared fields, certificate signatures and scripted calculations), destinations
 in unusual rotated PDFs with generated appearance pages and provider-specific conflict
 recovery need further work. Simulator UI tests exercise folder selection, notebook creation,
 finger drawing, erasing, undo, continued-page creation and reopening.

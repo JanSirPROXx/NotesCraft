@@ -30,6 +30,10 @@ library. Camera access is requested at that moment and can be revoked in Setting
 **Photos.** When you insert a picture, the app uses Apple's photo picker. NotesCraft only receives
 the pictures you select and does not get access to the rest of your library.
 
+**Signature.** If you draw a signature to sign forms, it is stored on this device only, encrypted while
+the device is locked and left out of backups. It is placed on a page only when you choose to, and
+**Manage signature** deletes it.
+
 **Settings.** Preferences such as the selected pen, colours, scribble and layout options, and your
 last reading position in each document are kept in the app's local settings on the device.
 
