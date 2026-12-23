@@ -20,7 +20,9 @@ struct PDFChapter: Identifiable {
       else { continue }
       func visit(_ node: PDFOutline, depth: Int) {
         guard depth < 64 else { return }
-        let number = node.destination?.page.map { pdf.index(for: $0) }
+        // Not `map`: newer compilers see its closure as sending the document to another isolation.
+        var number: Int?
+        if let page = node.destination?.page { number = pdf.index(for: page) }
         let id = package.notebook.pages.first {
           $0.backgroundPDF == name && $0.backgroundPage == number
         }?.id
