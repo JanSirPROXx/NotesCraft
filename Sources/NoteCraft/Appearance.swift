@@ -418,6 +418,8 @@ extension View {
   // A dialog in the theme's sheet colors.
   func themedSheet() -> some View {
     foregroundStyle(Color.theme(.sheetText)).background(Color.theme(.sheet))
+      // Also the part of the sheet around a dialog that is smaller than it.
+      .presentationBackground(Color.theme(.sheet))
   }
 }
 

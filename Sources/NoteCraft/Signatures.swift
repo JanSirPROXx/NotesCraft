@@ -63,7 +63,9 @@ struct SignaturePadSheet: View {
         Text("Sign with the Pencil or a finger.").font(.theme(.callout)).foregroundStyle(.secondary)
         SignaturePadView(strokes: $strokes)
           .frame(height: 240)
-          .background(Color.theme(.toolBarText).opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+          // Paper in every theme: the ink is the dark one it has on the page.
+          .background(.white, in: RoundedRectangle(cornerRadius: 12))
+          .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.theme(.separator)) }
           .accessibilityIdentifier("signaturePad")
         Text(
           "This is a drawn signature, not a certified electronic signature."
