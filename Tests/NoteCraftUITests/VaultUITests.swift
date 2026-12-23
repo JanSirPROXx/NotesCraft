@@ -25,6 +25,8 @@ final class VaultUITests: XCTestCase {
       String(
         repeating: XCUIKeyboardKey.delete.rawValue, count: (field.value as? String ?? "").count)
         + folderName + "\n")
+    // The picker of a slow machine can swallow the return key and leave the name in editing.
+    for _ in 0..<3 where !field.waitForNonExistence(timeout: 5) { field.typeText("\n") }
     // The return key already ends editing; tapping the keyboard's hide button raced with it
     // closing. Waiting for Open to become hittable below covers a keyboard that stays up.
     let open = app.buttons["Open"]
@@ -33,9 +35,7 @@ final class VaultUITests: XCTestCase {
     XCTAssertEqual(XCTWaiter.wait(for: [tappable], timeout: 20), .completed, app.debugDescription)
     open.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20), app.debugDescription)
-    app.buttons["New"].tap()
-    XCTAssertTrue(app.buttons["Notebook"].waitForExistence(timeout: 10))
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.buttons["Grid · 5 mm"].exists)
     app.buttons["Grid · 5 mm"].tap()
@@ -243,8 +243,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
@@ -268,8 +267,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-horizontal-pages"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
@@ -302,8 +300,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
@@ -356,8 +353,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-ring-notebook"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
@@ -387,8 +383,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-ring-notebook"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let surface = try visibleZoomSurface(app)
@@ -455,8 +450,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
@@ -480,8 +474,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
@@ -527,8 +520,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-dense-notebook"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let scroll = app.scrollViews["notebookScrollView"]
@@ -578,8 +570,7 @@ final class VaultUITests: XCTestCase {
     ]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.scrollViews["notebookScrollView"].waitForExistence(timeout: 10))
@@ -628,8 +619,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-numbered-notebook"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let surface = try visibleZoomSurface(app)
@@ -656,11 +646,12 @@ final class VaultUITests: XCTestCase {
   @MainActor func testThePageScrubberRunsThroughTheNotebook() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
-    app.launchArguments = ["--ui-test-reset-input", "--ui-test-numbered-notebook"]
+    app.launchArguments = [
+      "--ui-test-reset-input", "--ui-test-numbered-notebook", "--ui-test-slow-fade",
+    ]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let scroll = app.scrollViews["notebookScrollView"]
@@ -692,11 +683,11 @@ final class VaultUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = [
       "--ui-test-reset-input", "--ui-test-numbered-notebook", "--ui-test-horizontal-pages",
+      "--ui-test-slow-fade",
     ]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let scroll = app.scrollViews["notebookScrollView"]
@@ -705,10 +696,7 @@ final class VaultUITests: XCTestCase {
     scroll.swipeLeft()
     XCTAssertTrue(waitForVisiblePage(app, "2 strokes"))
     let handle = app.descendants(matching: .any)["pageScrubber"].firstMatch
-    // The handle goes away 1.8 s after a scroll, about as long as the check above takes: scroll once
-    // more and take hold of it at once (waiting for it looks only after a second).
-    scroll.swipeLeft()
-    XCTAssertTrue(handle.exists || handle.waitForExistence(timeout: 3))
+    XCTAssertTrue(handle.waitForExistence(timeout: 3))
     handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
       forDuration: 0.1,
       thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.97)))
@@ -743,8 +731,7 @@ final class VaultUITests: XCTestCase {
       app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch.exists)
     app.buttons["Done"].tap()
 
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
@@ -823,8 +810,7 @@ final class VaultUITests: XCTestCase {
     ]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let surface = try visibleZoomSurface(app)
@@ -902,8 +888,7 @@ final class VaultUITests: XCTestCase {
     setAppearance(app, theme: "app.notecraft.sepia")
     RunLoop.current.run(until: Date().addingTimeInterval(1))
     capture(app, name: "Library, Sepia light")
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     capture(app, name: "New notebook sheet, Sepia light")
     app.buttons["Create"].tap()
@@ -1033,8 +1018,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-numbered-notebook"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
@@ -1078,8 +1062,7 @@ final class VaultUITests: XCTestCase {
     app.launchArguments = ["--ui-test-reset-input", "--ui-test-large-notebook"]
     launchWithFreshStorage(app)
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let surfaces = app.descendants(matching: .any).matching(identifier: "drawingCanvas")

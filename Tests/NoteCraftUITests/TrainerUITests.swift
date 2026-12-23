@@ -4,8 +4,7 @@ import XCTest
 final class TrainerUITests: XCTestCase {
   @MainActor private func openTrainer(_ app: XCUIApplication) {
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))

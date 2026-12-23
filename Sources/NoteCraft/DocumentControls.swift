@@ -143,6 +143,14 @@
     private static let thickness: CGFloat = 5
     private static let grabbedThickness: CGFloat = 9
     private static let edgeGap: CGFloat = 3
+    // How long the handle stays after the last scroll. A UI test on a slow machine needs longer than a
+    // hand to take hold of it (`--ui-test-slow-fade`).
+    private static let stay: Duration = {
+      #if DEBUG
+        if CommandLine.arguments.contains("--ui-test-slow-fade") { return .seconds(8) }
+      #endif
+      return .milliseconds(1800)
+    }()
 
     override init(frame: CGRect) {
       super.init(frame: frame)
@@ -264,7 +272,7 @@
     }
 
     private func keepVisible() {
-      hideDeadline = .now.advanced(by: .milliseconds(1800))
+      hideDeadline = .now.advanced(by: Self.stay)
       isHidden = false
       if alpha < 1 { UIView.animate(withDuration: 0.12) { self.alpha = 1 } }
       guard hideTask == nil else { return }

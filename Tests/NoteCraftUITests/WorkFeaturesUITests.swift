@@ -14,15 +14,22 @@ final class WorkFeaturesUITests: XCTestCase {
     let app = launch(storage)
     // A storage folder that was open before is opened again: the tests only need some storage.
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20), app.debugDescription)
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
     return app
   }
   @MainActor private func menu(_ app: XCUIApplication, _ item: String) {
-    app.buttons["More"].tap()
+    // On an iPhone the toolbar is wider than the screen and scrolls, with this button at its end.
+    let more = app.buttons["More"].firstMatch
+    XCTAssertTrue(more.waitForExistence(timeout: 5))
+    var turns = 0
+    while more.frame.maxX > app.frame.width, turns < 4 {
+      app.scrollViews.containing(.button, identifier: "More").firstMatch.swipeLeft()
+      turns += 1
+    }
+    more.tap()
     let button = app.buttons[item].firstMatch
     XCTAssertTrue(button.waitForExistence(timeout: 5), item)
     var swipes = 0
@@ -83,8 +90,7 @@ final class WorkFeaturesUITests: XCTestCase {
     XCTAssertTrue(name.waitForNonExistence(timeout: 10), "the sheet closes once it is saved")
     app.buttons["Documents"].tap()
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 10))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     let template = app.buttons["yourTemplate"].firstMatch
     XCTAssertTrue(template.waitForExistence(timeout: 10), app.debugDescription)
     keep("template-new-notebook")
@@ -107,6 +113,7 @@ final class WorkFeaturesUITests: XCTestCase {
   }
 
   @MainActor func testTheStrokeCheckIsInSettings() throws {
+    try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .phone, "only an iPad has a Pencil to check")
     let app = openNotebook("Check")
     menu(app, "Settings")
     let row = app.descendants(matching: .any)["strokesUnaccounted"].firstMatch

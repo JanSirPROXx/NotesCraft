@@ -27,6 +27,16 @@ extension XCTestCase {
       steps += 1
     }
   }
+  // Picks something in the "New" menu of the library. Right after the first launch on a slow machine
+  // the menu takes seconds to open, or the tap comes before the button listens.
+  @MainActor func chooseNew(_ app: XCUIApplication, _ item: String) {
+    let choice = app.buttons[item]
+    for _ in 0..<2 where !choice.exists {
+      app.buttons["New"].tap()
+      if choice.waitForExistence(timeout: 10) { break }
+    }
+    choice.tap()
+  }
   // Settings is a sheet: open it from the ⋯ menu of a notebook, use one control, close it.
   @MainActor func changeSetting(_ app: XCUIApplication, _ name: String) {
     app.buttons["More"].tap()

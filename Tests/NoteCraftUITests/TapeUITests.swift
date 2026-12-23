@@ -3,8 +3,7 @@ import XCTest
 final class TapeUITests: XCTestCase {
   @MainActor private func openNotebook(_ app: XCUIApplication) -> XCUIElement {
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 20))
-    app.buttons["New"].tap()
-    app.buttons["Notebook"].tap()
+    chooseNew(app, "Notebook")
     XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
     app.buttons["Create"].tap()
     let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
