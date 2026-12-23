@@ -127,10 +127,7 @@ private func fullPage(style: PenStyle) -> Page {
   let first = try flipped()
   view.paint(configuration(page), first)
   #expect(view.cachedPage == nil, "the first paint does not wait for the page")
-  let deadline = ContinuousClock.now.advanced(by: .seconds(20))
-  while view.input.readyCache == nil && ContinuousClock.now < deadline {
-    try await Task.sleep(for: .milliseconds(20))
-  }
+  try await eventually { view.input.readyCache != nil }
   let context = try flipped()
   view.paint(configuration(page), context)
   #expect(view.cachedPage != nil)
@@ -167,10 +164,7 @@ private func fullPage(style: PenStyle) -> Page {
   page.strokes.removeLast()
   view.configuration = configuration(page)
   #expect(view.input.cacheGeneration > generation, "the edit retires the build in flight")
-  let deadline = ContinuousClock.now.advanced(by: .seconds(20))
-  while view.input.cacheBuilding && ContinuousClock.now < deadline {
-    try await Task.sleep(for: .milliseconds(20))
-  }
+  try await eventually { !view.input.cacheBuilding }
   #expect(view.input.readyCache == nil, "the outdated bitmap was dropped")
   try view.paint(configuration(page), context())
   #expect(view.input.cacheBuilding, "a new build for the edited page started")

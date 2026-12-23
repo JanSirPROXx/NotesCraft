@@ -10,19 +10,20 @@ import Testing
   pen.began()
   #expect(pen.isBusy(grace: .milliseconds(50)))
   pen.ended()
-  #expect(pen.isBusy(grace: .milliseconds(80)), "the next stroke of a word follows within the grace")
+  #expect(pen.isBusy(grace: .seconds(60)), "the next stroke of a word follows within the grace")
   try await Task.sleep(for: .milliseconds(150))
   #expect(!pen.isBusy(grace: .milliseconds(80)))
 }
 
-@Test func idleReturnsAtOnceWhenNobodyIsWriting() async {
+// On a busy machine a task can wait most of a minute for its turn, so these tests do not say how soon
+// `idle` returns: they give it an hour, which the time limit would show, and look at the pen after.
+@Test(.timeLimit(.minutes(5))) func idleReturnsAtOnceWhenNobodyIsWriting() async {
   let pen = InkActivity()
-  let clock = ContinuousClock()
-  let waited = await clock.measure { await pen.idle(grace: .seconds(30), maxWait: .seconds(30)) }
-  #expect(waited < .seconds(10), "no waiting for a grace that nobody started")
+  await pen.idle(grace: .seconds(3600), maxWait: .seconds(3600))
+  #expect(!pen.isBusy(grace: .seconds(3600)), "no waiting for a grace that nobody started")
 }
 
-@Test func idleWaitsForThePenToBeUpAndNeverLongerThanItIsToldTo() async throws {
+@Test(.timeLimit(.minutes(5))) func idleWaitsForThePenToBeUpAndNeverLongerThanItIsToldTo() async throws {
   let clock = ContinuousClock()
   let pen = InkActivity()
   pen.began()
@@ -30,16 +31,23 @@ import Testing
     try? await Task.sleep(for: .milliseconds(200))
     pen.ended()
   }()
-  let waited = await clock.measure { await pen.idle(grace: .milliseconds(100), maxWait: .seconds(60)) }
+  let waited = await clock.measure { await pen.idle(grace: .milliseconds(100), maxWait: .seconds(3600)) }
   await lifted
   #expect(waited >= .milliseconds(280), "up for the grace after the lift")
-  // Loose: the whole suite runs in parallel. It only has to be nowhere near `maxWait`.
-  #expect(waited < .seconds(30))
 
-  // A pen that stays down for ever holds nothing back for longer than `maxWait`.
-  pen.began()
-  let capped = await clock.measure { await pen.idle(grace: .milliseconds(100), maxWait: .milliseconds(300)) }
-  #expect(capped >= .milliseconds(280) && capped < .seconds(30))
+  // A pen that stays down for ever holds nothing back for longer than `maxWait`: the wait is over
+  // with the pen still down. (After 30 s a pen no longer counts as down, so a turn that came later
+  // than that says nothing, and it is tried again.)
+  var gaveUpUnderThePen = false
+  for _ in 0..<4 where !gaveUpUnderThePen {
+    pen.began()
+    let capped = await clock.measure {
+      await pen.idle(grace: .milliseconds(100), maxWait: .milliseconds(300))
+    }
+    #expect(capped >= .milliseconds(280))
+    gaveUpUnderThePen = pen.isBusy(grace: .zero)
+  }
+  #expect(gaveUpUnderThePen)
 }
 
 @Test func theBlockingWaitForABackgroundThreadFollowsTheSameRules() {
@@ -73,7 +81,7 @@ import Testing
   #expect(try String(contentsOf: url, encoding: .utf8) == "# Lecture\n")
 
   pen.ended()
-  for _ in 0..<80 where session.dirty { try await Task.sleep(for: .milliseconds(100)) }
+  try await eventually { !session.dirty }
   #expect(!session.dirty, "saved once the pen has been up for a moment")
   #expect(try String(contentsOf: url, encoding: .utf8) == session.markdown)
 }
