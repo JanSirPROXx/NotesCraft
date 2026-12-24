@@ -86,7 +86,7 @@ final class HandwritingSearchUITests: XCTestCase {
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     field.tap()
     field.typeText("sitzung")
-    let hit = app.buttons["handwritingHit"].firstMatch
+    let hit = app.buttons["libraryHit"].firstMatch
     XCTAssertTrue(hit.waitForExistence(timeout: 40), app.debugDescription)
     keep("handwriting-library")
     hit.tap()

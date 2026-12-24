@@ -66,6 +66,41 @@
         }
       }
     },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Shown by iOS when the app asks for the microphone, the first time a recording is started.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record sound while you write, kept in the notebook. The microphone is used only while a recording runs."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton während des Schreibens aufnehmen, im Notizbuch gespeichert. Das Mikrofon wird nur benutzt, solange eine Aufnahme läuft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le son pendant que vous écrivez, conservé dans le carnet. Le micro n’est utilisé que pendant un enregistrement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar sonido mientras escribes, guardado en el cuaderno. El micrófono solo se usa mientras hay una grabación en curso."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrare l’audio mentre scrivi, conservato nel quaderno. Il microfono viene usato solo mentre una registrazione è in corso."
+          }
+        }
+      }
+    },
     "NSFaceIDUsageDescription" : {
       "comment" : "Shown by iOS when the app lock asks for Face ID to show the notes again.",
       "localizations" : {

@@ -378,9 +378,6 @@ Search library ‖ Bibliothek durchsuchen ‖ Rechercher dans la bibliothèque �
 Search marketplace ‖ Marktplatz durchsuchen ‖ Rechercher dans la boutique ‖ Buscar en el mercado ‖ Cerca nel Marketplace
 Search packs ‖ Pakete durchsuchen ‖ Rechercher des packs ‖ Buscar paquetes ‖ Cerca pacchetti
 Find handwriting ‖ Handschrift finden ‖ Rechercher dans l’écriture manuscrite ‖ Buscar en la escritura a mano ‖ Cerca nella scrittura a mano
-Handwriting is found in notebooks you have opened on this device. ‖ Handschrift wird in Notizbüchern gefunden, die du auf diesem Gerät geöffnet hast. ‖ L’écriture manuscrite est trouvée dans les carnets que vous avez ouverts sur cet appareil. ‖ La escritura a mano se encuentra en los cuadernos que has abierto en este dispositivo. ‖ La scrittura a mano viene trovata nei quaderni che hai aperto su questo dispositivo.
-In your handwriting ‖ In deiner Handschrift ‖ Dans votre écriture ‖ En tu escritura a mano ‖ Nella tua scrittura a mano
-NotesCraft reads the handwriting of the notebooks you open, on this device and only while the pen is up. Nothing is sent anywhere. Turning this off deletes what was read. ‖ NotesCraft liest die Handschrift der Notizbücher, die du öffnest, auf diesem Gerät und nur, während der Stift nicht schreibt. Nichts wird irgendwohin gesendet. Beim Ausschalten wird das Gelesene gelöscht. ‖ NotesCraft lit l’écriture des carnets que vous ouvrez, sur cet appareil et uniquement lorsque le stylet est levé. Rien n’est envoyé. La désactivation supprime ce qui a été lu. ‖ NotesCraft lee la escritura de los cuadernos que abres, en este dispositivo y solo mientras el lápiz está levantado. No se envía nada. Al desactivarlo se borra lo que se ha leído. ‖ NotesCraft legge la scrittura dei quaderni che apri, su questo dispositivo e solo mentre la penna è sollevata. Non viene inviato nulla. Disattivando l’opzione viene eliminato ciò che è stato letto.
 Pages with handwriting that could not be read: %lld ‖ Seiten mit Handschrift, die nicht gelesen werden konnten: %lld ‖ Pages dont l’écriture n’a pas pu être lue : %lld ‖ Páginas con escritura que no se ha podido leer: %lld ‖ Pagine con scrittura che non è stato possibile leggere: %lld
 Possible match ‖ Möglicher Treffer ‖ Résultat possible ‖ Posible coincidencia ‖ Possibile corrispondenza
 Reading handwriting, pages left: %lld ‖ Handschrift wird gelesen, verbleibende Seiten: %lld ‖ Lecture de l’écriture, pages restantes : %lld ‖ Leyendo la escritura, páginas restantes: %lld ‖ Lettura della scrittura, pagine rimanenti: %lld
@@ -658,6 +655,48 @@ Hard ‖ Schwer ‖ Difficile ‖ Difícil ‖ Difficile
 Good ‖ Gut ‖ Bien ‖ Bien ‖ Bene
 Easy ‖ Leicht ‖ Facile ‖ Fácil ‖ Facile
 Well done. You went through %lld cards. ‖ Gut gemacht. Du hast %lld Karten durchgesehen. ‖ Bravo. Vous avez parcouru %lld cartes. ‖ Muy bien. Has repasado %lld tarjetas. ‖ Ben fatto. Hai ripassato %lld schede.
+# Recordings: sound recorded with the notes (RecordingController, RecordingViews, RecordingPlayer)
+Recording is turned off by your organization. ‖ Aufnahmen sind von deiner Organisation ausgeschaltet. ‖ Votre organisation a désactivé les enregistrements. ‖ Tu organización ha desactivado las grabaciones. ‖ La tua organizzazione ha disattivato le registrazioni.
+Save the notebook before recording in it. ‖ Speichere das Notizbuch, bevor du darin aufnimmst. ‖ Enregistrez le carnet avant d’y enregistrer. ‖ Guarda el cuaderno antes de grabar en él. ‖ Salva il quaderno prima di registrare al suo interno.
+The recording could not be added to the notebook. It is kept and offered again the next time you open it. ‖ Die Aufnahme konnte nicht ins Notizbuch übernommen werden. Sie bleibt erhalten und wird beim nächsten Öffnen wieder angeboten. ‖ L’enregistrement n’a pas pu être ajouté au carnet. Il est conservé et proposé à nouveau à votre prochaine ouverture. ‖ No se pudo añadir la grabación al cuaderno. Se conserva y se vuelve a ofrecer la próxima vez que lo abras. ‖ La registrazione non è stata aggiunta al quaderno. Viene conservata e riproposta la prossima volta che lo apri.
+No microphone is available. ‖ Kein Mikrofon verfügbar. ‖ Aucun micro n’est disponible. ‖ No hay ningún micrófono disponible. ‖ Nessun microfono disponibile.
+The recording was interrupted. It is paused and kept. ‖ Die Aufnahme wurde unterbrochen. Sie ist pausiert und bleibt erhalten. ‖ L’enregistrement a été interrompu. Il est en pause et conservé. ‖ La grabación se ha interrumpido. Está en pausa y se conserva. ‖ La registrazione è stata interrotta. È in pausa e viene conservata.
+The audio input changed. The recording is paused and kept. ‖ Die Audioquelle hat sich geändert. Die Aufnahme ist pausiert und bleibt erhalten. ‖ L’entrée audio a changé. L’enregistrement est en pause et conservé. ‖ La entrada de audio ha cambiado. La grabación está en pausa y se conserva. ‖ L’ingresso audio è cambiato. La registrazione è in pausa e viene conservata.
+NotesCraft needs the microphone to record. Allow it in Settings. ‖ NotesCraft braucht das Mikrofon für Aufnahmen. Erlaube es in den Einstellungen. ‖ NotesCraft a besoin du micro pour enregistrer. Autorisez-le dans Réglages. ‖ NotesCraft necesita el micrófono para grabar. Permítelo en Ajustes. ‖ NotesCraft ha bisogno del microfono per registrare. Consentilo in Impostazioni.
+The recording could not be written. The audio so far is kept. ‖ Die Aufnahme konnte nicht geschrieben werden. Der bisherige Ton bleibt erhalten. ‖ L’enregistrement n’a pas pu être écrit. Le son jusqu’ici est conservé. ‖ No se pudo escribir la grabación. El audio hasta ahora se conserva. ‖ La registrazione non è stata scritta. L’audio finora è conservato.
+Recording %@ ‖ Aufnahme %@ ‖ Enregistrement %@ ‖ Grabación %@ ‖ Registrazione %@
+Recording ‖ Aufnahme ‖ Enregistrement ‖ Grabación ‖ Registrazione
+Record audio ‖ Ton aufnehmen ‖ Enregistrer le son ‖ Grabar audio ‖ Registra audio
+Shows the recordings of this notebook ‖ Zeigt die Aufnahmen dieses Notizbuchs ‖ Affiche les enregistrements de ce carnet ‖ Muestra las grabaciones de este cuaderno ‖ Mostra le registrazioni di questo quaderno
+Starts a recording in this notebook ‖ Startet eine Aufnahme in diesem Notizbuch ‖ Lance un enregistrement dans ce carnet ‖ Inicia una grabación en este cuaderno ‖ Avvia una registrazione in questo quaderno
+Recordings ‖ Aufnahmen ‖ Enregistrements ‖ Grabaciones ‖ Registrazioni
+Recordings were not saved into this notebook ‖ Aufnahmen wurden nicht in dieses Notizbuch übernommen ‖ Des enregistrements n’ont pas été ajoutés à ce carnet ‖ Algunas grabaciones no se guardaron en este cuaderno ‖ Alcune registrazioni non sono state salvate in questo quaderno
+Keep them ‖ Behalten ‖ Les garder ‖ Conservarlas ‖ Conservale
+Delete them ‖ Löschen ‖ Les supprimer ‖ Eliminarlas ‖ Eliminale
+Not now ‖ Nicht jetzt ‖ Pas maintenant ‖ Ahora no ‖ Non ora
+%lld recordings were made while the app stopped or the iPad ran out of battery. Keep them in this notebook? ‖ %lld Aufnahmen wurden gemacht, während die App beendet wurde oder der iPad-Akku leer war. Sollen sie in diesem Notizbuch bleiben? ‖ %lld enregistrements ont été faits pendant que l’app s’arrêtait ou que la batterie de l’iPad était vide. Les garder dans ce carnet ? ‖ %lld grabaciones se hicieron mientras la app se cerraba o la batería del iPad se agotaba. ¿Conservarlas en este cuaderno? ‖ %lld registrazioni sono state fatte mentre l’app si chiudeva o la batteria dell’iPad si scaricava. Conservarle in questo quaderno?
+Delete the recordings? ‖ Aufnahmen löschen? ‖ Supprimer les enregistrements ? ‖ ¿Eliminar las grabaciones? ‖ Eliminare le registrazioni?
+They cannot be recovered after this. ‖ Danach lassen sie sich nicht wiederherstellen. ‖ Il ne sera plus possible de les récupérer. ‖ Después no se podrán recuperar. ‖ Dopo non potranno essere recuperate.
+Others may have to agree before they are recorded. ‖ Andere müssen vielleicht zustimmen, bevor sie aufgenommen werden. ‖ D’autres personnes doivent peut-être accepter d’être enregistrées. ‖ Es posible que otras personas tengan que aceptar antes de ser grabadas. ‖ Altre persone potrebbero dover acconsentire prima di essere registrate.
+Pause recording ‖ Aufnahme pausieren ‖ Mettre l’enregistrement en pause ‖ Pausar la grabación ‖ Metti in pausa la registrazione
+Resume recording ‖ Aufnahme fortsetzen ‖ Reprendre l’enregistrement ‖ Reanudar la grabación ‖ Riprendi la registrazione
+Stop recording ‖ Aufnahme beenden ‖ Arrêter l’enregistrement ‖ Detener la grabación ‖ Interrompi la registrazione
+No recordings yet ‖ Noch keine Aufnahmen ‖ Aucun enregistrement pour l’instant ‖ Todavía no hay grabaciones ‖ Nessuna registrazione ancora
+Tap the microphone in the top bar to record while you write. ‖ Tippe oben auf das Mikrofon, um beim Schreiben aufzunehmen. ‖ Touchez le micro dans la barre du haut pour enregistrer pendant que vous écrivez. ‖ Toca el micrófono de la barra superior para grabar mientras escribes. ‖ Tocca il microfono nella barra in alto per registrare mentre scrivi.
+Rename recording ‖ Aufnahme umbenennen ‖ Renommer l’enregistrement ‖ Cambiar el nombre de la grabación ‖ Rinomina la registrazione
+Delete this recording? ‖ Diese Aufnahme löschen? ‖ Supprimer cet enregistrement ? ‖ ¿Eliminar esta grabación? ‖ Eliminare questa registrazione?
+Delete recording ‖ Aufnahme löschen ‖ Supprimer l’enregistrement ‖ Eliminar la grabación ‖ Elimina la registrazione
+The audio is removed from this notebook. It cannot be undone. ‖ Der Ton wird aus diesem Notizbuch entfernt. Das lässt sich nicht rückgängig machen. ‖ Le son est retiré de ce carnet. Cette action ne peut pas être annulée. ‖ El audio se quita de este cuaderno. No se puede deshacer. ‖ L’audio viene rimosso da questo quaderno. Non si può annullare.
+The audio is missing from this notebook. ‖ Der Ton fehlt in diesem Notizbuch. ‖ Le son manque dans ce carnet. ‖ Falta el audio en este cuaderno. ‖ L’audio manca in questo quaderno.
+Share audio ‖ Ton teilen ‖ Partager le son ‖ Compartir audio ‖ Condividi l’audio
+Play ‖ Abspielen ‖ Lecture ‖ Reproducir ‖ Riproduci
+Pause ‖ Pause ‖ Pause ‖ Pausa ‖ Pausa
+Speed ‖ Geschwindigkeit ‖ Vitesse ‖ Velocidad ‖ Velocità
+Position ‖ Position ‖ Position ‖ Posición ‖ Posizione
+Back 10 seconds ‖ 10 Sekunden zurück ‖ Reculer de 10 secondes ‖ Retroceder 10 segundos ‖ Indietro di 10 secondi
+Forward 10 seconds ‖ 10 Sekunden vor ‖ Avancer de 10 secondes ‖ Avanzar 10 segundos ‖ Avanti di 10 secondi
+This recording cannot be played. ‖ Diese Aufnahme lässt sich nicht abspielen. ‖ Cet enregistrement ne peut pas être lu. ‖ Esta grabación no se puede reproducir. ‖ Questa registrazione non può essere riprodotta.
+
 # Convert to text, copy and Markdown of handwriting (HandwritingConvert.swift, HandwritingTranscript.swift)
 Convert to text ‖ In Text umwandeln ‖ Convertir en texte ‖ Convertir a texto ‖ Converti in testo
 Reading the handwriting… ‖ Handschrift wird gelesen… ‖ Lecture de l’écriture… ‖ Leyendo la escritura a mano… ‖ Lettura della scrittura a mano…
@@ -690,4 +729,30 @@ Couldn’t save this answer. Your progress may not be kept. ‖ Diese Antwort ko
 %lld cards to study ‖ %lld Karten zum Lernen ‖ %lld cartes à revoir ‖ %lld tarjetas por repasar ‖ %lld schede da ripassare
 
 The next card comes back %@. ‖ Die nächste Karte kommt %@ wieder. ‖ La prochaine carte revient %@. ‖ La siguiente tarjeta vuelve %@. ‖ La prossima scheda torna %@.
+# Recordings, playback over the page (PlaybackViews, RecordingViews, Workspace)
+A recording is already running in another window. Stop it first. ‖ In einem anderen Fenster läuft schon eine Aufnahme. Beende sie zuerst. ‖ Un enregistrement est déjà en cours dans une autre fenêtre. Arrêtez-le d’abord. ‖ Ya hay una grabación en otra ventana. Detenla primero. ‖ C’è già una registrazione in un’altra finestra. Interrompila prima.
+The recording could not be saved ‖ Die Aufnahme konnte nicht gespeichert werden ‖ L’enregistrement n’a pas pu être enregistré ‖ No se pudo guardar la grabación ‖ La registrazione non è stata salvata
+Could not play this recording. ‖ Diese Aufnahme kann nicht abgespielt werden. ‖ Impossible de lire cet enregistrement. ‖ No se puede reproducir esta grabación. ‖ Impossibile riprodurre questa registrazione.
+Follow the ink ‖ Der Tinte folgen ‖ Suivre l’encre ‖ Seguir la tinta ‖ Segui l’inchiostro
+Close playback ‖ Wiedergabe schließen ‖ Fermer la lecture ‖ Cerrar la reproducción ‖ Chiudi la riproduzione
+Recording is not available in PDF documents yet. ‖ Aufnahmen sind in PDF-Dokumenten noch nicht verfügbar. ‖ L’enregistrement n’est pas encore disponible dans les documents PDF. ‖ Las grabaciones todavía no están disponibles en los documentos PDF. ‖ La registrazione non è ancora disponibile nei documenti PDF.
+Open Settings ‖ Einstellungen öffnen ‖ Ouvrir les réglages ‖ Abrir Ajustes ‖ Apri Impostazioni
 Copied ‖ Kopiert ‖ Copié ‖ Copiado ‖ Copiato
+Search inside documents ‖ In Dokumenten suchen ‖ Rechercher dans les documents ‖ Buscar dentro de los documentos ‖ Cerca nei documenti
+In your documents ‖ In deinen Dokumenten ‖ Dans vos documents ‖ En tus documentos ‖ Nei tuoi documenti
+Show all pages (%lld) ‖ Alle Seiten anzeigen (%lld) ‖ Afficher toutes les pages (%lld) ‖ Mostrar todas las páginas (%lld) ‖ Mostra tutte le pagine (%lld)
+Documents ready for search: %lld of %lld ‖ Durchsuchbare Dokumente: %lld von %lld ‖ Documents prêts pour la recherche : %lld sur %lld ‖ Documentos listos para buscar: %lld de %lld ‖ Documenti pronti per la ricerca: %lld di %lld
+Not downloaded to this device: %lld ‖ Nicht auf dieses Gerät geladen: %lld ‖ Non téléchargés sur cet appareil : %lld ‖ No descargados en este dispositivo: %lld ‖ Non scaricati su questo dispositivo: %lld
+Could not be read: %lld ‖ Nicht lesbar: %lld ‖ Illisibles : %lld ‖ No se pudieron leer: %lld ‖ Non leggibili: %lld
+The library searches the text of all documents in your storage folder, and the handwriting of the notebooks you open. Both are read on this device, only while the pen is up. Nothing is sent anywhere or downloaded. Turning a switch off deletes what was read. ‖ Die Bibliothek durchsucht den Text aller Dokumente in deinem Speicherordner und die Handschrift der Notizbücher, die du öffnest. Beides wird auf diesem Gerät gelesen, nur während der Stift ruht. Es wird nichts verschickt und nichts heruntergeladen. Wenn du einen Schalter ausschaltest, wird das Gelesene gelöscht. ‖ La bibliothèque recherche dans le texte de tous les documents de votre dossier de stockage et dans l’écriture manuscrite des carnets que vous ouvrez. Les deux sont lus sur cet appareil, uniquement lorsque le stylet est levé. Rien n’est envoyé ni téléchargé. Désactiver un réglage supprime ce qui a été lu. ‖ La biblioteca busca en el texto de todos los documentos de tu carpeta de almacenamiento y en la escritura a mano de los cuadernos que abres. Ambos se leen en este dispositivo, solo mientras el lápiz está levantado. No se envía ni se descarga nada. Al desactivar una opción se borra lo leído. ‖ La libreria cerca nel testo di tutti i documenti della cartella di archiviazione e nella scrittura a mano dei quaderni che apri. Entrambi vengono letti su questo dispositivo, solo quando la penna è sollevata. Non viene inviato né scaricato nulla. Disattivando un’opzione si elimina ciò che è stato letto.
+
+# Sticky notes
+Sticky note ‖ Haftnotiz ‖ Note adhésive ‖ Nota adhesiva ‖ Nota adesiva
+
+# Sticky notes: the menu of a selected note
+Note paper ‖ Notizpapier ‖ Papier de note ‖ Papel de nota ‖ Carta della nota
+Pink ‖ Rosa ‖ Rose ‖ Rosa ‖ Rosa
+Green ‖ Grün ‖ Vert ‖ Verde ‖ Verde
+Orange ‖ Orange ‖ Orange ‖ Naranja ‖ Arancio
+Fold note ‖ Notiz falten ‖ Plier la note ‖ Doblar la nota ‖ Piega la nota
+Open note ‖ Notiz öffnen ‖ Ouvrir la note ‖ Abrir la nota ‖ Apri la nota

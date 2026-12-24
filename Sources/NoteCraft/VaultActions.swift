@@ -149,6 +149,9 @@ extension VaultController {
     do {
       try await prepare(entry.url)
       managing = true
+      // A recording of a notebook that goes to the trash ends first; its audio and journal are kept and
+      // offered again when the notebook is restored and opened.
+      for session in affected(by: entry.url) { await session.recorder.suspendKeepingJournal() }
       _ = try await files.trash(entry.url, in: root, favorites: Array(favorites))
       let closing = affected(by: entry.url)
       let removed = Set(closing.map(\.id))

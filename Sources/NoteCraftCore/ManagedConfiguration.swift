@@ -18,16 +18,19 @@ public struct ManagedConfiguration: Equatable, Sendable {
   public var requireAppLock: Bool?
   // Minutes the app may be left before it locks again. The lock is never made laxer than this.
   public var appLockDelay: Int?
+  // Switches sound recording off: no recording can be started, and existing recordings are only played.
+  public var disableRecording: Bool?
 
   public init(
     disableMarketplace: Bool? = nil, marketplaceAddress: String? = nil, disableExport: Bool? = nil,
-    requireAppLock: Bool? = nil, appLockDelay: Int? = nil
+    requireAppLock: Bool? = nil, appLockDelay: Int? = nil, disableRecording: Bool? = nil
   ) {
     self.disableMarketplace = disableMarketplace
     self.marketplaceAddress = marketplaceAddress
     self.disableExport = disableExport
     self.requireAppLock = requireAppLock
     self.appLockDelay = appLockDelay
+    self.disableRecording = disableRecording
   }
 
   public static let none = ManagedConfiguration()
@@ -43,6 +46,7 @@ public struct ManagedConfiguration: Equatable, Sendable {
     disableExport = Self.bool(dictionary["disableExport"])
     requireAppLock = Self.bool(dictionary["requireAppLock"])
     appLockDelay = Self.minutes(dictionary["appLockDelay"])
+    disableRecording = Self.bool(dictionary["disableRecording"])
   }
 
   public var isEmpty: Bool { self == .none }

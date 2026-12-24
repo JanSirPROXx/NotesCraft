@@ -166,6 +166,14 @@ public struct NotebookLayout: Equatable, Sendable {
     return Anchor(index: index, fraction: (edge - start) / extent, before: 0)
   }
 
+  // The anchor of a view that shows a page from its top. The leading edge then lies above the page,
+  // often still on the one before it, so `anchor(leadingEdge:)` would name that one.
+  public func anchor(toShow index: Int) -> Anchor {
+    guard !frames.isEmpty else { return Anchor(index: 0, fraction: 0, before: 0) }
+    let index = min(frames.count - 1, max(0, index))
+    return Anchor(index: index, fraction: 0, before: max(0, begin(index) - offset(toShow: index)))
+  }
+
   // Space between this page and the one above it that still belongs to this page's anchor.
   private func gapBefore(_ index: Int) -> Double {
     guard axis == .vertical, index > 0 else { return 0 }

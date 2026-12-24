@@ -32,4 +32,6 @@ import Observation
   var marketplaceDisabled: Bool { configuration.disableMarketplace == true }
   // Document export, share and screenshot are off for the organisation.
   var exportDisabled: Bool { configuration.disableExport == true }
+  // Sound recording is off for the organisation: no recording starts, existing ones can still be played.
+  var recordingDisabled: Bool { configuration.disableRecording == true }
 }

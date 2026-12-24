@@ -13,13 +13,13 @@ import UIKit
     var pages = (0..<30).map { _ in Page() }
     var strokes: [Int: Int] = [:]
 
-    func show() {
+    func show(page: Int = 0) {
       window.rootViewController = controller
       window.isHidden = false
       controller.update(
         NotebookDocumentView(
           ids: pages.map(\.id), sizes: pages.map { _ in Point(600, 150) }, axis: .vertical, infinite: false,
-          selectedIndex: 0, trailingIndex: nil, canPull: false, onCurrentPage: { _ in },
+          selectedIndex: page, trailingIndex: nil, canPull: false, onCurrentPage: { _ in },
           onZoom: { _ in }, onPull: { _ in }, onAppend: {}, onTrailingReached: {},
           content: { index, size in
             AnyView(NativeCanvas(configuration: self.canvas(index)).frame(width: size.width, height: size.height))
@@ -32,9 +32,11 @@ import UIKit
                 active: index == 0, documentZoom: 1, canPaste: false, popoverOpen: false))
           }))
       window.layoutIfNeeded()
+      guard page == 0 else { return }
       // A jump of many pages, as after a fast scroll: only one of them is built at a time.
       scroll(in: controller.view)?.contentOffset.y = 1500
     }
+    var offset: CGFloat { scroll(in: controller.view)?.contentOffset.y ?? -1 }
     private func scroll(in view: UIView) -> UIScrollView? {
       view as? UIScrollView ?? view.subviews.lazy.compactMap { self.scroll(in: $0) }.first
     }
@@ -59,6 +61,17 @@ import UIKit
       }
       return nil
     }
+  }
+
+  // It opened on the page after it: the place was measured on the page before.
+  @Test func aNotebookOpensOnThePageItWasLeftOn() {
+    let book = Book()
+    book.show(page: 12)
+    let layout = NotebookLayout(
+      pageSizes: book.pages.map { _ in Point(600, 150) },
+      viewport: Point(book.controller.view.bounds.width, book.controller.view.bounds.height),
+      axis: .vertical, infinite: false, zoom: 1)
+    #expect(abs(book.offset - layout.offset(toShow: 12)) < 1)
   }
 
   @Test func aStrokeOnAPageThatIsNotBuiltYetIsWrittenOnIt() throws {

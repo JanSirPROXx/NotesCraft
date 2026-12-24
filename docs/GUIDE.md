@@ -121,6 +121,21 @@ recolored and deleted with the lasso, and "Remove all tape on this page" is in t
 settings. An exported PDF shows what the notebook shows: covered stays covered.
 
 **Study.** A strip of tape is also a card. Open the notebook's ⋯ menu and choose *Study*: the strips that are due come one after the other. The card shows the page around its strip, large, with every strip covered. A tap on it or *Show answer* peels the asked strip back; then *Again*, *Hard*, *Good* or *Easy*, each with the time until the card comes back (*Again* ten minutes, the others days, from the morning of the day they are due). Space and 1 to 4 on a keyboard do the same. *Again* brings the card back a few cards later in the same sitting. The sitting ends with a short summary and the time until the next card is due. When nothing is due, *Study everything anyway* goes through all cards; that does not change their schedule. Peeling a strip by hand is still just reading and never counts as an answer. The schedule is SM-2 with a spread for the first answers, see [AGENTS.md](../AGENTS.md#study). The progress is kept on this device only and is not in the notebook.
+Sticky notes hold writing that belongs together. Pick Sticky note in the Shapes palette (the
+shape button in the bar) and tap the page: a square of coloured paper lands there, with a soft
+shadow. Write on it with the pen and type on it with the text tool, inside its paper; ink that
+starts on a note belongs to it. The small turned corner at its top right folds it into a marker
+(a tap on the corner), and a tap on the marker opens it again, also in read-only mode. A folded
+note hides what is on it, in the notebook, in the thumbnails and in an exported PDF. A note is
+drawn above the page's own ink, under tape, and a final copy draws it as it is.
+To change a note, select it with the lasso tool: a tap on its empty paper selects the note (a tap on
+its writing selects that stroke). Dragging the selection moves the note and everything written on it;
+its handles stretch it with its writing. The note-paper button of the selection bar (shown when only
+notes are selected) holds the five paper colours and Fold note / Open note. Delete takes the note and
+what is on it, in one undo step. Ink and text under a note's
+paper, and everything on a folded note, cannot be selected or erased until the note is open or moved
+away. Not yet: touch-and-hold on a note, copy and paste of a note (its writing is pasted as page ink),
+and searching the handwriting on a folded note (a folded note only hides its writing, so it stays searchable; this build does not yet check that).
 
 Infinite scrolling (Settings, off by default) turns a notebook into one continuous vertical
 sheet: pages join without gaps, and a blank page is quietly appended below as soon as the last
@@ -178,9 +193,15 @@ iPad scanning uses VisionKit on supported physical hardware. Read-only mode foll
 links. PDF import appends backgrounds with original dimensions; multi-page PDF export
 retains vector ink, text and the original PDF backgrounds. Search covers typed text, the text of PDFs and your handwriting, with page results and highlighted matches.
 
+**Search everything.** The search field of the library looks into all documents of your storage folder: typed text,
+the text of PDFs and Markdown files, also in documents you never opened here, and your handwriting. Under *In your
+documents* every document is listed with its pages and the words around the match; a tap opens the document on that page
+with the same search. Documents that are only in the cloud are not downloaded for this; Settings ▸ Search says how many
+that are and how far the reading is. **Search inside documents** switches it off and deletes the texts that were kept for it.
+
 **Search in handwriting.** Write as you always do; NotesCraft reads the pages you open while the pen is up, on the
-device. The search of a notebook marks the words on the page, and the search of the library lists the pages under
-*In your handwriting*. A word the app is not sure about is shown as a *Possible match*, never as a certain one, and
+device. The search of a notebook marks the words on the page, and the search of the library lists the pages with
+the others. A word the app is not sure about is shown as a *Possible match*, never as a certain one, and
 very unclear writing can be missing. The library finds handwriting in the notebooks you have opened on this device.
 Settings ▸ Search ▸ **Find handwriting** switches it off and deletes what was read. How it works, and how well it was
 measured, is in [HANDWRITING.md](HANDWRITING.md).
@@ -208,7 +229,7 @@ checking. See [the format specification](FORMAT.md).
 The app implements the local folder, notebook, whiteboard, PDF and Markdown workflow;
 it does not yet provide every Goodnotes feature. There are no account or
 collaboration features. Undo history stays with each open document. Library search matches
-filenames, titles and the handwriting of notebooks opened on this device; workspace search matches text boxes,
+titles and the text of all documents in the storage folder, and the handwriting of notebooks opened on this device; workspace search matches text boxes,
 embedded PDF text, handwriting, scanned pages and pictures. See [the parity audit](PARITY.md) for remaining work.
 
 120 Hz is requested on supported iPads, but physical Pencil latency and palm rejection
@@ -254,3 +275,29 @@ is not affiliated with or endorsed by Goodnotes.
 - **Elements** tool: vector stickers, emoji and saved elements; tap the page to place one.
 - **Text** tool: tap to type in a small box right on the page; the slider icon opens font options.
 - Paper background: pattern and paper color, for one page or all non-PDF pages.
+
+## Recording sound
+
+- **Microphone** in the top bar of a notebook (or annotated PDF) starts a recording. The first time, the
+  system asks for the microphone; a refusal shows a line that points to Settings. Writing goes on as usual.
+- While it runs, a small pill floats over the bottom of the page: the elapsed time, a level meter, pause or
+  resume, and stop. The line "Others may have to agree before they are recorded." is shown once, at the first
+  recording, with an OK.
+- The recording keeps going when the screen locks or another app is in front. A phone call, Siri or a change
+  of input (headphones, Bluetooth) pauses it and keeps everything recorded so far; resume it from the pill.
+- A recording is in the notebook when it stops. Long-press the microphone (or tap it while one runs) for
+  **Recordings**: each one can be played, renamed, shared as an M4A file, or deleted after a confirmation.
+  Several recordings per notebook are fine. Playing a recording shows a slim bar over the page (play and pause,
+  scrubbing, 10 s back and forward, speeds 0.5x to 2x, close). The ink that is not written yet is faded, and with
+  **Follow the ink** on (the default, switched on again by play) the page shows the stroke at the playhead. Turning
+  to another page by hand switches following off. Playback cannot start while a recording runs.
+  The app declares background audio, so a recording is meant to go on in the background; this is not yet checked
+  on a device. Leaving a notebook does not stop its recording; closing the notebook or its window does.
+- If the app stopped or the iPad ran out of battery during a recording, the next time the notebook opens it asks
+  whether to keep the audio that was made. Nothing is deleted without that question.
+- Undo does not touch recordings. A duplicate of a notebook keeps its recordings; a copy made with Save a copy
+  keeps them too; Final copy and PDF export do not contain audio.
+- Managed by an organisation: `disableRecording` switches the microphone off (see [ENTERPRISE.md](ENTERPRISE.md)).
+
+Not there yet: a tap on a stroke does not jump to its moment in the recording. The moment each stroke was
+written is already stored (see [FORMAT.md](FORMAT.md)), so this is a gesture change, not a data change.
