@@ -67,3 +67,18 @@ func commitCostOnAFullPage() throws {
   try time("autosave: manifest.json of 1 full page") { data = try one.manifestData() }
   print("COMMIT manifest size (1 page): \(data.count / 1_000_000) MB")
 }
+
+// What sorting the keys of the manifest costs: the autosave encodes the whole notebook again, so
+// every key of every sample is sorted each time. Printed for the measurement only.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["NOTECRAFT_COST_BENCHMARK"] != nil))
+func manifestEncodingWithAndWithoutSortedKeys() throws {
+  let notebook = Notebook(title: "bench", pages: (0..<20).map { _ in handwritingPage() })
+  let clock = ContinuousClock()
+  for (label, sorted) in [("sorted keys", true), ("unsorted keys", false), ("sorted keys", true), ("unsorted keys", false)] {
+    let encoder = JSONEncoder()
+    if sorted { encoder.outputFormatting = [.sortedKeys] }
+    var size = 0
+    let t = try clock.measure { size = try encoder.encode(notebook).count }
+    print("ENCODE \(label): \(t) for \(size / 1_000_000) MB")
+  }
+}
