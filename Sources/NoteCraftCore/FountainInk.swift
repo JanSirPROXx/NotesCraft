@@ -16,6 +16,8 @@ public enum FountainInk {
 
   // Nib angle for the flatness setting, measured in the page's y-down coordinates.
   static let nibAngle = -Double.pi / 4
+  // The spacing between samples of a pen moving at a comfortable speed (points).
+  static let typicalSpacing = 4.0
 
   public static func advance(
     _ state: inout State, sample: Sample, base: Double, tip: PenTip
@@ -49,7 +51,10 @@ public enum FountainInk {
       scale *= max(0.25, 1 + tip.pressure * 3 * (eased - 0.45) * engaged)
     }
     let thinning = 0.2 + 0.6 * tip.sharpness
-    scale *= 1 - thinning * min(1, state.spacing / 6)
+    // Without "thickness by speed" the thinning is that of a typical pen speed, so the width is
+    // steady and about the same on average as with it.
+    let spacing = tip.varyWithSpeed == false ? typicalSpacing : state.spacing
+    scale *= 1 - thinning * min(1, spacing / 6)
     if tip.flatness > 0, state.dx != 0 || state.dy != 0 {
       let side = abs(sin(atan2(state.dy, state.dx) - nibAngle))
       scale *= (1 - tip.flatness) + tip.flatness * (0.2 + 0.8 * side)

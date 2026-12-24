@@ -93,7 +93,11 @@ Select a toolbar tool; tap it again for settings. The pen supports fountain, bal
 brush and pencil styles (the pencil is graphite with a paper grain that stays fixed to the page, wider when pressed harder or laid on its side), pressure/tilt, fountain tip sharpness, pressure sensitivity and flatness with a live
 preview, stroke stabilization, custom colors, hex entry and three persistent thickness
 presets. Erasure supports precision splits and whole strokes, with highlighter-only and
-auto-deselect options. Highlighter ink renders beneath pen ink. Closed shapes support fill.
+auto-deselect options. Highlighter ink renders beneath pen ink and is steadied like pen ink; an overlap inside one highlighter stroke is not darker. The fountain pen's settings have a *Thickness by speed* switch (on by default). Closed shapes support fill.
+
+**Laser pointer** (tool on the bar, red, green or blue): a glowing dot follows the Pencil (also when it hovers) and a trail follows the strokes. The trail fades about a second after the last stroke lifts, so quick strokes stay together until the pause. Nothing is saved, undone or exported, and the page is not changed; a finger draws it when Apple Pencil only is off.
+
+**Ruler** (Shapes tool bar, the ruler button): a translucent ruler over the window that stays where it is while the paper scrolls. One finger moves it, two fingers turn it and it stops gently at 0, 45 and 90 degrees with a tick. Its scale is real centimetres (inches where the region uses them) at the zoom of the page under its middle. A pen, highlighter or pencil stroke that starts within a fingertip of one of its long edges runs exactly along that edge. The writing hand never moves the ruler and nothing does while Pencil is down. Turn it off with the same button in the Shapes bar.
 Lasso filters select handwriting, images and text, with cut/copy/paste, deletion, recoloring,
 direct corner resize and rotation handles, cropped PNG export and a named reusable element
 library. Elements preserve handwriting, images and rotated text across notebooks and vaults. Text boxes support font,

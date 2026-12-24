@@ -72,9 +72,10 @@ style in the pen's quick bar rather than a separate tool in a palette.
 Not built yet, in the order they matter for writing:
 
 - Tape peels and covers with a short fade; there is no peeling motion, and on a whiteboard it changes at once.
-- Laser pointer, Ruler, Timer and Sticky Notes.
-- A switch for Adjust Thickness by Speed (the fountain pen always does it).
-- Highlighter ink is a raw polyline: it does not go through the pen's smoothing yet.
+- Timer and Sticky Notes.
+- The ruler's ticks take the zoom of the page under it when it is shown or moved, not during a pinch
+  that happens while it lies still. The laser pointer and the ruler still need a check with a real Pencil
+  on an iPad (hover dot, the trail's fade, the ruler against palm rejection).
 - New Quick Record (audio), Study Set, QuickNote and Text Document from the File menu.
 - A zoomed page is drawn again as tiles when a pinch ends, and stays soft only until the tiles on
   screen have arrived. The selection handles and the live highlighter are still drawn into a
