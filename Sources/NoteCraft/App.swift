@@ -19,6 +19,7 @@ struct NoteDocument: FileDocument {
 @main struct NoteCraftApp: App {
   @Environment(\.scenePhase) private var scenePhase
   init() {
+    MemoryPressure.observe()
     #if DEBUG
       if CommandLine.arguments.contains("--ui-test-reset-input") {
         UserDefaults.standard.removeObject(forKey: "keepZoomOnNewPage")
