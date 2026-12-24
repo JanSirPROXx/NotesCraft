@@ -522,9 +522,12 @@ struct Workspace: View {
       }
     }
     .sheet(isPresented: $navigator) {
-      DocumentNavigator(package: document.package, currentPage: activePage) { id in
-        if let i = notebook.pages.firstIndex(where: { $0.id == id }) { activePage = i }
-      }
+      DocumentNavigator(
+        package: document.package, currentPage: activePage,
+        onSelect: { id in
+          if let i = notebook.pages.firstIndex(where: { $0.id == id }) { activePage = i }
+        },
+        onOutlineChange: { outlineEdit($0) })
     }
     .sheet(isPresented: $pdfForms) {
       PDFFormsSheet(package: document.package, page: page) { assets, strokes in
@@ -652,6 +655,10 @@ struct Workspace: View {
       }
       Button("Navigate document", systemImage: Icon.name("list.bullet")) { navigator = true }
         .accessibilityIdentifier("documentNavigatorMenu")
+      Button(
+        isOutlined(page) ? "Remove from outline" : "Add page to outline",
+        systemImage: Icon.name("list.bullet.indent")
+      ) { toggleOutline(activePage) }
       if !key.whiteboard {
         Button("Ink Replay", systemImage: Icon.name("play.rectangle")) {
           replaySource = ReplaySource(page: page, assets: document.package.assets)
@@ -1194,6 +1201,13 @@ struct Workspace: View {
   private var pageSidebar: some View {
     ScrollView {
       LazyVStack(spacing: 18) {
+        if let outline = notebook.outline, !outline.isEmpty {
+          OutlineSidebarList(
+            entries: outline, pages: notebook.pages, current: activePage,
+            onOpen: { activePage = $0 }, onChange: { outlineEdit($0) }
+          )
+          Divider()
+        }
         ForEach(Array(notebook.pages.enumerated()), id: \.element.id) { index, p in
           Button {
             activePage = index
@@ -1222,9 +1236,14 @@ struct Workspace: View {
                 activePage = index + 1
               }
               Button("Duplicate page") {
-                edit { $0.notebook.pages.insert(InkGestures.duplicatePage(p), at: index + 1) }
+                let copy = InkGestures.duplicatePage(p)
+                edit { $0.notebook.insertPageCopy(copy, after: index) }
                 activePage = index + 1
               }
+              Button(
+                isOutlined(p) ? "Remove from outline" : "Add page to outline",
+                systemImage: Icon.name("list.bullet.indent")
+              ) { toggleOutline(index) }
               Button("Move earlier") {
                 edit { $0.notebook.pages.swapAt(index, index - 1) }
                 activePage = index - 1
@@ -1992,9 +2011,28 @@ struct Workspace: View {
     redoStack = []
     mutation(&document.package)
     dropOrphanedAnswers()
+    document.package.notebook.keepOutlineAndLinksConsistent()
     document.package.notebook.revision += 1
   }
   // An answer whose writing was erased, cut or replaced answers nothing any more.
+  // The outline: an empty list is stored as no outline (see OutlineSupport).
+  private func outlineEdit(_ change: @escaping OutlineChange) {
+    edit { $0.notebook.outline = OutlineSupport.stored(change($0.notebook.outline ?? [])) }
+  }
+  private func isOutlined(_ p: Page) -> Bool {
+    (notebook.outline ?? []).contains { $0.page == p.id }
+  }
+  private func toggleOutline(_ index: Int) {
+    let pages = notebook.pages
+    guard pages.indices.contains(index) else { return }
+    let p = pages[index]
+    if isOutlined(p) {
+      outlineEdit { Outline.pagesRemoved($0, removed: [p.id]) }
+    } else {
+      let title = OutlineSupport.proposedTitle(for: p, number: index + 1)
+      outlineEdit { Outline.adding($0, page: p.id, title: title, pageOrder: pages.map(\.id)) ?? $0 }
+    }
+  }
   private func dropOrphanedAnswers() {
     for index in document.package.notebook.pages.indices
     where document.package.notebook.pages[index].texts.contains(where: { $0.calculation != nil }) {

@@ -58,11 +58,11 @@ public enum Links {
     }
   }
 
-  // Links to a page of this document that was deleted are removed: nothing is left pointing at nothing.
-  public static func droppingTargets(_ links: [PageLink], deletedPages: Set<UUID>) -> [PageLink] {
+  // Links to a page of this document that no longer exists are removed: nothing is left pointing at nothing.
+  public static func droppingTargets(_ links: [PageLink], existingPages: Set<UUID>) -> [PageLink] {
     links.filter { link in
       guard link.target.kind == .page, let page = link.target.page else { return true }
-      return !deletedPages.contains(page)
+      return existingPages.contains(page)
     }
   }
 
@@ -73,6 +73,55 @@ public enum Links {
       let anchors = link.anchors.compactMap { renamed[$0] }
       guard !anchors.isEmpty else { return nil }
       return PageLink(anchors: anchors, target: link.target)
+    }
+  }
+}
+
+// Pages are copied with new object ids in the same order (see `InkGestures.duplicatePage`), so the copy's objects
+// correspond to the original's by position.
+public extension Page {
+  static func objectCorrespondence(from original: Page, to copy: Page) -> [UUID: UUID] {
+    var map: [UUID: UUID] = [:]
+    for (a, b) in zip(original.strokes, copy.strokes) { map[a.id] = b.id }
+    for (a, b) in zip(original.texts, copy.texts) { map[a.id] = b.id }
+    for (a, b) in zip(original.images, copy.images) { map[a.id] = b.id }
+    return map
+  }
+}
+
+public extension Notebook {
+  // Inserts a copy of the page at `index` after it: the copy's links move with its objects, and the outline gets
+  // an entry for the copy beside the original's (see `Outline.pageDuplicated`).
+  mutating func insertPageCopy(_ copy: Page, after index: Int) {
+    guard pages.indices.contains(index) else { return }
+    let original = pages[index]
+    var next = copy
+    let links = Links.copied(original.links ?? [], renamed: Page.objectCorrespondence(from: original, to: copy))
+    next.links = links.isEmpty ? nil : links
+    pages.insert(next, at: index + 1)
+    if let entries = outline {
+      outline = Outline.pageDuplicated(entries, original: original.id, copy: next.id)
+    }
+  }
+
+  // Brings outline and links back in line with the pages after any edit: entries of deleted pages go (their
+  // sub-entries move up), links lose anchors that are gone, and links to deleted pages are removed. Cheap when
+  // the notebook has neither outline nor links, so it runs after every edit.
+  mutating func keepOutlineAndLinksConsistent() {
+    let existing = Set(pages.map(\.id))
+    if let entries = outline {
+      let missing = Set(entries.map(\.page)).subtracting(existing)
+      let kept = missing.isEmpty ? entries : Outline.pagesRemoved(entries, removed: missing)
+      outline = kept.isEmpty ? nil : kept
+    }
+    for index in pages.indices where pages[index].links != nil {
+      let page = pages[index]
+      var live = Set(page.strokes.map(\.id))
+      live.formUnion(page.texts.map(\.id))
+      live.formUnion(page.images.map(\.id))
+      let kept = Links.droppingTargets(
+        Links.pruned(page.links ?? [], liveObjects: live), existingPages: existing)
+      pages[index].links = kept.isEmpty ? nil : kept
     }
   }
 }

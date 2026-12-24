@@ -120,7 +120,7 @@ private func entry(_ title: String, _ page: UUID, _ level: Int = 0) -> OutlineEn
     PageLink(anchors: [UUID()], target: .page(keep)),
     PageLink(anchors: [UUID()], target: .web("https://example.com")),
   ]
-  #expect(Links.droppingTargets(links, deletedPages: [gone]).count == 2)
+  #expect(Links.droppingTargets(links, existingPages: [keep]).count == 2)
 }
 
 @Test func aDuplicatedPageCopiesItsLinksOntoTheNewObjects() {
@@ -150,4 +150,40 @@ private func entry(_ title: String, _ page: UUID, _ level: Int = 0) -> OutlineEn
   let back = try JSONDecoder().decode(Page.self, from: try JSONEncoder().encode(page))
   #expect(back.links == page.links)
   #expect(try JSONDecoder().decode(Page.self, from: try JSONEncoder().encode(Page())).links == nil)
+}
+
+@Test func aCopiedPageKeepsItsOutlineEntryAndItsLinksOnTheCopiedObjects() {
+  var notebook = Notebook(pages: [Page(), Page()])
+  var original = notebook.pages[0]
+  let text = TextBox(origin: Point(10, 10), text: "Chapter one")
+  original.texts = [text]
+  original.links = [PageLink(anchors: [text.id], target: .web("https://example.com"))]
+  notebook.pages[0] = original
+  notebook.outline = [OutlineEntry(title: "Chapter one", page: original.id)]
+
+  let copy = InkGestures.duplicatePage(original)
+  notebook.insertPageCopy(copy, after: 0)
+
+  #expect(notebook.pages.count == 3)
+  #expect(notebook.pages[1].id == copy.id)
+  #expect(notebook.outline?.map(\.page) == [original.id, copy.id])
+  #expect(notebook.pages[1].links?.first?.anchors == [notebook.pages[1].texts[0].id])
+  #expect(notebook.pages[0].links?.first?.anchors == [text.id])
+}
+
+@Test func deletingAPageLeavesNoOutlineEntryOrLinkBehind() {
+  var kept = Page()
+  let text = TextBox(origin: Point(0, 0), text: "kept")
+  kept.texts = [text]
+  let gone = Page()
+  kept.links = [PageLink(anchors: [text.id], target: .page(gone.id))]
+  var notebook = Notebook(pages: [kept, gone])
+  notebook.outline = [
+    OutlineEntry(title: "gone", page: gone.id), OutlineEntry(title: "kept", page: kept.id, level: 1),
+  ]
+  notebook.pages.remove(at: 1)
+  notebook.keepOutlineAndLinksConsistent()
+  #expect(notebook.outline?.map(\.title) == ["kept"])
+  #expect(notebook.outline?.first?.level == 0)
+  #expect(notebook.pages[0].links == nil)
 }

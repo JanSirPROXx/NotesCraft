@@ -44,9 +44,11 @@ struct DocumentNavigator: View {
   let package: NotebookPackage
   let currentPage: Int
   let onSelect: (UUID) -> Void
+  let onOutlineChange: (@escaping OutlineChange) -> Void
   @State private var section = 0
   @State private var number = ""
   @State private var chapters: [PDFChapter] = []
+  @State private var entries: [OutlineEntry] = []
   @Environment(\.dismiss) private var dismiss
   private func select(_ id: UUID) {
     onSelect(id)
@@ -74,7 +76,12 @@ struct DocumentNavigator: View {
         }.pickerStyle(.segmented).padding(.horizontal, 20)
         List {
           if section == 2 {
-            if chapters.isEmpty {
+            OutlineNavigatorSection(
+              entries: $entries, pages: package.notebook.pages,
+              onOpen: { select($0) }, onChange: { change in
+                onOutlineChange(change)
+              })
+            if chapters.isEmpty && package.notebook.pages.contains(where: { $0.backgroundPDF != nil }) {
               Text("This PDF has no table of contents.").foregroundStyle(.secondary)
             }
             ForEach(chapters) { chapter in
@@ -113,11 +120,17 @@ struct DocumentNavigator: View {
           }
         }
       }.padding(.top, 16).navigationTitle(tr("Navigate document"))
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .toolbar {
+          ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+          #if os(iOS)
+            ToolbarItem(placement: .navigation) { if section == 2 && !entries.isEmpty { EditButton() } }
+          #endif
+        }
     }.frame(minWidth: 340, minHeight: 450).themedSheet()
       .onAppear {
         number = String(currentPage + 1)
         chapters = PDFNavigation.chapters(package)
+        entries = package.notebook.outline ?? []
       }
   }
 }
