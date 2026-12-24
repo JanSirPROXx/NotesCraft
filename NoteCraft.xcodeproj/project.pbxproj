@@ -37,6 +37,7 @@
 		1AEE0700C97420F832D4E178 /* RedrawGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB7205E29475EF8008042563 /* RedrawGate.swift */; };
 		1B974C057F8DABA631C1EE8E /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06224446505127FB574CE719 /* CoreTests.swift */; };
 		1BCBE9FF3B97741D04F1BED5 /* RecordingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2DD361235C75B1FEB272D2 /* RecordingUITests.swift */; };
+		1F37AE2849C98A2AE4E4F13F /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D9637402E8227C6A74FBF4FF /* AppShortcuts.xcstrings */; };
 		1FE84FBE7D1AB3ADF697CDB6 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296E94926C25A3ADEF5E4052 /* Reading.swift */; };
 		20C91431570AD3A2F9BF1251 /* StickyNoteRendering.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D72A15D2306BC325C673D2 /* StickyNoteRendering.swift */; };
 		23B83FD9F52EB60AAB14A324 /* QuickBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E29D5CFE38AB19018FD578 /* QuickBar.swift */; };
@@ -176,6 +177,7 @@
 		BB39A1B4FEC73D02F0B9F308 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 232E3E428068464856083278 /* Settings.swift */; };
 		BB44CE5A2163C4072FA448E3 /* LibraryHits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ACF53A8C4D6B494291C7842 /* LibraryHits.swift */; };
 		BBEDD7DB0CB566DE5BD3E694 /* ExpressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 663DD69F1824E7553B014EFC /* ExpressionTests.swift */; };
+		BCCD00882DD6D7ADD20EFF47 /* QuickNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7256C515157A039C90C537EE /* QuickNote.swift */; };
 		BE09234502E9611C98BFD209 /* VaultUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C0B8D61A66A011E45218373 /* VaultUITests.swift */; };
 		C0616986C6F05985874A7064 /* RecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D06EC1BFC8E3C12CDC4BD125 /* RecordingTests.swift */; };
 		C121720AD51294B1B8AD0F35 /* Pack.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0D67FAF173B828191A6C358 /* Pack.swift */; };
@@ -421,6 +423,7 @@
 		6E7AC1E4317915212BA63D60 /* PageTileInkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTileInkTests.swift; sourceTree = "<group>"; };
 		704B356F6C77BBA22D058607 /* HandwritingIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingIndex.swift; sourceTree = "<group>"; };
 		70A3FBFA8F274F54342A120E /* SignatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignatureTests.swift; sourceTree = "<group>"; };
+		7256C515157A039C90C537EE /* QuickNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNote.swift; sourceTree = "<group>"; };
 		7498B04DDA06141A375AD880 /* ImportEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportEngine.swift; sourceTree = "<group>"; };
 		7ABE12DAB5CB70DADF4E4725 /* RulerOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulerOverlay.swift; sourceTree = "<group>"; };
 		7AC85BBDC09F9D0CB6C40BA3 /* PencilTouchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilTouchTests.swift; sourceTree = "<group>"; };
@@ -514,6 +517,7 @@
 		D360A22CA06C7681018352E0 /* ImportUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportUITests.swift; sourceTree = "<group>"; };
 		D63E1AA610B0CE7819272789 /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
 		D795FFF97A61E5F09416B24E /* RecordingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingViews.swift; sourceTree = "<group>"; };
+		D9637402E8227C6A74FBF4FF /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		DC0F0A9A567741EBB11E3961 /* ElementClip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElementClip.swift; sourceTree = "<group>"; };
 		DCBBD880B488E8E9D9F78307 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		DCCCE173068D9B71F76E7013 /* ScribbleWritingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScribbleWritingTests.swift; sourceTree = "<group>"; };
@@ -755,6 +759,7 @@
 				BB364BB9C08BDF203F68B72A /* App.swift */,
 				3BFB80B05D8FB57579297C47 /* Appearance.swift */,
 				194E3DAAA8318E99A17EF00C /* AppLock.swift */,
+				D9637402E8227C6A74FBF4FF /* AppShortcuts.xcstrings */,
 				0387B60C021757736956B048 /* Assets.xcassets */,
 				982881FBB7D982E458B93F2B /* AudioSessionControl.swift */,
 				C472370B5CC4EB7E758E048D /* CalculationEditor.swift */,
@@ -806,6 +811,7 @@
 				CF4560F3E4C89D8784D5667D /* PlaybackViews.swift */,
 				DCBBD880B488E8E9D9F78307 /* PrivacyInfo.xcprivacy */,
 				B0E29D5CFE38AB19018FD578 /* QuickBar.swift */,
+				7256C515157A039C90C537EE /* QuickNote.swift */,
 				0ED4EB06E5AADFA3DAF61A0B /* RecordingController.swift */,
 				E3578D5B764ED019515092E5 /* RecordingFileActions.swift */,
 				27D4046B84A46F2D1840213C /* RecordingInput.swift */,
@@ -1068,6 +1074,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1F37AE2849C98A2AE4E4F13F /* AppShortcuts.xcstrings in Resources */,
 				3AEC50A27DE9FEA5BCD5E9C6 /* Assets.xcassets in Resources */,
 				EF8391840B6F295D0B156590 /* InfoPlist.xcstrings in Resources */,
 				6DC2701A9A23835EB4B7A1E0 /* Localizable.xcstrings in Resources */,
@@ -1266,6 +1273,7 @@
 				4ACDC437480EA0FE5A79F023 /* Platform.swift in Sources */,
 				0BB0A2A1B8C24E93DB838EB5 /* PlaybackViews.swift in Sources */,
 				23B83FD9F52EB60AAB14A324 /* QuickBar.swift in Sources */,
+				BCCD00882DD6D7ADD20EFF47 /* QuickNote.swift in Sources */,
 				55645C34C911BFBBBC52FF33 /* RecordingController.swift in Sources */,
 				E37D420EA585FB9EEE247356 /* RecordingFileActions.swift in Sources */,
 				17F61D214BB3DEA818BDA47F /* RecordingInput.swift in Sources */,

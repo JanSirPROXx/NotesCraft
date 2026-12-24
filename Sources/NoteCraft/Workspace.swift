@@ -402,7 +402,12 @@ struct Workspace: View {
       PlaybackHost(
         player: player, tracker: tracker, recordingIDs: (notebook.recordings ?? []).map(\.id),
         dimmed: $playbackDimmed,
-        pageOf: { [notebook] id in notebook.pages.firstIndex { $0.strokes.contains { $0.id == id } } },
+        // Almost always the page in front, so that one is looked at first.
+        pageOf: { [notebook, activePage] id in
+          func holds(_ index: Int) -> Bool { notebook.pages[index].strokes.contains { $0.id == id } }
+          if notebook.pages.indices.contains(activePage), holds(activePage) { return activePage }
+          return notebook.pages.indices.first(where: holds)
+        },
         showPage: { index in if index != activePage { activePage = index } })
     )
     .alert(tr("Could not play this recording."), isPresented: $playbackFailed) {

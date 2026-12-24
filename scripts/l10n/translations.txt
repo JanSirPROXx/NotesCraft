@@ -728,6 +728,11 @@ The library searches the text of all documents in your storage folder, and the h
 Searchable handwriting ‖ Durchsuchbare Handschrift ‖ Écriture manuscrite recherchable ‖ Escritura a mano con búsqueda ‖ Scrittura a mano ricercabile
 Handwriting and scans can be searched and copied in the PDF. Only words that were read with certainty, and nothing that tape hides. ‖ Handschrift und Scans lassen sich im PDF durchsuchen und kopieren. Nur Wörter, die sicher gelesen wurden, und nichts, was Klebeband verdeckt. ‖ L’écriture et les scans peuvent être recherchés et copiés dans le PDF. Uniquement les mots lus avec certitude, et rien de ce que le ruban cache. ‖ La escritura a mano y los escaneos se pueden buscar y copiar en el PDF. Solo las palabras leídas con seguridad y nada de lo que tapa la cinta. ‖ La scrittura a mano e le scansioni si possono cercare e copiare nel PDF. Solo le parole lette con certezza e nulla di ciò che il nastro nasconde.
 
+# Quick note (QuickNote)
+Quick note ‖ Schnellnotiz ‖ Note rapide ‖ Nota rápida ‖ Nota rapida
+New quick note ‖ Neue Schnellnotiz ‖ Nouvelle note rapide ‖ Nueva nota rápida ‖ Nuova nota rapida
+Creates a notebook in the storage folder and opens it for writing. ‖ Erstellt ein Notizbuch im Speicherordner und öffnet es zum Schreiben. ‖ Crée un carnet dans le dossier de stockage et l’ouvre pour écrire. ‖ Crea un cuaderno en la carpeta de almacenamiento y lo abre para escribir. ‖ Crea un taccuino nella cartella di archiviazione e lo apre per scrivere.
+
 # Timer over the page (TimerPill)
 Timer ‖ Timer ‖ Minuteur ‖ Temporizador ‖ Timer
 Sets the time ‖ Stellt die Zeit ein ‖ Règle la durée ‖ Ajusta el tiempo ‖ Imposta il tempo

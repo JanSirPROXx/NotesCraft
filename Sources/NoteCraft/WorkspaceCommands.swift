@@ -103,6 +103,8 @@ struct WorkspaceCommands: Commands {
         .keyboardShortcut("-", modifiers: .command)
         .disabled(actions == nil)
       Divider()
+      Button("Quick note") { QuickNoteRequest.shared.ask() }
+        .keyboardShortcut("n", modifiers: [.command, .option])
       Button("Add Page") { actions?.addPage() }
         .keyboardShortcut("n", modifiers: [.command, .shift])
         .disabled(actions == nil)

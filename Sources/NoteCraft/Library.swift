@@ -18,6 +18,10 @@ struct VaultRoot: View {
     guard vault.root != nil else { return }
     await recovery.offer(open: vault.shared.sessions, storageID: vault.activeStorageID?.uuidString)
   }
+  private func answerQuickNote() async {
+    guard !restoringStorage else { return }
+    await QuickNoteRequest.shared.answer(in: vault, locked: AppLock.shared.policy.locked)
+  }
   var body: some View {
     Group {
       if restoringStorage {
@@ -82,8 +86,11 @@ struct VaultRoot: View {
       #endif
       restoringStorage = false
       await offerRecovery()
+      await answerQuickNote()
     }
     .onChange(of: vault.activeStorageID) { Task { await offerRecovery() } }
+    .onChange(of: QuickNoteRequest.shared.asked) { Task { await answerQuickNote() } }
+    .onChange(of: AppLock.shared.policy.locked) { Task { await answerQuickNote() } }
     .sheet(item: $vault.lockedPDF) { entry in PDFUnlockSheet(vault: vault, entry: entry) }
     .sheet(
       // Once, in the window that is used.
@@ -630,6 +637,14 @@ struct Library: View {
       }
       Button {
         newPopover = false
+        Task { await vault.quickNote() }
+      } label: {
+        Label("Quick note", systemImage: Icon.name("square.and.pencil")).frame(
+          maxWidth: .infinity, alignment: .leading
+        ).padding(16).background(Color.theme(.surfaceRaised), in: RoundedRectangle(cornerRadius: .corner(16)))
+      }.accessibilityIdentifier("newQuickNote")
+      Button {
+        newPopover = false
         pdfImport = true
       } label: {
         Label("Import", systemImage: Icon.name("square.and.arrow.down")).frame(
@@ -789,7 +804,9 @@ struct Library: View {
         switch kind {
         case .folder: await vault.createFolder(title: name)
         case .markdown: await vault.createText(title: name)
-        case .notebook: await vault.create(title: name, paper: paper)
+        case .notebook:
+          QuickNote.remember(paper)
+          await vault.create(title: name, paper: paper)
         case .whiteboard:
           await vault.create(title: name, paper: paper, whiteboard: true)
         }

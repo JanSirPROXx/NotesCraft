@@ -100,6 +100,9 @@ preview, stroke stabilization, custom colors, hex entry and three persistent thi
 presets. Erasure supports precision splits and whole strokes, with highlighter-only and
 auto-deselect options. Highlighter ink renders beneath pen ink and is steadied like pen ink; an overlap inside one highlighter stroke is not darker. The fountain pen's settings have a *Thickness by speed* switch (on by default). Closed shapes support fill.
 
+**Quick note** (New ▸ Quick note, or ⌥⌘N): a notebook named by its day, on the paper you chose last, open at once. In the
+Shortcuts app it is the action "New quick note", for the Home Screen, Siri or the Action button.
+
 **Timer** (⋯ menu): a countdown over the page. Tap the time to choose 5 to 90 minutes; it goes on while you change documents. It
 rings and turns coloured when it is over, but only while NotesCraft is in front, and it stays silent while a recording runs.
 
