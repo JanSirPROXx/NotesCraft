@@ -176,9 +176,15 @@ iPad scanning uses VisionKit on supported physical hardware. Read-only mode foll
 links. PDF import appends backgrounds with original dimensions; multi-page PDF export
 retains vector ink, text and the original PDF backgrounds. Search covers typed text, the text of PDFs and your handwriting, with page results and highlighted matches.
 
+**Search everything.** The search field of the library looks into all documents of your storage folder: typed text,
+the text of PDFs and Markdown files, also in documents you never opened here, and your handwriting. Under *In your
+documents* every document is listed with its pages and the words around the match; a tap opens the document on that page
+with the same search. Documents that are only in the cloud are not downloaded for this; Settings ▸ Search says how many
+that are and how far the reading is. **Search inside documents** switches it off and deletes the texts that were kept for it.
+
 **Search in handwriting.** Write as you always do; NotesCraft reads the pages you open while the pen is up, on the
-device. The search of a notebook marks the words on the page, and the search of the library lists the pages under
-*In your handwriting*. A word the app is not sure about is shown as a *Possible match*, never as a certain one, and
+device. The search of a notebook marks the words on the page, and the search of the library lists the pages with
+the others. A word the app is not sure about is shown as a *Possible match*, never as a certain one, and
 very unclear writing can be missing. The library finds handwriting in the notebooks you have opened on this device.
 Settings ▸ Search ▸ **Find handwriting** switches it off and deletes what was read. How it works, and how well it was
 measured, is in [HANDWRITING.md](HANDWRITING.md).
@@ -206,7 +212,7 @@ checking. See [the format specification](FORMAT.md).
 The app implements the local folder, notebook, whiteboard, PDF and Markdown workflow;
 it does not yet provide every Goodnotes feature. There are no account or
 collaboration features. Undo history stays with each open document. Library search matches
-filenames, titles and the handwriting of notebooks opened on this device; workspace search matches text boxes,
+titles and the text of all documents in the storage folder, and the handwriting of notebooks opened on this device; workspace search matches text boxes,
 embedded PDF text, handwriting, scanned pages and pictures. See [the parity audit](PARITY.md) for remaining work.
 
 120 Hz is requested on supported iPads, but physical Pencil latency and palm rejection

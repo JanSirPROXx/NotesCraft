@@ -34,6 +34,12 @@ the pictures you select and does not get access to the rest of your library.
 the device is locked and left out of backups. It is placed on a page only when you choose to, and
 **Manage signature** deletes it.
 
+**Search inside documents.** So that the library can search all your documents at once, NotesCraft keeps a copy of
+their text (typed text, the text of PDFs and of text files) in the app's own storage on your device, outside the
+folder you chose. It is made on your device, never sent anywhere, left out of backups, and on an iPhone or iPad encrypted
+while the device is locked. The text of a document that you delete goes with it. **Settings, Search inside documents**
+switches this off and deletes the copy.
+
 **Search in handwriting.** So that search can find what you wrote by hand, NotesCraft reads the handwriting of
 the notebooks, whiteboards and annotated PDFs you open. This happens on your device, with the text recognition
 that is part of the system; neither your ink nor the words are sent anywhere. The words that were read, and their

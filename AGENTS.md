@@ -131,6 +131,16 @@ Rules that hold the feature together:
 - Text out of it: `HandwritingConvert.swift` (a selection), `HandwritingTranscript.swift` (copy a page, Markdown of a notebook), Core `HandwritingText.swift` (reading order, size of the text box, Markdown).
 - UI tests: `--ui-test-handwriting=<words>` gives the reading; Vision is not run.
 
+## Search of the library
+
+`LibraryIndex` (app) keeps the text of every document of the storage folder in `LibraryTextStore` (Core `LibraryText.swift`: an actor, one file per document with the text and the same text folded for comparing). `LibraryListing.swift` lists the folder and reads a notebook's typed text without decoding its ink; `LibraryReader` adds the text of PDFs. `VaultController.search(library:)` puts it together with the hits in the handwriting (`LibraryHit.merged`), `LibraryHits.swift` shows them.
+
+- A document is known by its path and `LibraryStamp` (date and size). Whoever saves, moves or deletes a document reports nothing: `lookThroughLibrary` compares the folder again when the library is shown or the app comes to the front.
+- Nothing is downloaded (`LibraryListing.isHere`), nothing is read while somebody writes, in the background, on a hot device or in Low Power Mode.
+- What tape hides is left out, as everywhere. New kinds of text in a notebook have to be added to `NotebookText`.
+- A search must stay well under the time between two letters with 2000 documents (`twoThousandDocumentsAreSearchedBetweenTwoLetters`): look through the folded bytes, never decode.
+- UI tests: `--ui-test-documents` puts a PDF and a Markdown file into the fresh storage folder.
+
 ## Tape
 
 A strip of tape hides what is under it until it is tapped (study by covering the answer). Core `Tape.swift` has the model (`Tape`, `TapePattern`, `Stroke.tape(along:…)`, `tapeCovers`, `Page.toggleTape`), `TapeRendering.swift` draws it and `TapeControls.swift` has the swatch and the pattern picker; the tool's state is in `Workspace.swift` like every other tool's.

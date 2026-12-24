@@ -3021,6 +3021,34 @@
         }
       }
     },
+    "Could not be read: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht lesbar: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Illisibles : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non leggibili: %lld"
+          }
+        }
+      }
+    },
     "Couldn’t render this page.": {
       "localizations": {
         "de": {
@@ -4056,6 +4084,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Documenti"
+          }
+        }
+      }
+    },
+    "Documents ready for search: %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchsuchbare Dokumente: %lld von %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documentos listos para buscar: %lld de %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents prêts pour la recherche : %lld sur %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documenti pronti per la ricerca: %lld di %lld"
           }
         }
       }
@@ -6082,34 +6138,6 @@
         }
       }
     },
-    "Handwriting is found in notebooks you have opened on this device.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Handschrift wird in Notizbüchern gefunden, die du auf diesem Gerät geöffnet hast."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La escritura a mano se encuentra en los cuadernos que has abierto en este dispositivo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’écriture manuscrite est trouvée dans les carnets que vous avez ouverts sur cet appareil."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La scrittura a mano viene trovata nei quaderni che hai aperto su questo dispositivo."
-          }
-        }
-      }
-    },
     "Heart": {
       "localizations": {
         "de": {
@@ -6617,30 +6645,30 @@
         }
       }
     },
-    "In your handwriting": {
+    "In your documents": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In deiner Handschrift"
+            "value": "In deinen Dokumenten"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En tu escritura a mano"
+            "value": "En tus documentos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans votre écriture"
+            "value": "Dans vos documents"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nella tua scrittura a mano"
+            "value": "Nei tuoi documenti"
           }
         }
       }
@@ -8661,6 +8689,34 @@
         }
       }
     },
+    "Not downloaded to this device: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht auf dieses Gerät geladen: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No descargados en este dispositivo: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non téléchargés sur cet appareil : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non scaricati su questo dispositivo: %lld"
+          }
+        }
+      }
+    },
     "Notebook": {
       "localizations": {
         "de": {
@@ -8800,34 +8856,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "NotesCraft ha conservato queste copie perché un salvataggio non è riuscito o l’app è stata lasciata con modifiche non salvate. Ripristinare salva una copia accanto all’originale, che non viene mai modificato. Una copia resta finché non la ripristini o non la elimini."
-          }
-        }
-      }
-    },
-    "NotesCraft reads the handwriting of the notebooks you open, on this device and only while the pen is up. Nothing is sent anywhere. Turning this off deletes what was read.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NotesCraft liest die Handschrift der Notizbücher, die du öffnest, auf diesem Gerät und nur, während der Stift nicht schreibt. Nichts wird irgendwohin gesendet. Beim Ausschalten wird das Gelesene gelöscht."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NotesCraft lee la escritura de los cuadernos que abres, en este dispositivo y solo mientras el lápiz está levantado. No se envía nada. Al desactivarlo se borra lo que se ha leído."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NotesCraft lit l’écriture des carnets que vous ouvrez, sur cet appareil et uniquement lorsque le stylet est levé. Rien n’est envoyé. La désactivation supprime ce qui a été lu."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NotesCraft legge la scrittura dei quaderni che apri, su questo dispositivo e solo mentre la penna è sollevata. Non viene inviato nulla. Disattivando l’opzione viene eliminato ciò che è stato letto."
           }
         }
       }
@@ -12422,6 +12450,34 @@
         }
       }
     },
+    "Search inside documents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Dokumenten suchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar dentro de los documentos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans les documents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca nei documenti"
+          }
+        }
+      }
+    },
     "Search library": {
       "localizations": {
         "de": {
@@ -12978,6 +13034,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra"
+          }
+        }
+      }
+    },
+    "Show all pages (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Seiten anzeigen (%lld)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar todas las páginas (%lld)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher toutes les pages (%lld)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra tutte le pagine (%lld)"
           }
         }
       }
@@ -14798,6 +14882,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’icona «%@» deve essere «symbol:nome» o un percorso a un’immagine."
+          }
+        }
+      }
+    },
+    "The library searches the text of all documents in your storage folder, and the handwriting of the notebooks you open. Both are read on this device, only while the pen is up. Nothing is sent anywhere or downloaded. Turning a switch off deletes what was read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bibliothek durchsucht den Text aller Dokumente in deinem Speicherordner und die Handschrift der Notizbücher, die du öffnest. Beides wird auf diesem Gerät gelesen, nur während der Stift ruht. Es wird nichts verschickt und nichts heruntergeladen. Wenn du einen Schalter ausschaltest, wird das Gelesene gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La biblioteca busca en el texto de todos los documentos de tu carpeta de almacenamiento y en la escritura a mano de los cuadernos que abres. Ambos se leen en este dispositivo, solo mientras el lápiz está levantado. No se envía ni se descarga nada. Al desactivar una opción se borra lo leído."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La bibliothèque recherche dans le texte de tous les documents de votre dossier de stockage et dans l’écriture manuscrite des carnets que vous ouvrez. Les deux sont lus sur cet appareil, uniquement lorsque le stylet est levé. Rien n’est envoyé ni téléchargé. Désactiver un réglage supprime ce qui a été lu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La libreria cerca nel testo di tutti i documenti della cartella di archiviazione e nella scrittura a mano dei quaderni che apri. Entrambi vengono letti su questo dispositivo, solo quando la penna è sollevata. Non viene inviato né scaricato nulla. Disattivando un’opzione si elimina ciò che è stato letto."
           }
         }
       }
