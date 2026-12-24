@@ -72,6 +72,7 @@
 		4DEA93063A5925307BE753BB /* Expression.swift in Sources */ = {isa = PBXBuildFile; fileRef = B849D6A7C0C98C175565CA1D /* Expression.swift */; };
 		4DF5F8EC9EE1F101A312B3F2 /* HandwritingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE32A31F7FC976DEE03BA81C /* HandwritingViews.swift */; };
 		4E999AB2836EE8A6925FA9C3 /* NotebookLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DCDD31D6960C28D23C2FEFB /* NotebookLayout.swift */; };
+		4F9ED94FF40F137D0207904B /* ThreadTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D713978EAC504924CFEB125 /* ThreadTime.swift */; };
 		50A06484F3192A953099DA92 /* ScribbleWritingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCCCE173068D9B71F76E7013 /* ScribbleWritingTests.swift */; };
 		52A65A0E59C6D893D5E345DF /* HandwritingTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B22682E2967D1CDD4E1ED92 /* HandwritingTextTests.swift */; };
 		5354FA41418A324B4065BDC6 /* Signatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F0B028E1099C90BD73FA435 /* Signatures.swift */; };
@@ -369,6 +370,7 @@
 		5A088AC22E7D3233EDA0C75D /* RecoverySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoverySheet.swift; sourceTree = "<group>"; };
 		5B3109C5F0E965538075EAE6 /* SymbolClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolClassifier.swift; sourceTree = "<group>"; };
 		5D444877F5E64EF227951121 /* NotebookDocumentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotebookDocumentView.swift; sourceTree = "<group>"; };
+		5D713978EAC504924CFEB125 /* ThreadTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadTime.swift; sourceTree = "<group>"; };
 		5DDBBDC3CA309B61BBDF4E16 /* ScrubberTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrubberTests.swift; sourceTree = "<group>"; };
 		60AAD7C60FE3807BE65F423F /* Workspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workspace.swift; sourceTree = "<group>"; };
 		63118D777929C10A5E2F5DE2 /* HandwritingText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingText.swift; sourceTree = "<group>"; };
@@ -642,6 +644,7 @@
 				BD3E65A9FB77E751E5AA2562 /* TapeTests.swift */,
 				7FFEC868724FF84367C2F581 /* TemplateTests.swift */,
 				D63E1AA610B0CE7819272789 /* ThemeTests.swift */,
+				5D713978EAC504924CFEB125 /* ThreadTime.swift */,
 				E8BC9AC85E86D2733B45E486 /* TileGridTests.swift */,
 				5606E86DCC1CB0C10BA82BED /* ToolbarLayoutTests.swift */,
 				C2DF4BA61A4AD7E1CBD55E03 /* VaultTests.swift */,
@@ -1041,6 +1044,7 @@
 				E37C3EFD70652D4D6E9DA08F /* TapeTests.swift in Sources */,
 				011390A458271510B77E1FFB /* TemplateTests.swift in Sources */,
 				40555B9AE0FA507BB0B60545 /* ThemeTests.swift in Sources */,
+				4F9ED94FF40F137D0207904B /* ThreadTime.swift in Sources */,
 				F523DB2944F23CF416AD2702 /* TileGridTests.swift in Sources */,
 				8B056A05182AC3389B267A14 /* ToolbarLayoutTests.swift in Sources */,
 				CE7AAD86B3DC29EDC5E24C6B /* VaultTests.swift in Sources */,
