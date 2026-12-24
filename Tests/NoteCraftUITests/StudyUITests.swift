@@ -20,10 +20,18 @@ final class StudyUITests: XCTestCase {
       let reveal = app.buttons["studyShowAnswer"]
       XCTAssertTrue(reveal.waitForExistence(timeout: 30))
       reveal.tap()
+      let shot = XCTAttachment(screenshot: app.screenshot())
+      shot.name = "study-answer"
+      shot.lifetime = .keepAlways
+      add(shot)
       let good = app.buttons["studyAnswer-4"]
       XCTAssertTrue(good.waitForExistence(timeout: 10))
       good.tap()
     }
     XCTAssertTrue(app.descendants(matching: .any)["studySummary"].waitForExistence(timeout: 15))
+    let summary = XCTAttachment(screenshot: app.screenshot())
+    summary.name = "study-summary"
+    summary.lifetime = .keepAlways
+    add(summary)
   }
 }
