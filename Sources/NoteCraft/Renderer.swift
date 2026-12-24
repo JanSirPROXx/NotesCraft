@@ -175,32 +175,14 @@ private final class DecodedImages: @unchecked Sendable {
         c.setLineWidth(0.7)
         c.stroke(rect.insetBy(dx: -4, dy: -4))
       }
-      let paragraph = NSMutableParagraphStyle()
-      paragraph.alignment =
-        text.alignment == "center" ? .center : text.alignment == "right" ? .right : .left
       #if os(macOS)
-        let font =
-          text.fontName.flatMap { NSFont(name: $0, size: text.size) }
-          ?? NSFont.systemFont(ofSize: text.size)
-        let attributes: [NSAttributedString.Key: Any] = [
-          .font: font, .foregroundColor: NSColor(cgColor: color(text.color)) ?? .black,
-          .paragraphStyle: paragraph,
-        ]
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: true)
-        (text.text as NSString).draw(in: rect, withAttributes: attributes)
+        TextBoxText.attributed(text).draw(in: rect)
         NSGraphicsContext.restoreGraphicsState()
       #else
-        let font =
-          text.fontName.flatMap { UIFont(name: $0, size: text.size) }
-          ?? UIFont.systemFont(ofSize: text.size)
         UIGraphicsPushContext(c)
-        (text.text as NSString).draw(
-          in: rect,
-          withAttributes: [
-            .font: font, .foregroundColor: UIColor(cgColor: color(text.color)),
-            .paragraphStyle: paragraph,
-          ])
+        TextBoxText.attributed(text).draw(in: rect)
         UIGraphicsPopContext()
       #endif
       c.restoreGState()
