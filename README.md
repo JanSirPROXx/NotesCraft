@@ -31,6 +31,7 @@ No account, no ads, no tracking.
 - **Studying:** cover answers with tape and let *Study* ask you the strips that are due today.
 - **Finding things:** search looks into every document of your folder, typed, printed and handwritten. An outline, links between pages and *Open Quickly* do the rest.
 - **On the page:** sticky notes that fold away, pictures you can crop and turn, stickers, a ruler, a laser pointer and a timer.
+- **Typing:** text boxes with bold, italic, lists and check boxes you can tick.
 
 Handwriting is read on your device and stays there.
 
