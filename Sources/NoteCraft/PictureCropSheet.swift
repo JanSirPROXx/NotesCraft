@@ -1,4 +1,6 @@
 import CoreGraphics
+import Foundation
+import ImageIO
 import NoteCraftCore
 import SwiftUI
 
@@ -169,3 +171,39 @@ struct PictureCropSheet: View {
 struct PictureCropTarget: Identifiable {
   let id: UUID
 }
+
+#if DEBUG
+  // A picture for the UI tests of cropping (`--ui-test-picture`): four coloured quarters, so a crop
+  // shows which part it keeps. Made here because a test cannot choose a file.
+  enum DebugPicture {
+    static func png() -> Data? {
+      let width = 240
+      let height = 160
+      guard
+        let context = CGContext(
+          data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+          space: CGColorSpace(name: CGColorSpace.sRGB)!,
+          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { return nil }
+      let quarters: [CGColor] = [
+        CGColor(red: 0.85, green: 0.2, blue: 0.2, alpha: 1), CGColor(red: 0.2, green: 0.5, blue: 0.9, alpha: 1),
+        CGColor(red: 0.2, green: 0.7, blue: 0.4, alpha: 1), CGColor(red: 0.98, green: 0.8, blue: 0.2, alpha: 1),
+      ]
+      for (i, color) in quarters.enumerated() {
+        context.setFillColor(color)
+        let x = Double(i % 2) * Double(width / 2)
+        let y = Double(i / 2) * Double(height / 2)
+        context.fill(CGRect(x: x, y: y, width: Double(width / 2), height: Double(height / 2)))
+      }
+      guard let image = context.makeImage() else { return nil }
+      let data = NSMutableData()
+      guard
+        let destination = CGImageDestinationCreateWithData(
+          data, "public.png" as CFString, 1, nil)
+      else { return nil }
+      CGImageDestinationAddImage(destination, image, nil)
+      guard CGImageDestinationFinalize(destination) else { return nil }
+      return data as Data
+    }
+  }
+#endif

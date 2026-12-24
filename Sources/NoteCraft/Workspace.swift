@@ -151,6 +151,10 @@ struct Workspace: View {
     get { InkClipboard.shared.texts }
     nonmutating set { InkClipboard.shared.texts = newValue }
   }
+  private var clipboardNotes: [StickyNote] {
+    get { InkClipboard.shared.notes }
+    nonmutating set { InkClipboard.shared.notes = newValue }
+  }
   @State private var errorMessage: String?
   @State private var selection: Set<UUID> = []
   @State private var selectionMenuPresented = false
@@ -413,7 +417,7 @@ struct Workspace: View {
     ToolBarKey(
       tools: toolbarLayout.visible, tool: tool, bookmarked: page.bookmarked,
       pdfPage: page.backgroundPDF != nil, whiteboard: notebook.kind == .whiteboard,
-      canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
+      canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty),
       singlePage: notebook.pages.count == 1, exportAllowed: !ManagedSettings.shared.exportDisabled)
   }
   private struct QuickBarKey: Equatable {
@@ -471,6 +475,17 @@ struct Workspace: View {
           let scene = ScreenshotScenes.next()
         {
           ScreenshotScenes.fill(&document.package.notebook, scene: scene)
+        }
+        // UI tests of cropping: one picture on the first page.
+        if CommandLine.arguments.contains("--ui-test-picture"), page.images.isEmpty,
+          let data = DebugPicture.png()
+        {
+          let name = "debug-picture.png"
+          edit { package in
+            package.assets[name] = data
+            package.notebook.pages[activePage].images.append(
+              PageAsset(filename: name, frame: Rect(x: 120, y: 160, width: 300, height: 200)))
+          }
         }
       #endif
       refreshTrailingPage()
@@ -1424,7 +1439,7 @@ struct Workspace: View {
         },
         onLongPress: { point in
           // A bar with nothing to paste only gets in the way of the pen.
-          guard !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty) else {
+          guard !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty) else {
             return false
           }
           activePage = index
@@ -1582,7 +1597,7 @@ struct Workspace: View {
         index: index, width: w, viewScale: viewScale, interactive: index < notebook.pages.count,
         infinite: infinite, active: active, documentZoom: documentZoom,
         pasteSpot: pasteSpot.flatMap { $0.index == index ? $0.point : nil },
-        canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
+        canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty),
         inlineText: active ? inlineText : nil,
         popoverOpen: active && (selectionPalette || selectionMenuPresented)))
   }
@@ -1732,7 +1747,7 @@ struct Workspace: View {
         menuRow("Copy", "doc.on.doc") { copySelection() }
         menuRow(
           "Paste", "doc.on.clipboard",
-          disabled: clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty
+          disabled: clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty
         ) {
           paste()
           selectionMenuPresented = false
@@ -1879,7 +1894,7 @@ struct Workspace: View {
       let offset = boardHeight == nil ? Point(0, 0) : boardViewport.offset
       let height = boardHeight ?? w * p.dimensions.y / p.dimensions.x
       let zoomed = boardHeight == nil ? max(1, documentZoom) : 1
-      let empty = clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty
+      let empty = clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty
       Button {
         paste(at: spot.point)
         pasteSpot = nil
@@ -2265,7 +2280,10 @@ struct Workspace: View {
       storage: vault?.activeStorageID?.uuidString, path: path, files: vault?.files ?? VaultFiles())
   }
   private func copySelection() {
-    clipboard = page.strokes.filter { selection.contains($0.id) }
+    // A selected note is copied with what is written on it.
+    let members = selection.union(InkGestures.writingOf(notes: selection, in: page))
+    clipboardNotes = (page.notes ?? []).filter { selection.contains($0.id) }
+    clipboard = page.strokes.filter { members.contains($0.id) }
     clipboardImages = page.images.filter { selection.contains($0.id) }
     // Images are only file names; the bytes must travel with them to survive a paste into
     // another notebook, whose package has never seen these assets.
@@ -2273,7 +2291,7 @@ struct Workspace: View {
       uniqueKeysWithValues: clipboardImages.compactMap { image in
         document.package.assets[image.filename].map { (image.filename, $0) }
       })
-    clipboardTexts = page.texts.filter { selection.contains($0.id) }
+    clipboardTexts = page.texts.filter { members.contains($0.id) }
   }
   private func selectionBounds() -> Rect {
     let bounds =
@@ -2306,10 +2324,25 @@ struct Workspace: View {
     edit { p in
       p.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
       // What was written on a note is pasted as the page's own: the note it was on stays where it was.
+      // Notes are copied as new notes, and what was written on them points to the new ones.
+      var noteMap: [UUID: UUID] = [:]
+      let newNotes: [StickyNote] = clipboardNotes.map {
+        var note = $0
+        let fresh = UUID()
+        noteMap[$0.id] = fresh
+        note.id = fresh
+        note.frame.x += dx
+        note.frame.y += dy
+        pasted.insert(fresh)
+        return note
+      }
+      if !newNotes.isEmpty {
+        p.notebook.pages[activePage].notes = (p.notebook.pages[activePage].notes ?? []) + newNotes
+      }
       p.notebook.pages[activePage].strokes += clipboard.map {
         var s = $0
         s.id = UUID()
-        s.note = nil
+        s.note = s.note.flatMap { noteMap[$0] }
         s.samples = s.samples.map {
           var sample = $0
           sample.point.x += dx
@@ -2332,7 +2365,7 @@ struct Workspace: View {
       p.notebook.pages[activePage].texts += clipboardTexts.map {
         var text = $0
         text.id = UUID()
-        text.note = nil
+        text.note = text.note.flatMap { noteMap[$0] }
         text.origin.x += dx
         text.origin.y += dy
         pasted.insert(text.id)
@@ -2839,6 +2872,8 @@ private struct PaperBackgroundSheet: View {
   var strokes: [Stroke] = []
   var images: [PageAsset] = []
   var texts: [TextBox] = []
+  // Sticky notes copied with their writing (the writing is in `strokes` and `texts`).
+  var notes: [StickyNote] = []
   var assets: [String: Data] = [:]
 }
 
