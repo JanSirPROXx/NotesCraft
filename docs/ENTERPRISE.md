@@ -10,6 +10,8 @@ The published privacy policy is [PRIVACY.md](PRIVACY.md); this page does not rep
 | --- | --- | --- |
 | Notebooks, whiteboards, Markdown notes, imported PDFs and images | The storage folder the person chose: on the iPad, in iCloud Drive, or in another provider the Files app shows | Anyone with access to that folder: the person, other apps the person allows, the provider, and Files |
 | Recovery copies (see below) | The app's own container on the iPad, in `Application Support/NotesCraft/Recovery`. Not in the storage folder | Only NotesCraft, and the iPad's own backup if it is enabled for the device |
+| Readings of handwriting and printed text (search, Convert to text) | The app's own container, `Application Support/NotesCraft/Handwriting`, one file per document at the document's path. Not in the storage folder; excluded from backups; made again from the notebooks | Only NotesCraft. Switching "Find handwriting" off deletes them |
+| Markdown notes written by "Save notebook as Markdown" | The storage folder, next to the notebook (a new `.md` file; an existing file is never replaced) | The same as the notebook |
 | Marketplace index and downloaded packs | The app's own container, in `Application Support/NotesCraft/Marketplace` | Only NotesCraft |
 | Calculator pen samples (only if the person saves them) | The app's own container | Only NotesCraft, and "Share samples" if export is allowed |
 | The drawn signature (only if the person makes one) | The app's own container, encrypted while the device is locked and left out of backups | Only NotesCraft |
@@ -50,7 +52,7 @@ that the app does not understand never stops it from starting.
 | --- | --- | --- |
 | `disableMarketplace` | Boolean | Hides the Marketplace (sidebar, menu and Settings). The app makes no request to the Marketplace at all, and no catalog is downloaded. |
 | `marketplaceAddress` | String, `https://` only | The catalog address the Marketplace uses. It is locked to this value; the person cannot change it. A value that is not https with a host is ignored. |
-| `disableExport` | Boolean | Hides Export (the document menu and the toolbar), Screenshot of a selection, and "Share samples" in the calculator trainer. |
+| `disableExport` | Boolean | Hides Export (the document menu and the toolbar), Screenshot of a selection, "Copy page as text", "Save notebook as Markdown", the Copy button of Convert to text, and "Share samples" in the calculator trainer. Convert to text itself, Replace and Insert stay: they change the page inside the app. |
 | `requireAppLock` | Boolean | Requires the app lock. The person cannot switch it off. `false` switches it off and locks that switch. |
 | `appLockDelay` | Integer, minutes | How long the app may be away before it asks for the device's check again. The choices are 0 (immediately), 1, 5 and 15. A value between them means the next shorter one (3 is 1), so the app never waits longer than asked, and a value above 15 means 15. The person's own delay is kept when it is stricter. |
 

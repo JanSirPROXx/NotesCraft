@@ -46,3 +46,13 @@ and an adjacent PDF sidecar when present. Restore checks vault containment and r
 collisions. Trash is not automatically purged. Moving a file and sidecar uses coordinated
 operations with rollback on ordinary errors; a provider failure or crash can still require
 recovery. Hidden Obsidian folders are not listed or rewritten by connecting a vault.
+
+## Readings kept on the device
+
+Not part of the notebook. What the reader made of the writing, scans and pictures is kept in the app's own container
+(`Application Support/NotesCraft/Handwriting/<storage>/<document path>.json`), one file per document, and is made again
+from the notebook when it is missing. Its keys are optional, so a file written before a key existed still opens:
+`pages[].reading` (`ink`, `reader`, `lines`) for the writing, `pages[].printed` (`key`, `reader`, `lines`) for the print
+of a PDF page without a text layer or of the pictures on the page, and `pictures` (by the digest of the picture's file:
+`reader`, `width`, `height`, `lines`) so a picture is read once. A word is `[text, x, y, width, height, sure]`. Pictures
+keep their words in their own pixels; the print of a page is in the page's points.

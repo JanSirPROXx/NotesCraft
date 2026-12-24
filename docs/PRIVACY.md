@@ -80,6 +80,13 @@ training the reading of handwriting. It leaves out titles, typed text, pictures 
 gets the file can read what you wrote by hand, signatures included. The app does not send it anywhere: it goes
 only where you share it, and the app's own copy is deleted when you leave that screen.
 
+**Text from handwriting.** *Convert to text* reads the selected writing on the device and puts the text on the
+page, next to the writing, or on the clipboard, as you choose. *Copy page as text* puts the text of a page on the
+clipboard; *Save notebook as Markdown* writes one `.md` file next to the notebook in the folder you chose, and
+never replaces a file. Scanned pages and pictures are read on the device in the background, the same way as
+handwriting, and what is read of them is kept in the app's own container, not in your folder. Copying and saving
+text leave the app, so they are not offered where the organization has turned export off.
+
 ## Data we collect
 
 None. The developer receives no data from the app, so there is nothing to store, sell, share or
