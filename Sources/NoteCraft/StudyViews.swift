@@ -2,10 +2,11 @@ import NoteCraftCore
 import SwiftUI
 
 // The study screen: one card at a time, the page around its strip large and calm. A tap or "Show answer"
-// peels the strip back; then four answers, each with the time until the card comes back. Space and 1 to 4 do
-// the same on a keyboard. It ends with a short, kind summary.
+// peels the strip back; then four answers, each with the day it comes back. Space and 1 to 4 do the same on a
+// keyboard. It ends with a short, kind summary. `load` makes the sitting (the notebook's own, or all due cards).
 struct StudySheet: View {
-  let source: StudySource
+  let title: LocalizedStringKey
+  let load: @MainActor (Bool) async -> StudySession
 
   @Environment(\.dismiss) private var dismiss
   @State private var session: StudySession?
@@ -14,7 +15,7 @@ struct StudySheet: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack {
-        Text("Study").font(.theme(.title2).bold())
+        Text(title).font(.theme(.title2).bold())
         Spacer()
         if let session, !session.finished, !session.queue.isEmpty {
           Text("\(session.remaining) left")
@@ -35,7 +36,7 @@ struct StudySheet: View {
     .themedSheet()
     .task(id: cramming) {
       session = nil
-      session = await StudySession.make(source, cramming: cramming, store: StudyIndex.shared.store)
+      session = await load(cramming)
     }
   }
 
@@ -58,7 +59,7 @@ struct StudySheet: View {
     VStack(spacing: 16) {
       Symbol("rectangle.on.rectangle.angled")
         .font(.theme(40)).foregroundStyle(Color.theme(.sheetSecondaryText))
-      if session.record.strips.isEmpty {
+      if !session.hasStrips {
         Text("Nothing to study yet")
           .font(.theme(.title3).bold())
         Text("Cover something with the tape tool and it becomes a card: the question is what the tape hides.")
@@ -71,7 +72,7 @@ struct StudySheet: View {
           .font(.theme(.body)).multilineTextAlignment(.center)
           .foregroundStyle(Color.theme(.sheetSecondaryText))
         Button("Study everything anyway") { cramming = true }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.themedProminent)
           .accessibilityIdentifier("studyEverything")
       }
     }
@@ -92,8 +93,10 @@ struct StudySheet: View {
           Image(decorative: session.revealed ? picture.revealed : picture.covered, scale: 1)
             .resizable()
             .scaledToFit()
+            .frame(maxWidth: 760)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
             .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
-            .padding(16)
+            .padding(24)
             .contentShape(Rectangle())
             .onTapGesture { session.reveal() }
             .accessibilityLabel(session.revealed ? Text("The answer") : Text("The question. Tap to show the answer."))
@@ -120,13 +123,13 @@ struct StudySheet: View {
   @ViewBuilder private func controls(_ session: StudySession) -> some View {
     if !session.revealed {
       Button("Show answer") { session.reveal() }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.themedProminent)
         .keyboardShortcut(.space, modifiers: [])
         .frame(minHeight: 44)
         .accessibilityIdentifier("studyShowAnswer")
     } else if session.cramming {
       Button("Next") { session.skipGrading() }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.themedProminent)
         .keyboardShortcut(.space, modifiers: [])
         .frame(minHeight: 44)
         .accessibilityIdentifier("studyNext")
@@ -146,7 +149,7 @@ struct StudySheet: View {
     } label: {
       VStack(spacing: 2) {
         Text(Self.gradeTitle(grade)).font(.theme(.headline))
-        Text(StudyTiming.text(session.wait(for: grade)))
+        Text(StudyTiming.label(until: session.due(for: grade), now: Date()))
           .font(.theme(.caption)).foregroundStyle(Color.theme(.sheetSecondaryText))
       }
       .frame(maxWidth: .infinity, minHeight: 56)
@@ -173,8 +176,9 @@ struct StudySheet: View {
       Text("Well done. You went through \(session.reviewed) cards.")
         .font(.theme(.title3).bold()).multilineTextAlignment(.center)
       if !session.cramming, let next = session.nextDue() {
-        Text("The next card is due in \(StudyTiming.text(next.timeIntervalSinceNow)).")
+        Text("The next card comes back \(StudyTiming.phrase(for: next)).")
           .font(.theme(.body)).foregroundStyle(Color.theme(.sheetSecondaryText))
+          .multilineTextAlignment(.center)
       }
     }
     .padding(32)
@@ -183,29 +187,37 @@ struct StudySheet: View {
   }
 }
 
-// "10 min", "1 day", "3 months": the time until a card comes back, in the language of the device.
+// How long until a card comes back, in the language of the device. Within a day it is hours or minutes ("10 min",
+// "8 h"); from the next calendar day on it is the day ("tomorrow", "in 4 days"). Cards are due from 04:00, so a
+// card answered in the evening is "tomorrow" and not "8 h".
 enum StudyTiming {
-  static func text(_ seconds: TimeInterval) -> String {
+  static func label(until due: Date, now: Date, calendar: Calendar = .current) -> String {
+    let interval = due.timeIntervalSince(now)
+    let days = calendar.dateComponents(
+      [.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: due)
+    ).day ?? 0
+    if days >= 1 {
+      let formatter = RelativeDateTimeFormatter()
+      formatter.unitsStyle = .short
+      formatter.dateTimeStyle = .numeric
+      return formatter.localizedString(from: DateComponents(day: days))
+    }
     let formatter = DateComponentsFormatter()
     formatter.unitsStyle = .abbreviated
-    formatter.allowedUnits = [.minute, .hour, .day, .month]
     formatter.maximumUnitCount = 1
-    return formatter.string(from: max(60, seconds)) ?? ""
-  }
-}
-
-// The number of cards due in a document, as a small pill in the library; nothing when none is due.
-struct StudyBadge: View {
-  let count: Int
-
-  var body: some View {
-    if count > 0 {
-      Text("\(count) to study")
-        .font(.theme(.caption).bold())
-        .padding(.horizontal, 7).padding(.vertical, 2)
-        .background(Capsule().fill(Color.theme(.accent).opacity(0.2)))
-        .foregroundStyle(Color.theme(.accent))
-        .accessibilityLabel(Text("\(count) cards to study"))
+    if interval < 3600 {
+      formatter.allowedUnits = [.minute]
+      return formatter.string(from: max(60, interval)) ?? ""
     }
+    formatter.allowedUnits = [.hour]
+    return formatter.string(from: max(3600, interval.rounded(.down))) ?? ""
+  }
+
+  // "tomorrow", "in 4 days", "in 10 min": for a sentence about the next card.
+  static func phrase(for due: Date, now: Date = Date()) -> String {
+    let formatter = RelativeDateTimeFormatter()
+    formatter.unitsStyle = .full
+    formatter.dateTimeStyle = .numeric
+    return formatter.localizedString(for: due, relativeTo: now)
   }
 }

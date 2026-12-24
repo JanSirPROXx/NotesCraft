@@ -658,7 +658,6 @@ Hard ‖ Schwer ‖ Difficile ‖ Difícil ‖ Difficile
 Good ‖ Gut ‖ Bien ‖ Bien ‖ Bene
 Easy ‖ Leicht ‖ Facile ‖ Fácil ‖ Facile
 Well done. You went through %lld cards. ‖ Gut gemacht. Du hast %lld Karten durchgesehen. ‖ Bravo. Vous avez parcouru %lld cartes. ‖ Muy bien. Has repasado %lld tarjetas. ‖ Ben fatto. Hai ripassato %lld schede.
-The next card is due in %@. ‖ Die nächste Karte ist in %@ fällig. ‖ La prochaine carte est à revoir dans %@. ‖ La siguiente tarjeta toca en %@. ‖ La prossima scheda è da ripassare tra %@.
 
 # Laser pointer, ruler and thickness by speed (fountain pen)
 Laser pointer ‖ Laserpointer ‖ Pointeur laser ‖ Puntero láser ‖ Puntatore laser
@@ -670,3 +669,5 @@ Thickness by speed ‖ Stärke nach Tempo ‖ Épaisseur selon la vitesse ‖ Gr
 Couldn’t save this answer. Your progress may not be kept. ‖ Diese Antwort konnte nicht gespeichert werden. Dein Fortschritt geht unter Umständen verloren. ‖ Cette réponse n’a pas pu être enregistrée. Votre progression risque de ne pas être conservée. ‖ No se ha podido guardar esta respuesta. Es posible que tu progreso no se conserve. ‖ Non è stato possibile salvare questa risposta. I tuoi progressi potrebbero non essere conservati.
 %lld to study ‖ %lld zum Lernen ‖ %lld à revoir ‖ %lld por repasar ‖ %lld da ripassare
 %lld cards to study ‖ %lld Karten zum Lernen ‖ %lld cartes à revoir ‖ %lld tarjetas por repasar ‖ %lld schede da ripassare
+
+The next card comes back %@. ‖ Die nächste Karte kommt %@ wieder. ‖ La prochaine carte revient %@. ‖ La siguiente tarjeta vuelve %@. ‖ La prossima scheda torna %@.

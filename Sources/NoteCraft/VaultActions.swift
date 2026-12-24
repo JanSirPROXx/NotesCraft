@@ -177,6 +177,8 @@ extension VaultController {
     defer { busy = false }
     do {
       try await files.permanentlyDelete(item, in: root)
+      StudyIndex.shared.store.removeRecords(atPath: item.originalPath)
+      StudyIndex.shared.refresh()
       await refresh()
     } catch { self.error = error.localizedDescription }
   }

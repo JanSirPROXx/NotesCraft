@@ -62,4 +62,11 @@ public actor StudyStore {
   public func remove(_ key: UUID) {
     try? manager.removeItem(at: file(key))
   }
+
+  // A document that was deleted for good: its record goes too. A document in the trash keeps its record.
+  public func removeRecords(atPath path: String) {
+    for record in allRecords() where record.path == path {
+      remove(record.key)
+    }
+  }
 }

@@ -488,11 +488,13 @@ struct Workspace: View {
     syncedContent
     .sheet(isPresented: $appSettings) { SettingsView(vault: vault) }
     .sheet(isPresented: $studySheet) {
-      StudySheet(
-        source: StudySource(
-          notebook: notebook, assets: document.package.assets,
-          path: vault?.active?.url.vaultPath ?? notebook.title,
-          exists: StudySource.inFolder(vault?.root)))
+      let source = StudySource(
+        notebook: notebook, assets: document.package.assets,
+        path: vault?.active?.url.vaultPath ?? notebook.title,
+        exists: StudySource.inFolder(vault?.root))
+      StudySheet(title: "Study") { cramming in
+        await StudySession.make(source, cramming: cramming, store: StudyIndex.shared.store)
+      }
     }
     .sheet(item: $replaySource) { source in
       InkReplaySheet(page: source.page, assets: source.assets)

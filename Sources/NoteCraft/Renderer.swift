@@ -668,11 +668,12 @@ private final class DecodedImages: @unchecked Sendable {
       page, assets: package.assets, bounds: area, width: max(1, Int(area.width * scale)),
       height: max(1, Int(area.height * scale)), infinitePaper: package.notebook.kind == .whiteboard)
   }
-  nonisolated static func screenshot(_ page: Page, assets: [String: Data], bounds: Rect) throws
-    -> Data
-  {
-    let width = min(4096, max(1, Int(bounds.width * 2)))
-    let height = min(4096, max(1, Int(bounds.height * 2)))
+  // `scale` is pixels per point of the page: a picture that is shown larger asks for more.
+  nonisolated static func screenshot(
+    _ page: Page, assets: [String: Data], bounds: Rect, scale: Double = 2
+  ) throws -> Data {
+    let width = min(4096, max(1, Int(bounds.width * scale)))
+    let height = min(4096, max(1, Int(bounds.height * scale)))
     return try bitmap(page, assets: assets, bounds: bounds, width: width, height: height)
   }
   private nonisolated static func bitmap(

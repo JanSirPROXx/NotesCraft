@@ -185,6 +185,8 @@ struct Library: View {
   @State private var trashVisible = false
   @State private var marketplaceVisible = false
   @State private var renameEntry: VaultEntry?
+  @State private var studyEntry: VaultEntry?
+  @State private var studyAll = false
   @State private var moveEntry: VaultEntry?
   @State private var templateEntry: VaultEntry?
   @State private var lastTrashed: TrashItem?
@@ -263,6 +265,16 @@ struct Library: View {
           addFolder: chooseFolder), vault: vault)
     }
     .sheet(item: $renameEntry) { entry in LibraryRenameSheet(vault: vault, entry: entry) }
+    .sheet(item: $studyEntry) { entry in
+      StudySheet(title: "Study") { cramming in
+        await StudySession.forEntry(entry, vault: vault, cramming: cramming)
+      }
+    }
+    .sheet(isPresented: $studyAll) {
+      StudySheet(title: "Study") { cramming in
+        await StudySession.allDocuments(vault: vault, cramming: cramming)
+      }
+    }
     .sheet(item: $moveEntry) { entry in LibraryMoveSheet(vault: vault, entry: entry) }
     .sheet(item: $templateEntry) { entry in
       SaveTemplateSheet(vault: vault, title: entry.title) {
@@ -394,6 +406,9 @@ struct Library: View {
         marketplaceVisible = false
         Task { await vault.refresh() }
       }
+      navigationItem("Study", symbol: "rectangle.on.rectangle.angled", selected: false) {
+        studyAll = true
+      }.accessibilityIdentifier("studyAllDocuments")
       if !ManagedSettings.shared.marketplaceDisabled {
         navigationItem("Marketplace", symbol: "storefront", selected: marketplaceVisible) {
           marketplaceVisible = true
@@ -750,6 +765,9 @@ struct Library: View {
       NewWindowButton { WindowRequest(storageID: vault.activeStorageID, path: entry.url.vaultPath) }
     }
     Button("Rename", systemImage: Icon.name("pencil")) { renameEntry = entry }
+    if entry.kind == .notebook {
+      Button("Study", systemImage: Icon.name("rectangle.on.rectangle.angled")) { studyEntry = entry }
+    }
     Button("Move", systemImage: Icon.name("folder")) { moveEntry = entry }
     Button("Duplicate", systemImage: Icon.name("doc.on.doc")) { Task { await vault.duplicate(entry) } }
     if entry.kind == .notebook || entry.kind == .whiteboard {
