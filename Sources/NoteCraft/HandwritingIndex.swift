@@ -100,6 +100,8 @@ import Observation
     var digests: [String: String] = [:]
     // Pages that could not be read, by the key that failed: not tried again until it changes.
     var failed: [UUID: String] = [:]
+    // What a failed page held: compared before anything is hashed, so a failed page costs nothing on a look.
+    var failedStrokes: [UUID: (strokes: [Stroke], print: String)] = [:]
     var readAt: [UUID: ContinuousClock.Instant] = [:]
     var toRead: [UUID] = []
     var needs: [UUID: Need] = [:]
@@ -279,6 +281,7 @@ import Observation
       entry.pictures.merge(fresh.pictures) { _, new in new }
       entry.read[page.id] = ReadPage.make(strokes: page.strokes, parts: parts)
       entry.failed[page.id] = nil
+      entry.failedStrokes[page.id] = nil
       entry.unsaved = true
       revision += 1
     } catch is CancellationError {
@@ -287,6 +290,7 @@ import Observation
     } catch {
       if isInBackground { return }
       entry.failed[page.id] = await Task.detached { Self.failureKey(page, digests: digests) }.value
+      entry.failedStrokes[page.id] = (page.strokes, PrintReader.key(of: page, digests: digests))
     }
     entry.toRead.removeAll { $0 == page.id }
     entry.readAt[page.id] = .now
@@ -317,7 +321,7 @@ import Observation
       }
       entry.pictures = record.pictures ?? [:]
     }
-    let known = entry.read, failed = entry.failed, version = recognizer.version
+    let known = entry.read, failedStrokes = entry.failedStrokes, version = recognizer.version
     let parts = entry.parts, pictures = entry.pictures, digests = entry.digests
     let ids = Set(pages.map(\.id))
     let (kept, toRead, needs, found) = await Task.detached(priority: .utility) {
@@ -330,17 +334,20 @@ import Observation
       var kept: [UUID: ReadPage] = [:]
       var toRead: [UUID] = []
       var needs: [UUID: Need] = [:]
+      // Settled first, without hashing: a page whose strokes and print are the ones it was read with. Only
+      // the others are fingerprinted, so a long notebook costs little on every look.
       for page in pages {
-        let ink = Handwriting.fingerprint(page.strokes)
         let print = PrintReader.key(of: page, digests: digests)
-        if ink.isEmpty && print.isEmpty { continue }
-        if failed[page.id] == ink + "|" + print { continue }
         if let read = known[page.id], read.strokes == page.strokes,
           (read.parts.printed?.key ?? "") == print
         {
           kept[page.id] = read
           continue
         }
+        if page.strokes.isEmpty && print.isEmpty { continue }
+        if let failure = failedStrokes[page.id], failure.print == print, failure.strokes == page.strokes { continue }
+        let ink = Handwriting.fingerprint(page.strokes)
+        if ink.isEmpty && print.isEmpty { continue }
         let current = parts[page.id]
         let writingOK = ink.isEmpty
           || (current?.handwriting?.ink == ink && current?.handwriting?.reader == version)
@@ -367,7 +374,8 @@ import Observation
     entry.digests = found
     // What belongs to pages that are gone from the document goes too.
     entry.parts = entry.parts.filter { ids.contains($0.key) }
-    entry.failed = failed.filter { failure in ids.contains(failure.key) && !toRead.contains(failure.key) }
+    entry.failed = entry.failed.filter { failure in ids.contains(failure.key) && !toRead.contains(failure.key) }
+    entry.failedStrokes = entry.failedStrokes.filter { ids.contains($0.key) && !toRead.contains($0.key) }
     report(entry)
   }
 
