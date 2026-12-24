@@ -1,4 +1,7 @@
 import AVFoundation
+#if os(iOS)
+  import UIKit
+#endif
 import NoteCraftCore
 import SwiftUI
 
@@ -111,6 +114,16 @@ struct RecordingHost: ViewModifier {
           get: { !recorder.isActive && recorder.failure != nil },
           set: { if !$0 { recorder.acknowledgeFailure() } })
       ) {
+        if recorder.failure == .microphoneDenied {
+          Button(tr("Open Settings")) {
+            recorder.acknowledgeFailure()
+            #if os(iOS)
+              if let url = URL(string: UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(url)
+              }
+            #endif
+          }
+        }
         Button(tr("OK"), role: .cancel) { recorder.acknowledgeFailure() }
       } message: {
         Text(recorder.failure?.message ?? "")
@@ -429,20 +442,7 @@ struct PlaybackControls: View {
 
   var body: some View {
     VStack(spacing: 6) {
-      HStack {
-        if let title { Text(title).font(.theme(13, .medium)).lineLimit(1) }
-        Spacer()
-        Menu {
-          ForEach(RecordingPlayer.speeds, id: \.self) { speed in
-            Button(Self.speedLabel(speed)) { player.setSpeed(speed) }
-          }
-        } label: {
-          Text(Self.speedLabel(player.speed)).font(.theme(13, .semibold)).frame(minWidth: 44, minHeight: 44)
-        }
-        .accessibilityLabel(tr("Speed"))
-        .accessibilityValue(Self.speedLabel(player.speed))
-        .accessibilityIdentifier("playbackSpeed")
-      }
+      if let title { Text(title).font(.theme(13, .medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
       if player.failed {
         Text("This recording cannot be played.").font(.theme(12)).foregroundStyle(Color.theme(.danger))
       } else {
@@ -472,13 +472,21 @@ struct PlaybackControls: View {
           .accessibilityLabel(tr("Forward 10 seconds"))
           .accessibilityIdentifier("playbackForward")
           Text(Self.clock(player.duration)).font(.theme(12)).monospacedDigit()
+          Menu {
+            ForEach(RecordingPlayer.speeds, id: \.self) { speed in
+              Button(Self.speedLabel(speed)) { player.setSpeed(speed) }
+            }
+          } label: {
+            Text(Self.speedLabel(player.speed)).font(.theme(13, .semibold)).frame(minWidth: 44, minHeight: 44)
+          }
+          .accessibilityLabel(tr("Speed"))
+          .accessibilityValue(Self.speedLabel(player.speed))
+          .accessibilityIdentifier("playbackSpeed")
         }
       }
     }
     .buttonStyle(.plain)
-    .padding(.horizontal, 16).padding(.vertical, 10)
-    .background(Color.theme(.sheet))
-    .overlay(alignment: .top) { Divider() }
+
   }
 
   static func clock(_ seconds: Double) -> String { RecordingPill.clock(seconds) }

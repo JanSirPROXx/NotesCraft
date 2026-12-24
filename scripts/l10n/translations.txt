@@ -698,3 +698,4 @@ Could not play this recording. ‖ Diese Aufnahme kann nicht abgespielt werden. 
 Follow the ink ‖ Der Tinte folgen ‖ Suivre l’encre ‖ Seguir la tinta ‖ Segui l’inchiostro
 Close playback ‖ Wiedergabe schließen ‖ Fermer la lecture ‖ Cerrar la reproducción ‖ Chiudi la riproduzione
 Recording is not available in PDF documents yet. ‖ Aufnahmen sind in PDF-Dokumenten noch nicht verfügbar. ‖ L’enregistrement n’est pas encore disponible dans les documents PDF. ‖ Las grabaciones todavía no están disponibles en los documentos PDF. ‖ La registrazione non è ancora disponibile nei documenti PDF.
+Open Settings ‖ Einstellungen öffnen ‖ Ouvrir les réglages ‖ Abrir Ajustes ‖ Apri Impostazioni
