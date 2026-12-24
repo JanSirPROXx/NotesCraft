@@ -649,3 +649,34 @@ A light on the paper. It is never saved, never written into the page and never e
 Ruler ‖ Lineal ‖ Règle ‖ Regla ‖ Righello
 On ‖ An ‖ Activée ‖ Activada ‖ Attiva
 Thickness by speed ‖ Stärke nach Tempo ‖ Épaisseur selon la vitesse ‖ Grosor según la velocidad ‖ Spessore secondo la velocità
+
+# Outline, links, open quickly and addresses
+Add page to outline ‖ Seite zum Inhalt hinzufügen ‖ Ajouter la page à la table des matières ‖ Añadir página al índice ‖ Aggiungi pagina all’indice
+Remove from outline ‖ Aus dem Inhalt entfernen ‖ Retirer de la table des matières ‖ Quitar del índice ‖ Rimuovi dall’indice
+Outline ‖ Inhalt ‖ Plan ‖ Índice ‖ Indice
+Add a page to the outline from the page's menu. ‖ Füge über das Menü einer Seite eine Seite zum Inhalt hinzu. ‖ Ajoutez une page à la table des matières depuis le menu de la page. ‖ Añade una página al índice desde el menú de la página. ‖ Aggiungi una pagina all’indice dal menu della pagina.
+Rename entry ‖ Eintrag umbenennen ‖ Renommer l’entrée ‖ Renombrar entrada ‖ Rinomina voce
+Move up ‖ Nach oben ‖ Monter ‖ Subir ‖ Sposta su
+Move down ‖ Nach unten ‖ Descendre ‖ Bajar ‖ Sposta giù
+Indent ‖ Einrücken ‖ Augmenter le retrait ‖ Sangrar ‖ Aumenta rientro
+Outdent ‖ Ausrücken ‖ Diminuer le retrait ‖ Quitar sangría ‖ Riduci rientro
+Open Quickly ‖ Schnell öffnen ‖ Ouverture rapide ‖ Abrir rápidamente ‖ Apri rapidamente
+Open quickly ‖ Schnell öffnen ‖ Ouverture rapide ‖ Abrir rápidamente ‖ Apri rapidamente
+Looking through the storage folder… ‖ Der Speicherordner wird durchsucht … ‖ Recherche dans le dossier de stockage… ‖ Buscando en la carpeta de almacenamiento… ‖ Ricerca nella cartella di archiviazione…
+No document matches. ‖ Kein Dokument passt. ‖ Aucun document ne correspond. ‖ Ningún documento coincide. ‖ Nessun documento corrisponde.
+Link ‖ Link ‖ Lien ‖ Enlace ‖ Collegamento
+Link to ‖ Verknüpfen mit ‖ Lier à ‖ Enlazar con ‖ Collega a
+Document ‖ Dokument ‖ Document ‖ Documento ‖ Documento
+Web ‖ Web ‖ Web ‖ Web ‖ Web
+A page of this notebook. ‖ Eine Seite dieses Notizbuchs. ‖ Une page de ce carnet. ‖ Una página de este cuaderno. ‖ Una pagina di questo quaderno.
+A notebook of the storage folder. It is found again after a rename or a move. ‖ Ein Notizbuch aus dem Speicherordner. Es wird nach einer Umbenennung oder einem Verschieben wiedergefunden. ‖ Un carnet du dossier de stockage. Il est retrouvé après un renommage ou un déplacement. ‖ Un cuaderno de la carpeta de almacenamiento. Se vuelve a encontrar tras renombrarlo o moverlo. ‖ Un quaderno della cartella di archiviazione. Viene ritrovato dopo una rinomina o uno spostamento.
+Page number (optional) ‖ Seitenzahl (optional) ‖ Numéro de page (facultatif) ‖ Número de página (opcional) ‖ Numero di pagina (facoltativo)
+%lld pages ‖ %lld Seiten ‖ %lld pages ‖ %lld páginas ‖ %lld pagine
+Save link ‖ Link speichern ‖ Enregistrer le lien ‖ Guardar enlace ‖ Salva collegamento
+Remove link ‖ Link entfernen ‖ Supprimer le lien ‖ Quitar enlace ‖ Rimuovi collegamento
+Follow link ‖ Link öffnen ‖ Suivre le lien ‖ Seguir enlace ‖ Segui collegamento
+Back ‖ Zurück ‖ Retour ‖ Atrás ‖ Indietro
+This link goes to a page that is not in this notebook anymore. ‖ Dieser Link führt zu einer Seite, die es in diesem Notizbuch nicht mehr gibt. ‖ Ce lien mène à une page qui n’est plus dans ce carnet. ‖ Este enlace lleva a una página que ya no está en este cuaderno. ‖ Questo collegamento porta a una pagina che non c’è più in questo quaderno.
+The linked document is not in the storage folder anymore. ‖ Das verlinkte Dokument ist nicht mehr im Speicherordner. ‖ Le document lié ne se trouve plus dans le dossier de stockage. ‖ El documento enlazado ya no está en la carpeta de almacenamiento. ‖ Il documento collegato non si trova più nella cartella di archiviazione.
+This link points to a notebook that is not in the storage folder. ‖ Dieser Link zeigt auf ein Notizbuch, das nicht im Speicherordner liegt. ‖ Ce lien pointe vers un carnet qui ne se trouve pas dans le dossier de stockage. ‖ Este enlace apunta a un cuaderno que no está en la carpeta de almacenamiento. ‖ Questo collegamento punta a un quaderno che non si trova nella cartella di archiviazione.
+Copy link to this page ‖ Link zu dieser Seite kopieren ‖ Copier le lien vers cette page ‖ Copiar enlace a esta página ‖ Copia il collegamento a questa pagina
