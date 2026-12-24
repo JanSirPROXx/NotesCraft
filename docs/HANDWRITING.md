@@ -63,6 +63,7 @@ gone from the folder. The published policy is [PRIVACY.md](PRIVACY.md).
 
 ## Limits
 
-- Vision reads text, not drawings, formulas or music. Vertical and strongly slanted writing is often missed.
+- Vision reads lines of text; drawings and formulas are not understood. Vertical and strongly slanted writing has not
+  been measured.
 - `PKStrokeRecognizer` (PencilKit, iOS 27) reads strokes instead of a picture and is likely better. It can take Vision's
   place behind `HandwritingRecognizing` once the app is built with that SDK.
