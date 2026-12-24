@@ -368,6 +368,8 @@ public struct Notebook: Codable, Equatable, Sendable {
   public var title: String
   public var pages: [Page]
   public var revision: UInt64 = 0
+  // Sound recordings (docs/FORMAT.md). Optional, so a notebook without any writes the same manifest as before.
+  public var recordings: [Recording]?
   public init(title: String = coreText("Untitled notebook"), pages: [Page] = [Page()]) {
     self.title = title
     self.pages = pages

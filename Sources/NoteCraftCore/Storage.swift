@@ -61,6 +61,7 @@ public struct NotebookPackage: Sendable {
     guard manifest.version == 1 else { throw PackageError.unsupportedVersion(manifest.version) }
     notebook = manifest.notebook
     guard !notebook.pages.isEmpty else { throw PackageError.invalidPackage }
+    notebook.recordings = notebook.recordings?.compactMap(\.sanitized)
     assets = [:]
     for (name, file) in files["assets"]?.fileWrappers ?? [:] {
       guard Self.validName(name), let data = file.regularFileContents else {
