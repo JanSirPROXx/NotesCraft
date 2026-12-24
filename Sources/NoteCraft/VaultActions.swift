@@ -5,16 +5,17 @@ extension VaultController {
   private func finishManagement() {
     busy = false
     // A rename or a move changed where open documents are.
-    persistOpenState()
+    for window in shared.windows { window.persistOpenState() }
+    tellNeighbours()
     let resume = managing
     managing = false
-    guard resume else { return }
-    for session in sessions where session.dirty && !session.saving {
+    guard resume, !managing else { return }
+    for session in shared.sessions where session.dirty && !session.saving {
       session.saveTask = Task { await save(session) }
     }
   }
   private func affected(by url: URL) -> [VaultSession] {
-    sessions.filter {
+    shared.sessions.filter {
       $0.url.vaultPath == url.vaultPath || $0.url.vaultPath.hasPrefix(url.vaultPath + "/")
     }
   }
@@ -74,7 +75,7 @@ extension VaultController {
         package.notebook.title = name
         package.notebook.revision += 1
         try await packages.save(package, to: destination, expectedRevision: revision)
-        if let session = sessions.first(where: { $0.url.vaultPath == destination.vaultPath }) {
+        if let session = shared.session(at: destination.vaultPath) {
           session.document = NoteDocument(package: package)
           session.savedRevision = package.notebook.revision
           // Old snapshots keep their content but adopt the new library name on undo/redo.
@@ -82,7 +83,7 @@ extension VaultController {
           for i in session.history.redo.indices { session.history.redo[i].notebook.title = name }
         }
       } else if entry.kind == .pdf || entry.kind == .image,
-        let session = sessions.first(where: { $0.url.vaultPath == destination.vaultPath })
+        let session = shared.session(at: destination.vaultPath)
       {
         session.document.package.notebook.title = name
       }
@@ -144,14 +145,10 @@ extension VaultController {
       _ = try await files.trash(entry.url, in: root, favorites: Array(favorites))
       let closing = affected(by: entry.url)
       let removed = Set(closing.map(\.id))
-      sessions.removeAll { removed.contains($0.id) }
-      for session in closing { await handwriting?.closed(session) }
+      for window in shared.windows { window.drop(removed) }
+      for session in closing { await released(session) }
       // What was read of a deleted document is not kept. A restored one is read again.
       await handwriting?.removed(entry.url, storage: activeStorageID?.uuidString, documents: root)
-      if let activeID, removed.contains(activeID) {
-        self.activeID = nil
-        showLibrary = true
-      }
       persistOpenState()
       favorites = favorites.filter {
         $0 != entry.url.vaultPath && !$0.hasPrefix(entry.url.vaultPath + "/")

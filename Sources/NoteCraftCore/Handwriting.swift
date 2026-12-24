@@ -62,8 +62,9 @@ public enum Handwriting {
       && !stroke.samples.isEmpty
   }
 
-  // The writing that may be read or shown: ink that a strip of tape hides is left out, so what is under
-  // tape is not revealed by a reading, a search or a conversion. `strokes` is the whole page.
+  // The writing that can be seen: ink that a strip of tape hides is left out, so a conversion does not
+  // reveal it. `strokes` is the whole page. Reading for the search takes all of it and leaves the covered
+  // words out of what is found (`HandwritingText.uncovered`), so that peeling a strip needs no new reading.
   public static func visibleWriting(_ strokes: [Stroke]) -> [Stroke] {
     let covers = strokes.filter(\.isCover)
     return strokes.filter { stroke in
@@ -77,7 +78,7 @@ public enum Handwriting {
     var hash = SHA256()
     var any = false
     var values: [Int32] = []
-    for stroke in visibleWriting(strokes) {
+    for stroke in strokes where isWriting(stroke) {
       any = true
       values.removeAll(keepingCapacity: true)
       for sample in stroke.samples {

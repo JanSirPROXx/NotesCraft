@@ -7,7 +7,7 @@ remaining feature gaps in [`docs/PARITY.md`](docs/PARITY.md).
 
 ## Guardrails (from Plan.md)
 
-- Lean: Apple frameworks only, no third-party dependencies, no backend, accounts or cloud/AI services. The one bundled model is the on-device symbol recognizer of the calculator pen ([`docs/CALCULATOR.md`](docs/CALCULATOR.md)); nothing it reads leaves the device.
+- Lean: Apple frameworks only, no third-party dependencies, no backend, accounts or cloud/AI services. The one bundled model is the on-device symbol recognizer of the calculator pen ([`docs/CALCULATOR.md`](docs/CALCULATOR.md)); handwriting is read for the search by the system's Vision ([`docs/HANDWRITING.md`](docs/HANDWRITING.md)). Nothing either reads leaves the device.
 - GoodNotes parity for layout, tool hierarchy and gestures. Tap a selected tool again for its settings.
 - Document based: files open and autosave in place (iCloud Drive, OneDrive, local) through file coordination.
 - Performance first: Pencil-to-screen latency must feel like paper; target 120 Hz on ProMotion.
@@ -72,6 +72,17 @@ Nothing in the UI chrome has a color, font or icon of its own: ask `ThemeStore.s
 
 `VaultController` remembers what was open (`OpenState` in UserDefaults key `openDocuments`: the storage, the library's folder, the open documents in tab order, the one in front, whether the library was showing) and `restoreLastStorage()` brings it back before the "Opening your library…" screen goes away, so after the iPad was off or the app was closed it opens on the notebook and page it was left on (the page comes from the per-document reading positions). The state is written when documents open, tabs change, the library is entered, files are renamed, moved or trashed and when the scene leaves the foreground (`persistOpenState()`); it is not written while it is being restored. A document that is gone or unreadable is skipped without a dialog. Scroll offset and zoom inside a page are not restored.
 
+## Several windows (iPad, Mac)
+
+Each window has a `VaultController` of its own (storage folder, tabs, library folder, the page it shows of each document); what the windows have in common is `VaultShared` (`VaultWindows.swift`).
+- **One document, one `VaultSession`.** A document that is open in two windows is the same session in both: one truth, one undo history, one save. `open` asks `VaultShared.session(at:)` before and after it reads a file; never make a second session for a path. `VaultFiles` and `PackageStore` are shared too, because `PackageStore` remembers what it last wrote.
+- **The page belongs to the window**: read `vault.page(of: session)`, not `session.currentPageIndex` (that one is the page last shown anywhere, for the reading order and the reading positions). It never points at a page that is gone, and `followPage` keeps a window on its page when another one adds, moves or deletes pages.
+- What a file operation does to open documents goes through `shared.sessions` and every window (`VaultActions.swift`), and `tellNeighbours()` refreshes the other windows on the same folder. While one window moves files, no window saves (`managing`).
+- **State**: the system keeps a key with each window (`@SceneStorage("windowKey")`), under which `WindowStates` (UserDefaults `openWindows`, the latest 12) has its `OpenState`. `openDocuments` is the state of the window in front, and only the first window of a start takes it over. A new window shows what it was opened for (`WindowRequest`, "Open in New Window") or the library.
+- A window's controller is kept until its scene disconnects (`VaultShared.keep`), then its documents are saved and let go (`windowClosed`).
+- What belongs to the app and not to a window asks `VaultShared.app.front` (the window used last): the recovery sheet, the reading order of handwriting. The app lock covers every scene, and with the lock on a window that leaves the screen is covered although the app goes on in another one.
+- Overlays that are added to a `UIWindow` (ruler, laser pointer) are found by their window, never through a singleton.
+
 ## Recovery copies, app lock, managed settings
 
 The page for IT departments is docs/ENTERPRISE.md; it must say what the app does, so change it with the code (and docs/PRIVACY.md, the published policy, when data is kept somewhere new).
@@ -106,6 +117,17 @@ Rules that hold the feature together:
 - Training data comes from normal notes, never from a screen that asks for samples and never from recording anything extra: *Export handwriting* (Settings ▸ Storage, `HandwritingExport.swift`, Core `HandwritingSamples`) writes the pen paths of chosen documents into one file, and `scripts/symbols` (`notebook_strokes.py`, `goodnotes_symbols.py`, `symbol_sheets.py`, then `train_symbols.py --mine`) cuts, labels and trains (docs/CALCULATOR.md, "Daten aus normalem Schreiben"). Such an export is somebody's notes: keep it, the sheets and `reader.json` out of the repository.
 - A calculation that cannot be read ends as `?` and is corrected by a finger tap on it (Pencil-only on) or Selection ▸ Edit calculation; the correction is kept as a sample. UI tests use `--ui-test-calculator-reading=<expression>` to give a reading and `--ui-test-no-recognizer` for none.
 
+## Search in handwriting
+
+The pages of open documents are read in the background and the words are searched; how, how well and why are in docs/HANDWRITING.md. Pieces: Core `Handwriting.swift` (words, `PageReading`, `Handwriting.fingerprint`, the matching) and `HandwritingStore.swift` (an actor, one file per document in the app's container); the app has `HandwritingReader.swift` (`HandwritingRecognizing`, Vision), `HandwritingIndex.swift` (when a page is read) and `HandwritingViews.swift`.
+
+Rules that hold the feature together:
+- A word that was not read with certainty is never shown as if it was: it is a "Possible match", in the document and in the library. Vision reports full confidence for guesses of its language correction, so "sure" means that the plain reading says the same at the same place.
+- Nothing is read while somebody writes (`InkActivity`); a reading under way is given up when the pen comes down. Not in the background, not on a hot device, in Low Power Mode only while somebody searches. `changed(_:)` is called for every stroke and may only leave a note.
+- A reading belongs to the exact ink (`fingerprint`) and the reader's `version`. What does not match the page any more is not searched. Raise the number in `VisionHandwriting.version` when the same ink would be read differently.
+- The words stay in the app's container, never in the notebook or the storage folder: they are not shared, not backed up, and go with the document (trash, deleted elsewhere). Off in Settings deletes them. A new way to move, copy or delete a document reports itself to the index as `VaultActions` does.
+- UI tests: `--ui-test-handwriting=<words>` gives the reading; Vision is not run.
+
 ## Tape
 
 A strip of tape hides what is under it until it is tapped (study by covering the answer). Core `Tape.swift` has the model (`Tape`, `TapePattern`, `Stroke.tape(along:…)`, `tapeCovers`, `Page.toggleTape`), `TapeRendering.swift` draws it and `TapeControls.swift` has the swatch and the pattern picker; the tool's state is in `Workspace.swift` like every other tool's.
@@ -118,6 +140,13 @@ Rules that hold the feature together:
 - A tap peels or covers: with the tape tool (Pencil, or a finger through `fingerTapped` when the finger does not ink) and in read-only mode, where a tap that hits no strip follows a link as before. The toggle is an `edit` with a coalescing key, so a round of peeking is one undo step. Never toggle from two paths for one touch: it would cover the strip again.
 - A strip changes pixels only inside its bounds and is not part of a pencil run, so `PageDiff` reports its area also on a page with pencil ink.
 - Peeling and covering fade (`DrawingView.fadeToggledTape`): the old picture of the tiles is copied into a layer above them before they are drawn again, and fades out. It is a layer animation only; nothing is repainted per frame.
+
+## Laser pointer, ruler, steadied highlighter
+
+- The laser pointer is a tool of the bar (`InkTool.laser`, a case no stroke or page ever holds). Its touches are followed by `DrawingView` (`laserBegan` / `laserMoved`, counted in `InkLog` like any touch) and drawn by `LaserPointerView` (LaserPointer.swift), a layer overlay on the window: `CAShapeLayer`s whose path changes per touch and whose fade is a Core Animation opacity animation. `invalidateInk` returns at once for the laser and nothing is onStroke-ed, so no page is marked changed and no tile repainted. The trails fade one second after the last stroke lifts (`pauseBeforeFade`), and a new stroke within that pause keeps them.
+- The ruler is `RulerController` / `RulerView` / `RulerTouchObserver` (RulerOverlay.swift) over the window of the document, one per window, not part of any page and not stored: `RulerHost` in the workspace shows it and takes it away with the document, `RulerController.of(window)` finds it for the canvas. Its geometry and rules are Core `Ruler.swift` (units, the stops at 0/45/90, `RulerEdge.project`). Only a finger that starts on it moves it (`covers(windowPoint:)` keeps that finger from inking), `PalmGuard.rulerIsHeld` stops the paper from scrolling under it, and Pencil never reaches it: the observer ignores Pencil and any touch while Pencil is down or a hand. A stroke that starts within 18 pt of a long edge is projected onto that edge in `accept` (`input.snapLine`), in `rawInk` and in the predicted tail, so the live ink and the stored ink are the same line.
+- The highlighter goes through `InkSmoother` like the pen (`InkTool.isSteadied`), and is drawn as one path of midpoint curves (`PageRenderer.smoothedPath`) under its transparency layer, so an overlap inside one stroke is not darker.
+- `PenTip.varyWithSpeed` (nil by default, false for a steady fountain pen) is stored in the fountain stroke's `tip`; `FountainInk` reads it, so live GPU ink, CoreGraphics and PDF export all follow it.
 
 ## Localization
 
@@ -138,7 +167,7 @@ One app target (`NoteCraft`, bundle ID `ch.skyware.notescraft`) for iPhone and i
 - `Platform.swift`: `Device.isPhone` / `isMac` / `expectsPencil` and the `compactWidth` environment value (a narrow window: an iPhone upright, Slide Over; read once at the root, `readsCompactWidth()`). The Library has its own narrow header and a two-column grid; the editor already scrolls its bars.
 - Input: only the iPad starts with Pencil-only drawing (`Device.expectsPencil`); on an iPhone the finger inks and two fingers move the page, on the Mac a click of the mouse or trackpad inks (`DrawingView.isFingerLike`, `.indirectPointer`). Scrolling and zoom surfaces keep `.direct` only, so a drag with the mouse draws and the scroll wheel, trackpad and ⌘+ / ⌘− (Page menu) move and zoom the paper.
 - The Mac build is sandboxed (`Config/NoteCraft-Mac.entitlements`: user-selected read/write, app-scope bookmarks, network client). Storage folders are remembered through a security-scoped bookmark there (`VaultController.bookmarkCreation`), the minimal bookmark on iOS. Mac Catalyst has no `UIUpdateLink` (guarded in `DrawingView`) and no camera scanner (the button is disabled where `VNDocumentCameraViewController.isSupported` is false). The UI renders in the scaled-iPad idiom (77 %), which is why a 1280 x 800 pt Mac window is 1663 x 1039 pt of UIKit.
-- Debug builds take `--ui-test-storage=<name>` (a storage folder in the app's Documents, no system folder picker; UI tests start with `launchWithFreshStorage`) and, on the Mac, `--ui-test-window=<w>x<h>` (window size in UIKit points). The Mac Debug build also has a Debug menu with "Save Window Snapshot" (⌘⌥⇧9), which draws the key window at 2x into `/private/tmp/notecraft-shots/<n>.png`, the only folder its entitlements (`NoteCraft-Mac-Debug.entitlements`) add.
+- Debug builds take `--ui-test-storage=<name>` (a storage folder in the app's Documents, no system folder picker; UI tests start with `launchWithFreshStorage`), `--ui-test-width=<points>` and `--ui-test-height=<points>` (the content laid out at the size of a narrow window; sheets still use the whole one) and, on the Mac, `--ui-test-window=<w>x<h>` (window size in UIKit points). The Mac Debug build also has a Debug menu with "Save Window Snapshot" (⌘⌥⇧9), which draws the key window at 2x into `/private/tmp/notecraft-shots/<n>.png`, the only folder its entitlements (`NoteCraft-Mac-Debug.entitlements`) add.
 - XCUITest cannot be run for the Mac from here (macOS asks for an automation approval), and `NoteCraftUITests` use iOS-only gestures: the Mac is checked by launching the app and by the snapshot. `NoteCraftMacUITests` holds only the screenshot tour for when automation is allowed.
 
 ## Build and test

@@ -1,7 +1,7 @@
 # NotesCraft guide
 
 A clean-room native Swift notebook app for iPad, iPhone and Mac. No third-party runtime
-libraries, account system, proprietary cloud service, or AI features. Notes are portable
+libraries, account system, proprietary cloud service, or generative AI. Notes are portable
 `.notecraft` packages, alongside ordinary PDFs and Markdown files. Choose a storage folder
 on launch, including an existing Obsidian vault or a connected file provider.
 
@@ -38,6 +38,11 @@ invalidates it if another app changes the PDF. Markdown edits save UTF-8 directl
 original `.md` file, preserving wiki links as text. Markdown preview uses Apple's Markdown
 renderer, rather than Obsidian-specific plugins. Opening an image creates a separate
 editable notebook, preserving the image file.
+
+On an iPad and a Mac the app can have several windows, next to each other in Split View and Stage Manager.
+Choose Open in New Window in a document's actions menu, or New Window (⌘N on the Mac). Each window has its own
+tabs, folder and page. The same document can be open in two windows at different pages: what is written in one
+is in the other at once, with one undo history. Windows come back with what they showed.
 
 By default only Apple Pencil draws; one finger scrolls notebooks or pans whiteboards.
 Fingers still operate everything else: tap tools and objects, and drag an existing lasso selection (or its resize/rotate handles). Finger drawing can be enabled explicitly in Settings. The first Pencil contact
@@ -93,7 +98,11 @@ Select a toolbar tool; tap it again for settings. The pen supports fountain, bal
 brush and pencil styles (the pencil is graphite with a paper grain that stays fixed to the page, wider when pressed harder or laid on its side), pressure/tilt, fountain tip sharpness, pressure sensitivity and flatness with a live
 preview, stroke stabilization, custom colors, hex entry and three persistent thickness
 presets. Erasure supports precision splits and whole strokes, with highlighter-only and
-auto-deselect options. Highlighter ink renders beneath pen ink. Closed shapes support fill.
+auto-deselect options. Highlighter ink renders beneath pen ink and is steadied like pen ink; an overlap inside one highlighter stroke is not darker. The fountain pen's settings have a *Thickness by speed* switch (on by default). Closed shapes support fill.
+
+**Laser pointer** (tool on the bar, red, green or blue): a glowing dot follows the Pencil (also when it hovers) and a trail follows the strokes. The trail fades about a second after the last stroke lifts, so quick strokes stay together until the pause. Nothing is saved, undone or exported, and the page is not changed; a finger draws it when Apple Pencil only is off.
+
+**Ruler** (the ruler button in the bar of the pen, highlighter and shapes): a translucent ruler over the window that stays where it is while the paper scrolls. One finger moves it, two fingers move and turn it, and it stops gently at 0, 45 and 90 degrees with a tick. Its scale is real centimetres (inches where the region uses them) at the zoom of the page under its middle. A pen, highlighter or pencil stroke that starts within a fingertip of one of its long edges runs exactly along that edge. The writing hand never moves the ruler and nothing does while Pencil is down. Turn it off with the same button in the Shapes bar.
 Lasso filters select handwriting, images and text, with cut/copy/paste, deletion, recoloring,
 direct corner resize and rotation handles, cropped PNG export and a named reusable element
 library. Elements preserve handwriting, images and rotated text across notebooks and vaults. Text boxes support font,
@@ -165,7 +174,14 @@ Password-protected PDFs prompt for a password and create an unlocked working PDF
 leaving the encrypted original unchanged. Passwords are not stored.
 iPad scanning uses VisionKit on supported physical hardware. Read-only mode follows PDF
 links. PDF import appends backgrounds with original dimensions; multi-page PDF export
-retains vector ink, text and the original PDF backgrounds. Search covers text boxes and embedded PDF text, with page results and highlighted matches.
+retains vector ink, text and the original PDF backgrounds. Search covers typed text, the text of PDFs and your handwriting, with page results and highlighted matches.
+
+**Search in handwriting.** Write as you always do; NotesCraft reads the pages you open while the pen is up, on the
+device. The search of a notebook marks the words on the page, and the search of the library lists the pages under
+*In your handwriting*. A word the app is not sure about is shown as a *Possible match*, never as a certain one, and
+very unclear writing can be missing. The library finds handwriting in the notebooks you have opened on this device.
+Settings ▸ Search ▸ **Find handwriting** switches it off and deletes what was read. How it works, and how well it was
+measured, is in [HANDWRITING.md](HANDWRITING.md).
 
 <img src="screenshots/trash.png" width="760" alt="Recoverable trash with Restore and Undo on iPad">
 
@@ -190,8 +206,8 @@ checking. See [the format specification](FORMAT.md).
 The app implements the local folder, notebook, whiteboard, PDF and Markdown workflow;
 it does not yet provide every Goodnotes feature. There are no account or
 collaboration features. Undo history stays with each open document. Library search matches
-filenames/titles; workspace search matches text boxes and embedded PDF text. Scanned pages
-and handwriting are not searchable yet. See [the parity audit](PARITY.md) for remaining work.
+filenames, titles and the handwriting of notebooks opened on this device; workspace search matches text boxes,
+embedded PDF text and handwriting. Scanned pages are not searchable yet. See [the parity audit](PARITY.md) for remaining work.
 
 120 Hz is requested on supported iPads, but physical Pencil latency and palm rejection
 still need device measurement. PDF export runs off the main actor, but PDFKit holds a whole document in memory while

@@ -3,8 +3,12 @@ import NoteCraftCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+// One window: its library and its tabs.
 struct VaultRoot: View {
-  @State private var vault = VaultController()
+  var request: WindowRequest?
+  @State private var vault = VaultController(shared: .app)
+  // Kept by the system with the window; the window's state is stored under it (`WindowStates`).
+  @SceneStorage("windowKey") private var windowKey = ""
   @State private var folderPicker = false
   @State private var restoringStorage = true
   @Environment(\.scenePhase) private var scenePhase
@@ -12,7 +16,7 @@ struct VaultRoot: View {
   // Only with a storage open: a copy is restored into it.
   private func offerRecovery() async {
     guard vault.root != nil else { return }
-    await recovery.offer(open: vault.sessions, storageID: vault.activeStorageID?.uuidString)
+    await recovery.offer(open: vault.shared.sessions, storageID: vault.activeStorageID?.uuidString)
   }
   var body: some View {
     Group {
@@ -36,7 +40,7 @@ struct VaultRoot: View {
                 vault.changed(session)
               }),
             activePage: Binding(
-              get: { session.currentPageIndex },
+              get: { vault.page(of: session) },
               set: { vault.rememberPage(session, index: $0) }), fileURL: session.url,
             onBack: { Task { await vault.library() } }, tabs: vault.tabs,
             onSelectTab: { id in Task { await vault.selectTab(id) } },
@@ -47,11 +51,17 @@ struct VaultRoot: View {
         }
       }
     }
+    #if os(iOS)
+      .background(WindowSceneReader { scene in vault.scene = scene })
+    #endif
     .task {
-      recovery.onError = { vault.error = $0 }
+      recovery.onError = { VaultShared.app.front?.error = $0 }
       vault.handwriting = .shared
-      HandwritingIndex.shared.front = { [weak vault] in vault?.activeID }
-      await vault.restoreLastStorage()
+      HandwritingIndex.shared.front = { VaultShared.app.front?.activeID }
+      vault.shared.keep(vault)
+      if windowKey.isEmpty { windowKey = UUID().uuidString }
+      vault.windowKey = windowKey
+      await vault.restoreLastStorage(request: request)
       #if DEBUG
         // UI tests and the screenshot tour start with a storage folder in the app's own Documents
         // instead of driving the system's folder picker (which differs on iPhone, iPad and Mac).
@@ -73,7 +83,10 @@ struct VaultRoot: View {
     .onChange(of: vault.activeStorageID) { Task { await offerRecovery() } }
     .sheet(item: $vault.lockedPDF) { entry in PDFUnlockSheet(vault: vault, entry: entry) }
     .sheet(
-      isPresented: Binding(get: { recovery.offerVisible }, set: { recovery.offerVisible = $0 })
+      // Once, in the window that is used.
+      isPresented: Binding(
+        get: { recovery.offerVisible && vault.shared.front === vault },
+        set: { recovery.offerVisible = $0 })
     ) {
       RecoverySheet(vault: vault)
     }
@@ -107,7 +120,9 @@ struct VaultRoot: View {
       Text(vault.error ?? "")
     }
     .onChange(of: scenePhase) {
-      HandwritingIndex.shared.isInBackground = scenePhase == .background
+      vault.inBackground = scenePhase == .background
+      HandwritingIndex.shared.isInBackground = vault.shared.windows.allSatisfy(\.inBackground)
+      if scenePhase == .active { vault.shared.used(vault) }
       if scenePhase != .active {
         vault.persistOpenState()
         let storageID = vault.activeStorageID?.uuidString
@@ -115,7 +130,7 @@ struct VaultRoot: View {
         // system may suspend the app (see RecoveryCopies.runWhileLeaving).
         recovery.runWhileLeaving {
           for session in vault.sessions {
-            vault.rememberPage(session, index: session.currentPageIndex)
+            vault.rememberPage(session, index: vault.page(of: session))
             if session.dirty { await vault.save(session) }
           }
           await recovery.leaving(vault.sessions, storageID: storageID)
@@ -724,6 +739,9 @@ struct Library: View {
   }
   @ViewBuilder private func entryActions(_ entry: VaultEntry) -> some View {
     Button("Open", systemImage: Icon.name("arrow.up.forward.square")) { Task { await vault.open(entry) } }
+    if entry.kind != .folder && entry.kind != .other {
+      NewWindowButton { WindowRequest(storageID: vault.activeStorageID, path: entry.url.vaultPath) }
+    }
     Button("Rename", systemImage: Icon.name("pencil")) { renameEntry = entry }
     Button("Move", systemImage: Icon.name("folder")) { moveEntry = entry }
     Button("Duplicate", systemImage: Icon.name("doc.on.doc")) { Task { await vault.duplicate(entry) } }

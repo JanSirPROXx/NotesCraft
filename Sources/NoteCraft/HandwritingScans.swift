@@ -37,6 +37,21 @@ enum PrintReader {
     return parts.joined(separator: "|")
   }
 
+  // Whether PDF pages have a text layer, with each document opened once.
+  struct TextLayers {
+    let assets: [String: Data]
+    private var open: [String: PDFDocument] = [:]
+    init(assets: [String: Data]) { self.assets = assets }
+    mutating func has(_ page: Page) -> Bool {
+      guard let name = page.backgroundPDF else { return false }
+      if open[name] == nil { open[name] = assets[name].flatMap(PDFDocument.init(data:)) }
+      return autoreleasepool { PrintReader.hasText(open[name]?.page(at: page.backgroundPage ?? 0)) }
+    }
+  }
+  static func hasText(_ page: PDFPage?) -> Bool {
+    !(page?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
   struct Result: Sendable {
     // In the coordinates of the page.
     var lines: [[HandwrittenWord]]
@@ -78,8 +93,8 @@ enum PrintReader {
   {
     let image: CGImage? = autoreleasepool {
       guard let document = PDFDocument(data: data), let page = document.page(at: index) else { return nil }
-      if let text = page.string, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return nil }
-      return render(page)
+      if hasText(page) { return nil }
+      return render(page, size: size)
     }
     guard let image else { return [] }
     let words = try await reader.readPicture(image)
@@ -96,12 +111,12 @@ enum PrintReader {
     }
   }
 
-  // The page drawn white and black, its own size up to `longestSide` pixels.
-  static func render(_ page: PDFPage) -> CGImage? {
-    let box = page.bounds(for: .mediaBox)
-    guard box.width > 0, box.height > 0 else { return nil }
-    let scale = longestSide / max(box.width, box.height)
-    let width = Int((box.width * scale).rounded(.up)), height = Int((box.height * scale).rounded(.up))
+  // The page in gray as it lies on the page of the notebook: `size` in points, turned the way the file says
+  // (scanners often write the sheet sideways and a rotation beside it), `longestSide` pixels long.
+  static func render(_ page: PDFPage, size: Point) -> CGImage? {
+    guard size.x > 0, size.y > 0, let reference = page.pageRef else { return nil }
+    let scale = longestSide / max(size.x, size.y)
+    let width = Int((size.x * scale).rounded(.up)), height = Int((size.y * scale).rounded(.up))
     guard
       let context = CGContext(
         data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -110,9 +125,33 @@ enum PrintReader {
     context.setFillColor(CGColor(gray: 1, alpha: 1))
     context.fill(CGRect(x: 0, y: 0, width: width, height: height))
     context.scaleBy(x: scale, y: scale)
-    context.translateBy(x: -box.minX, y: -box.minY)
-    page.draw(with: .mediaBox, to: context)
+    context.concatenate(placement(of: reference, in: size))
+    PageRenderer.drawWithAnnotations(page, in: context)
     return context.makeImage()
+  }
+  // Where the renderer puts the PDF page on the page of the notebook, counted from the bottom.
+  static func placement(of page: CGPDFPage, in size: Point) -> CGAffineTransform {
+    page.getDrawingTransform(
+      .mediaBox, rect: CGRect(x: 0, y: 0, width: size.x, height: size.y), rotate: 0, preserveAspectRatio: true)
+  }
+
+  // The text of a PDF page that has its own, line by line in the order of the file.
+  static func textLines(_ page: Page, in document: PDFDocument?) -> [[HandwrittenWord]] {
+    guard let source = document?.page(at: page.backgroundPage ?? 0), hasText(source),
+      let reference = source.pageRef,
+      let all = source.selection(for: NSRange(location: 0, length: source.numberOfCharacters))
+    else { return [] }
+    let size = page.dimensions
+    let transform = placement(of: reference, in: size)
+    return all.selectionsByLine().compactMap { line in
+      let text = (line.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !text.isEmpty else { return nil }
+      let r = line.bounds(for: source).applying(transform)
+      return [
+        HandwrittenWord(
+          text: text, bounds: Rect(x: r.minX, y: size.y - r.maxY, width: r.width, height: r.height), sure: true)
+      ]
+    }
   }
 
   // A picture as an upright image of at most `longestSide` pixels, as it is turned on the page.

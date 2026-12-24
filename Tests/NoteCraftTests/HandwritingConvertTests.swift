@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import NoteCraftCore
+import PDFKit
 import os
 import Testing
 
@@ -174,4 +175,102 @@ private func ink(_ words: Int, at y: Double = 100) -> Stroke {
     _ = try await files.write(Data("drei".utf8), to: first, expected: nil, createOnly: true)
   }
   #expect(try String(contentsOf: first, encoding: .utf8) == "eins")
+}
+
+// A PDF page of its own size with text on it, turned by `rotation` degrees.
+private func pdf(_ words: [(text: String, at: CGPoint)], rotation: Int = 0) throws -> Data {
+  let data = NSMutableData()
+  var box = CGRect(x: 0, y: 0, width: 400, height: 300)
+  let context = try #require(CGContext(consumer: CGDataConsumer(data: data)!, mediaBox: &box, nil))
+  context.beginPDFPage(nil)
+  for word in words {
+    let line = CTLineCreateWithAttributedString(
+      NSAttributedString(
+        string: word.text,
+        attributes: [.init(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica" as CFString, 20, nil)]))
+    context.textPosition = word.at
+    CTLineDraw(line, context)
+  }
+  context.endPDFPage()
+  context.closePDF()
+  guard rotation != 0 else { return data as Data }
+  let document = try #require(PDFDocument(data: data as Data))
+  document.page(at: 0)?.rotation = rotation
+  return try #require(document.dataRepresentation())
+}
+
+// The text of a PDF belongs to the page: it is copied with it, except where tape hides it, and the search
+// does not give away what is under the tape either.
+@Test func theTextOfAPDFPageIsCopiedAndTapeHidesIt() async throws {
+  let data = try pdf([("Question", CGPoint(x: 40, y: 250)), ("Answer", CGPoint(x: 40, y: 150))])
+  var page = try #require(try PageRenderer.importPDF(data).first)
+  page.backgroundPDF = "slides.pdf"
+  var package = NotebookPackage(notebook: Notebook(title: "Slides", pages: [page]))
+  package.assets["slides.pdf"] = data
+  func copied() async throws -> String {
+    let request = TranscriptExport.Request(
+      scope: .notebook, title: "Slides", package: package, folder: nil, storage: nil, path: nil)
+    return TranscriptExport.plain(
+      try await TranscriptExport.pages(request, reader: StubReader(["x"]), kept: nil) { _, _ in })
+  }
+  #expect(try await copied() == "Question\nAnswer")
+  #expect(DocumentSearch.find(package, query: "answer").count == 1)
+  // "Answer" is written 150 points from the bottom of a page of 300.
+  var strip = Stroke(samples: [Sample(point: Point(30, 143)), Sample(point: Point(200, 143))], width: 40)
+  strip.tape = Tape(pattern: .plain, revealed: false)
+  package.notebook.pages[0].strokes = [strip]
+  #expect(try await copied() == "Question")
+  #expect(DocumentSearch.find(package, query: "answer").isEmpty)
+  #expect(DocumentSearch.find(package, query: "question").first?.snippet == "Question")
+  package.notebook.pages[0].strokes[0].tape?.revealed = true
+  #expect(DocumentSearch.find(package, query: "answer").count == 1)
+}
+
+// Scanners often write the sheet sideways with a rotation beside it: the reader gets it upright, as it is shown.
+@Test func aTurnedScanIsReadTheWayItIsShown() throws {
+  let data = try pdf([("Upright", CGPoint(x: 40, y: 250))], rotation: 90)
+  let page = try #require(try PageRenderer.importPDF(data).first)
+  #expect(page.dimensions == Point(300, 400))
+  let source = try #require(PDFDocument(data: data)?.page(at: 0))
+  let image = try #require(PrintReader.render(source, size: page.dimensions))
+  #expect(image.width * 4 == image.height * 3, "portrait, like the page")
+  // The word is dark on white; its place has to be the one the text layer has on the page.
+  var turned = page
+  turned.backgroundPDF = "scan.pdf"
+  let word = try #require(PrintReader.textLines(turned, in: PDFDocument(data: data)).first?.first)
+  #expect(word.text == "Upright" && word.bounds.height > word.bounds.width, "the word runs downwards")
+  let scale = Double(image.width) / page.dimensions.x
+  let bytes = try #require(image.dataProvider?.data as Data?)
+  var dark = 0, inside = 0
+  var seen = CGRect.null
+  for y in stride(from: 0, to: image.height, by: 3) {
+    for x in stride(from: 0, to: image.width, by: 3) where bytes[y * image.bytesPerRow + x] < 100 {
+      dark += 1
+      let point = Point(Double(x) / scale, Double(y) / scale)
+      let b = word.bounds
+      seen = seen.union(CGRect(x: point.x, y: point.y, width: 1, height: 1))
+      if point.x > b.x - 2, point.x < b.x + b.width + 2, point.y > b.y - 2, point.y < b.y + b.height + 2 { inside += 1 }
+    }
+  }
+  #expect(dark > 50 && inside == dark, "\(inside) of \(dark) dark pixels lie where the word is: \(seen), not \(word.bounds)")
+}
+
+// A deck of slides with a text layer has nothing to read: it is settled in one look, and a strip that is put
+// down or peeled needs no new reading of the page.
+@Test func slidesWithTheirOwnTextAreNotReadAndTapeNeedsNoNewReading() throws {
+  let data = try pdf([("Slide", CGPoint(x: 40, y: 250))])
+  var page = try #require(try PageRenderer.importPDF(data).first)
+  page.backgroundPDF = "slides.pdf"
+  var layers = PrintReader.TextLayers(assets: ["slides.pdf": data])
+  let slide = layers.has(page), blank = layers.has(Page())
+  #expect(slide && !blank)
+  let written = ink(5, at: 100)
+  var strip = Stroke(samples: [Sample(point: Point(0, 100)), Sample(point: Point(300, 100))], width: 60)
+  strip.tape = Tape(pattern: .plain, revealed: false)
+  #expect(Handwriting.fingerprint([written]) == Handwriting.fingerprint([written, strip]))
+  let word = HandwrittenWord(text: "Geheim", bounds: Rect(x: 20, y: 90, width: 60, height: 20), sure: true)
+  let parts = HandwritingIndex.Parts(handwriting: PageReading(ink: "a", reader: "b", lines: [[word]]))
+  #expect(HandwritingIndex.ReadPage.make(strokes: [written, strip], parts: parts).page.reading.lines.isEmpty)
+  strip.tape?.revealed = true
+  #expect(HandwritingIndex.ReadPage.make(strokes: [written, strip], parts: parts).page.reading.lines == [[word]])
 }

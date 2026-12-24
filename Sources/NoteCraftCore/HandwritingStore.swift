@@ -38,10 +38,14 @@ public struct HandwritingRecord: Codable, Equatable, Sendable {
     public var reading: PageReading?
     // Optional keys: a file written before printed text was read still opens.
     public var printed: PrintedReading?
-    public init(id: UUID, reading: PageReading?, printed: PrintedReading? = nil) {
+    // The words that no strip of tape hides, when a strip hides some: the library's search looks through
+    // these, so that it does not give away what is under the tape.
+    public var shown: [[HandwrittenWord]]?
+    public init(id: UUID, reading: PageReading?, printed: PrintedReading? = nil, shown: [[HandwrittenWord]]? = nil) {
       self.id = id
       self.reading = reading
       self.printed = printed
+      self.shown = shown
     }
   }
   public var pages: [Page]
@@ -203,6 +207,6 @@ public actor HandwritingStore {
     return SearchablePage(
       PageReading(
         ink: page.reading?.ink ?? "", reader: page.reading?.reader ?? "",
-        lines: (page.reading?.lines ?? []) + (page.printed?.lines ?? [])))
+        lines: page.shown ?? (page.reading?.lines ?? []) + (page.printed?.lines ?? [])))
   }
 }

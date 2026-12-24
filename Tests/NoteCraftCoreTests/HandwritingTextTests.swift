@@ -89,14 +89,16 @@ private func word(_ text: String, _ x: Double, _ y: Double, w: Double = 40, h: D
   #expect(lines.map { $0.map(\.text).joined(separator: " ") } == ["Offen"], "the typed text under the strip is hidden too")
 }
 
-@Test func theFingerprintOfWritingUnderTapeChangesWhenItIsRevealed() {
+// The words under a strip are left out of what is found, so peeling one needs no new reading of the page.
+@Test func tapeDoesNotChangeTheFingerprintOfTheWriting() {
   var stroke = Stroke(samples: [Sample(point: Point(10, 200)), Sample(point: Point(60, 200))], width: 2)
   var tape = Stroke(samples: [Sample(point: Point(0, 200)), Sample(point: Point(100, 200))], width: 40)
   tape.tape = Tape(pattern: .plain, revealed: false)
   let covered = Handwriting.fingerprint([stroke, tape])
   tape.tape?.revealed = true
   let revealed = Handwriting.fingerprint([stroke, tape])
-  #expect(covered != revealed, "revealed, the ink is read again")
+  #expect(covered == revealed && covered == Handwriting.fingerprint([stroke]))
+  #expect(Handwriting.visibleWriting([stroke, tape]).count == 1)
   stroke.samples = []
   #expect(Handwriting.fingerprint([stroke]).isEmpty)
 }

@@ -1,4 +1,5 @@
 import NoteCraftCore
+import PDFKit
 import SwiftUI
 
 // Copy page as text, and Save notebook as Markdown: the handwriting, the printed text of scans and pictures,
@@ -21,6 +22,8 @@ enum TranscriptExport {
     // The file of this document in the store of readings, and the storage it is in.
     let storage: String?
     let path: String?
+    // The storage's own file worker, which other windows and the autosave go through as well.
+    var files = VaultFiles()
   }
 
   // The lines of each page in the scope, as text lines with their place.
@@ -36,6 +39,8 @@ enum TranscriptExport {
     }
     let version = reader.version
     var digests: [String: String] = [:]
+    // Only the last PDF stays open: a notebook has rarely more than one.
+    var pdf: (name: String, document: PDFDocument?)?
     var pictures = kept?.pictures ?? [:]
     var result: [(number: Int, lines: [[HandwrittenWord]])] = []
     for (done, index) in indices.enumerated() {
@@ -48,7 +53,7 @@ enum TranscriptExport {
         if let known = saved?.reading, known.ink == ink, known.reader == version {
           reading += known.lines
         } else {
-          reading += try await reader.read(Handwriting.visibleWriting(page.strokes))
+          reading += try await reader.read(page.strokes.filter(Handwriting.isWriting))
         }
       }
       for name in PrintReader.files(of: page) where digests[name] == nil {
@@ -65,7 +70,14 @@ enum TranscriptExport {
           pictures.merge(read.pictures) { _, new in new }
         }
       }
-      let lines = HandwritingText.pageLines(page, reading: ReadingOrder.lines(of: reading))
+      // The text of the PDF first, in its own order; what was written on it after that. What tape hides is
+      // left out of both.
+      var lines: [[HandwrittenWord]] = []
+      if let name = page.backgroundPDF {
+        if pdf?.name != name { pdf = (name, package.assets[name].flatMap(PDFDocument.init(data:))) }
+        lines = HandwritingText.uncovered(PrintReader.textLines(page, in: pdf?.document), under: page.strokes)
+      }
+      lines += HandwritingText.pageLines(page, reading: ReadingOrder.lines(of: reading))
       result.append((index + 1, lines))
       await progress(done + 1, indices.count)
     }
@@ -112,7 +124,7 @@ enum TranscriptExport {
         if let folder = request.folder {
           self.phase = .writing
           let markdown = HandwritingText.markdownDocument(title: request.title, pages: pages)
-          let files = VaultFiles()
+          let files = request.files
           let url = await files.availableURL(in: folder, title: request.title, extension: "md")
           _ = try await files.write(Data(markdown.utf8), to: url, expected: nil, createOnly: true)
           self.phase = .saved(url.lastPathComponent)

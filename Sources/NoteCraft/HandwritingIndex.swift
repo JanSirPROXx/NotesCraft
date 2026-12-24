@@ -34,9 +34,9 @@ import Observation
     let parts: Parts
 
     static func make(strokes: [Stroke], parts: Parts) -> ReadPage {
-      // Printed text under a strip of tape is not found either.
-      let printed = HandwritingText.uncovered(parts.printed?.lines ?? [], under: strokes)
-      let lines = (parts.handwriting?.lines ?? []) + printed
+      // What is under a strip of tape is not found.
+      let lines = HandwritingText.uncovered(
+        (parts.handwriting?.lines ?? []) + (parts.printed?.lines ?? []), under: strokes)
       let reading = PageReading(
         ink: parts.handwriting?.ink ?? "", reader: parts.handwriting?.reader ?? parts.printed?.reader ?? "",
         lines: lines)
@@ -324,8 +324,12 @@ import Observation
     let known = entry.read, failedStrokes = entry.failedStrokes, version = recognizer.version
     let parts = entry.parts, pictures = entry.pictures, digests = entry.digests
     let ids = Set(pages.map(\.id))
-    let (kept, toRead, needs, found) = await Task.detached(priority: .utility) {
+    let (kept, toRead, needs, found, settled, news) = await Task.detached(priority: .utility) {
       var digests = digests
+      var layers = PrintReader.TextLayers(assets: assets)
+      // Something to keep that no reading brought: a page with its own text, or a strip put down or peeled.
+      var news = false
+      var settled: [UUID: PrintedReading] = [:]
       for page in pages {
         for name in PrintReader.files(of: page) where digests[name] == nil {
           if let data = assets[name] { digests[name] = ContentDigest.of(data) }
@@ -348,24 +352,38 @@ import Observation
         if let failure = failedStrokes[page.id], failure.print == print, failure.strokes == page.strokes { continue }
         let ink = Handwriting.fingerprint(page.strokes)
         if ink.isEmpty && print.isEmpty { continue }
-        let current = parts[page.id]
+        var current = parts[page.id]
         let writingOK = ink.isEmpty
           || (current?.handwriting?.ink == ink && current?.handwriting?.reader == version)
-        let printOK = print.isEmpty
+        var printOK = print.isEmpty
           || (current?.printed?.key == print && current?.printed?.reader == version)
+        // A PDF page with its own text is searched as it is. Settled here with the document opened once: a
+        // slide deck of 300 pages is not 300 pages waiting to be read.
+        if !printOK, page.images.isEmpty, layers.has(page) {
+          let own = PrintedReading(key: print, reader: version, lines: [])
+          current = current ?? Parts()
+          current?.printed = own
+          settled[page.id] = own
+          printOK = true
+          news = true
+        }
         if writingOK && printOK {
-          // Kept as it is: only something that is not writing changed, a colour say.
-          var kept_ = current ?? Parts()
-          if ink.isEmpty { kept_.handwriting = nil }
-          if print.isEmpty { kept_.printed = nil }
-          kept[page.id] = ReadPage.make(strokes: page.strokes, parts: kept_)
+          // Kept as it is: only something that is not writing changed, a color or a strip of tape say.
+          var same = current ?? Parts()
+          if ink.isEmpty { same.handwriting = nil }
+          if print.isEmpty { same.printed = nil }
+          let read = ReadPage.make(strokes: page.strokes, parts: same)
+          if let before = known[page.id], before.page.reading.lines != read.page.reading.lines { news = true }
+          kept[page.id] = read
         } else {
           toRead.append(page.id)
           needs[page.id] = Need(handwriting: !writingOK, printing: !printOK)
         }
       }
-      return (kept, toRead, needs, digests)
+      return (kept, toRead, needs, digests, settled, news)
     }.value
+    if news { entry.unsaved = true }
+    for (id, printed) in settled { entry.parts[id, default: Parts()].printed = printed }
     if !entry.loaded || kept.count != entry.read.count { revision += 1 }
     entry.loaded = true
     entry.read = kept
@@ -390,7 +408,7 @@ import Observation
       if need.handwriting {
         let ink = Handwriting.fingerprint(page.strokes)
         if !ink.isEmpty {
-          let lines = try await recognizer.read(Handwriting.visibleWriting(page.strokes))
+          let lines = try await recognizer.read(page.strokes.filter(Handwriting.isWriting))
           fresh.parts.handwriting = PageReading(ink: ink, reader: version, lines: lines)
         }
       }
@@ -431,9 +449,11 @@ import Observation
   private func save(_ entry: Entry, of session: VaultSession) async {
     guard entry.unsaved, let path = Self.path(of: session.url, in: entry.documents) else { return }
     entry.unsaved = false
-    let pages = session.document.package.notebook.pages.map {
-      HandwritingRecord.Page(
-        id: $0.id, reading: entry.read[$0.id]?.parts.handwriting, printed: entry.read[$0.id]?.parts.printed)
+    let pages = session.document.package.notebook.pages.map { page in
+      let read = entry.read[page.id]
+      return HandwritingRecord.Page(
+        id: page.id, reading: read?.parts.handwriting, printed: read?.parts.printed,
+        shown: read.flatMap { $0.strokes.contains(where: \.isCover) ? $0.page.reading.lines : nil })
     }
     // A full disk costs a later reading, nothing else.
     try? await store.save(

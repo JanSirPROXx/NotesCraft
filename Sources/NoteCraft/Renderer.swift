@@ -111,12 +111,9 @@ private final class DecodedImages: @unchecked Sendable {
         c.saveGState()
         c.translateBy(x: 0, y: size.y)
         c.scaleBy(x: 1, y: -1)
-        c.concatenate(
-          reference.getDrawingTransform(
-            .mediaBox, rect: CGRect(x: 0, y: 0, width: size.x, height: size.y), rotate: 0,
-            preserveAspectRatio: true))
+        c.concatenate(PrintReader.placement(of: reference, in: size))
         if includePDFAnnotations {
-          p.draw(with: .mediaBox, to: c)
+          drawWithAnnotations(p, in: c)
         } else {
           c.drawPDFPage(reference)
         }
@@ -289,6 +286,31 @@ private final class DecodedImages: @unchecked Sendable {
       }
     }
   }
+  // The highlighter's path: midpoints joined by quadratic curves, the same line as the pen's, with
+  // the first and last points exact. One path is stroked once, so an overlap inside the stroke is
+  // not darker (the transparency layer takes the alpha).
+  nonisolated static func smoothedPath(_ points: [Point]) -> CGPath {
+    let path = CGMutablePath()
+    guard let first = points.first else { return path }
+    path.move(to: CGPoint(x: first.x, y: first.y))
+    guard points.count > 2 else {
+      if let last = points.last, points.count == 2 {
+        path.addLine(to: CGPoint(x: last.x, y: last.y))
+      }
+      return path
+    }
+    func mid(_ a: Point, _ b: Point) -> CGPoint {
+      CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+    }
+    path.addLine(to: mid(points[0], points[1]))
+    for i in 1..<(points.count - 1) {
+      path.addQuadCurve(
+        to: mid(points[i], points[i + 1]), control: CGPoint(x: points[i].x, y: points[i].y))
+    }
+    let last = points[points.count - 1]
+    path.addLine(to: CGPoint(x: last.x, y: last.y))
+    return path
+  }
   nonisolated static func stroke(_ s: Stroke, in c: CGContext) {
     guard let first = s.samples.first else { return }
     if s.isTape {
@@ -314,10 +336,7 @@ private final class DecodedImages: @unchecked Sendable {
       c.beginTransparencyLayer(auxiliaryInfo: nil)
       c.setStrokeColor(color(s.color))
       c.setLineWidth(s.width)
-      c.move(to: CGPoint(x: first.point.x, y: first.point.y))
-      for sample in s.samples.dropFirst() {
-        c.addLine(to: CGPoint(x: sample.point.x, y: sample.point.y))
-      }
+      c.addPath(smoothedPath(s.samples.map(\.point)))
       c.strokePath()
       c.endTransparencyLayer()
     } else {
@@ -682,6 +701,12 @@ private final class DecodedImages: @unchecked Sendable {
     CGImageDestinationAddImage(destination, image, nil)
     guard CGImageDestinationFinalize(destination) else { throw PackageError.invalidPackage }
     return data as Data
+  }
+  // Draws a PDF page with its annotations in the page's own coordinates, as `drawPDFPage` does. PDFKit turns
+  // a page by the rotation written in the file, which the caller's transform has done already.
+  nonisolated static func drawWithAnnotations(_ page: PDFPage, in c: CGContext) {
+    if page.rotation % 360 != 0 { c.concatenate(page.transform(for: .mediaBox).inverted()) }
+    page.draw(with: .mediaBox, to: c)
   }
   nonisolated static func importPDF(_ data: Data) throws -> [Page] {
     guard let pdf = PDFDocument(data: data), pdf.pageCount > 0 else {

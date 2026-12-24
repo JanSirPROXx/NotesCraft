@@ -13,7 +13,8 @@ import Testing
 @Test func aStoredLayoutComesBackAsItWasSaved() {
   var layout = ToolbarLayout.standard
   layout.order = [
-    .text, .pen, .eraser, .highlighter, .shapes, .tape, .lasso, .elements, .image, .readOnly,
+    .text, .pen, .eraser, .highlighter, .shapes, .tape, .lasso, .elements, .image, .laser,
+    .readOnly,
   ] + (Features.calculatorPen ? [.calculator] : [])
   layout.setVisible(.shapes, false)
   layout.setVisible(.readOnly, false)
@@ -21,7 +22,7 @@ import Testing
   #expect(restored == layout)
   #expect(
     restored.visible
-      == [.text, .pen, .eraser, .highlighter, .tape, .lasso, .elements, .image]
+      == [.text, .pen, .eraser, .highlighter, .tape, .lasso, .elements, .image, .laser]
       + (Features.calculatorPen ? [.calculator] : []))
 }
 

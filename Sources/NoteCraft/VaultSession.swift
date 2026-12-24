@@ -3,6 +3,9 @@ import ImageIO
 import NoteCraftCore
 import Observation
 import PDFKit
+#if os(iOS)
+  import UIKit
+#endif
 
 struct SavedStorage: Codable, Identifiable {
   let id: UUID
@@ -73,6 +76,18 @@ struct WorkspaceTab: Identifiable, Equatable {
 }
 
 @MainActor @Observable final class VaultController {
+  // One per window: the storage folder, the tabs, the active one, the library folder and whether the
+  // library shows. What the windows have in common is `VaultShared`.
+  @ObservationIgnored let windowID = UUID()
+  @ObservationIgnored let shared: VaultShared
+  // The name the system keeps with this window, under which its state is found after a restart.
+  @ObservationIgnored var windowKey: String?
+  @ObservationIgnored var inBackground = false
+  #if os(iOS)
+    @ObservationIgnored weak var scene: UIWindowScene?
+  #endif
+  // The page this window shows of each document: two windows can be at different places of one.
+  private var places: [UUID: ReadingPosition] = [:]
   var root: URL?
   var folder: URL?
   var entries: [VaultEntry] = []
@@ -85,7 +100,10 @@ struct WorkspaceTab: Identifiable, Equatable {
   var favoriteEntries: [VaultEntry] = []
   var trashItems: [TrashItem] = []
   var lockedPDF: VaultEntry?
-  @ObservationIgnored var managing = false
+  var managing: Bool {
+    get { shared.isManaging }
+    set { shared.setManaging(self, newValue) }
+  }
   @ObservationIgnored private let preferences: UserDefaults
   var storages: [SavedStorage] = []
   var activeStorageID: UUID?
@@ -93,15 +111,18 @@ struct WorkspaceTab: Identifiable, Equatable {
   // While the open documents are brought back, the half-way state is not remembered.
   @ObservationIgnored private var restoringOpenState = false
   private static let openStateKey = "openDocuments"
-  init(preferences: UserDefaults = .standard) {
+  private static let windowStatesKey = "openWindows"
+  init(preferences: UserDefaults = .standard, shared: VaultShared = VaultShared()) {
     self.preferences = preferences
+    self.shared = shared
     if let data = preferences.data(forKey: "savedStorages") {
       storages = (try? JSONDecoder().decode([SavedStorage].self, from: data)) ?? []
     }
     activeStorageID = preferences.string(forKey: "activeStorageID").flatMap(UUID.init(uuidString:))
+    shared.add(self)
   }
-  @ObservationIgnored let files = VaultFiles()
-  @ObservationIgnored let packages = PackageStore()
+  var files: VaultFiles { shared.files }
+  var packages: PackageStore { shared.packages }
   // What the autosave waits for; a test brings its own so it does not hold up other tests.
   @ObservationIgnored var inkActivity = InkActivity.shared
   // Makes handwriting findable; the app sets it, a test only when it is about that.
@@ -116,7 +137,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     busy = true
     defer { busy = false }
     for session in sessions {
-      rememberPage(session, index: session.currentPageIndex)
+      rememberPage(session, index: page(of: session))
       session.saveTask?.cancel()
       while session.saving { try? await Task.sleep(for: .milliseconds(20)) }
       await save(session)
@@ -126,6 +147,8 @@ struct WorkspaceTab: Identifiable, Equatable {
       return
     }
     let scoped = url.startAccessingSecurityScopedResource()
+    // Another window may have added a folder since this one started.
+    storages = stored([SavedStorage].self, "savedStorages") ?? storages
     do {
       // Validate the new location before releasing the current folder's access.
       _ = try await files.list(url)
@@ -143,15 +166,14 @@ struct WorkspaceTab: Identifiable, Equatable {
       preferences.set(try JSONEncoder().encode(storages), forKey: "savedStorages")
       preferences.set(storage.id.uuidString, forKey: "activeStorageID")
       preferences.set(bookmark, forKey: "vaultBookmark")
-      for session in sessions { await handwriting?.closed(session) }
+      let closing = sessions
       sessions = []
+      places = [:]
       activeID = nil
+      for session in closing { await released(session) }
       showLibrary = true
       persistOpenState()
-      favorites = Set(
-        (preferences.stringArray(forKey: favoritesKey) ?? []).map {
-          URL(fileURLWithPath: $0).vaultPath
-        })
+      loadFavorites()
       favoriteEntries = []
       entries = []
       trashItems = []
@@ -184,17 +206,22 @@ struct WorkspaceTab: Identifiable, Equatable {
         tr("Unable to open \(storage.name). Re-add the folder to restore access. \(error.localizedDescription)")
     }
   }
-  func restoreLastStorage() async {
+  // Brings a window back: with what it showed if the system restored it, with the document it was
+  // opened for, or, as the first window of a start, with what was open last. Any other new window
+  // starts in the library.
+  func restoreLastStorage(request: WindowRequest? = nil) async {
     guard !restoredStorage else { return }
     restoredStorage = true
     // Read before the storage is opened: opening it starts from nothing and would write that down.
-    let saved = savedOpenState
+    let saved = stateToRestore(request)
+    shared.hasRestored = true
     restoringOpenState = true
     defer {
       restoringOpenState = false
       persistOpenState()
     }
-    if let storage = storages.first(where: { $0.id == activeStorageID }) ?? storages.first {
+    let wanted = saved?.storageID ?? activeStorageID
+    if let storage = storages.first(where: { $0.id == wanted }) ?? storages.first {
       await selectStorage(storage)
       if let saved, saved.storageID == storage.id { await restoreOpenState(saved) }
     } else if let previous = previousFolder() {
@@ -204,8 +231,19 @@ struct WorkspaceTab: Identifiable, Equatable {
 
   // MARK: open documents
 
-  private var savedOpenState: OpenState? {
-    preferences.data(forKey: Self.openStateKey).flatMap { try? JSONDecoder().decode(OpenState.self, from: $0) }
+  private func stored<Value: Decodable>(_ type: Value.Type, _ key: String) -> Value? {
+    preferences.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
+  }
+  private func stateToRestore(_ request: WindowRequest?) -> OpenState? {
+    if let windowKey, let state = stored(WindowStates.self, Self.windowStatesKey)?[windowKey] { return state }
+    if let request {
+      let path = request.path
+      return OpenState(
+        storageID: request.storageID,
+        folder: path.map { URL(fileURLWithPath: $0).deletingLastPathComponent().vaultPath },
+        documents: path.map { [$0] } ?? [], active: path, showLibrary: path == nil)
+    }
+    return shared.hasRestored ? nil : stored(OpenState.self, Self.openStateKey)
   }
 
   func persistOpenState() {
@@ -213,7 +251,12 @@ struct WorkspaceTab: Identifiable, Equatable {
     let state = OpenState(
       storageID: activeStorageID, folder: folder?.vaultPath, documents: sessions.map { $0.url.vaultPath },
       active: active?.url.vaultPath, showLibrary: showLibrary)
-    preferences.set(try? JSONEncoder().encode(state), forKey: Self.openStateKey)
+    // The window in front says what comes back when the system has forgotten its windows.
+    if shared.front === self { preferences.set(try? JSONEncoder().encode(state), forKey: Self.openStateKey) }
+    guard let windowKey else { return }
+    var states = stored(WindowStates.self, Self.windowStatesKey) ?? WindowStates()
+    states.set(state, for: windowKey, at: .now)
+    preferences.set(try? JSONEncoder().encode(states), forKey: Self.windowStatesKey)
   }
 
   // Opens again what was open, the document that was in front first so it is there at once, then puts
@@ -261,12 +304,29 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
     set { preferences.set(try? JSONEncoder().encode(newValue), forKey: "readingPositions") }
   }
+  func page(of session: VaultSession) -> Int {
+    let last = max(0, session.document.package.notebook.pages.count - 1)
+    return min(max(0, places[session.id]?.index ?? session.currentPageIndex), last)
+  }
+  // Another window changed the document: this one stays on its page when pages were added, moved or
+  // deleted before it, and goes to the one that took its place when its own is gone.
+  private func followPage(of session: VaultSession) {
+    guard let place = places[session.id] else { return }
+    let pages = session.document.package.notebook.pages
+    guard !pages.isEmpty, !pages.indices.contains(place.index) || pages[place.index].id != place.pageID
+    else { return }
+    let index = pages.firstIndex { $0.id == place.pageID } ?? min(place.index, pages.count - 1)
+    places[session.id] = ReadingPosition(pageID: pages[index].id, index: index)
+  }
   func rememberPage(_ session: VaultSession, index: Int) {
     guard session.entryKind != .markdown && session.entryKind != .image,
       !session.document.package.notebook.pages.isEmpty
     else { return }
     let pages = session.document.package.notebook.pages
     let index = min(max(0, index), pages.count - 1)
+    if places[session.id]?.index != index || places[session.id]?.pageID != pages[index].id {
+      places[session.id] = ReadingPosition(pageID: pages[index].id, index: index)
+    }
     // Every stroke makes its page the active one and ends up here. Decoding, encoding and writing
     // all reading positions for a page that did not change cost a slice of every stroke.
     guard session.currentPageIndex != index || session.rememberedPage != pages[index].id else {
@@ -290,13 +350,26 @@ struct WorkspaceTab: Identifiable, Equatable {
   }
   private var favoritesKey: String { "favorites." + (root?.absoluteString ?? "") }
   func persistFavorites() { preferences.set(Array(favorites), forKey: favoritesKey) }
+  private func loadFavorites() {
+    let paths = preferences.stringArray(forKey: favoritesKey) ?? []
+    favorites = Set(paths.map { URL(fileURLWithPath: $0).vaultPath })
+  }
+  // Another window changed the files or favorites of the folder this one shows.
+  private func followNeighbour() async {
+    loadFavorites()
+    if showLibrary { await refresh() }
+  }
+  func tellNeighbours() {
+    for window in shared.neighbours(of: self) { Task { await window.followNeighbour() } }
+  }
   func favorite(_ entry: VaultEntry) {
     if favorites.contains(entry.url.vaultPath) {
       favorites.remove(entry.url.vaultPath)
     } else {
       favorites.insert(entry.url.vaultPath)
     }
-    preferences.set(Array(favorites), forKey: favoritesKey)
+    persistFavorites()
+    tellNeighbours()
     Task { await refreshFavorites() }
   }
   func refreshFavorites() async {
@@ -336,9 +409,12 @@ struct WorkspaceTab: Identifiable, Equatable {
       return
     }
     if let existing = sessions.first(where: { $0.url.vaultPath == entry.url.vaultPath }) {
-      activeID = existing.id
-      showLibrary = false
-      persistOpenState()
+      show(existing)
+      return
+    }
+    // Open in another window: this window shows that same session, never a second copy of it.
+    if let live = shared.session(at: entry.url.vaultPath) {
+      show(live)
       return
     }
     busy = true
@@ -407,14 +483,30 @@ struct WorkspaceTab: Identifiable, Equatable {
           pages.firstIndex(where: { $0.id == position.pageID })
           ?? min(max(0, position.index), max(0, pages.count - 1))
       }
-      sessions.append(session)
+      // Two windows that come back together read the same file at the same time: the first one there wins.
+      if let live = shared.session(at: entry.url.vaultPath) {
+        show(live)
+        return
+      }
+      show(session)
       readHandwriting(of: session)
-      activeID = session.id
-      showLibrary = false
-      persistOpenState()
     } catch PackageError.lockedPDF {
       lockedPDF = entry
     } catch { self.error = error.localizedDescription }
+  }
+  private func show(_ session: VaultSession) {
+    if !sessions.contains(where: { $0 === session }) {
+      sessions.append(session)
+      let pages = session.document.package.notebook.pages
+      if pages.indices.contains(session.currentPageIndex) {
+        places[session.id] = ReadingPosition(
+          pageID: pages[session.currentPageIndex].id, index: session.currentPageIndex)
+      }
+    }
+    activeID = session.id
+    showLibrary = false
+    shared.used(self)
+    persistOpenState()
   }
   func importImageNotebook(_ session: VaultSession) async {
     guard session.entryKind == .image, !busy else { return }
@@ -446,6 +538,8 @@ struct WorkspaceTab: Identifiable, Equatable {
   }
   func changed(_ session: VaultSession) {
     guard session.entryKind != .image else { return }
+    shared.used(self)
+    for window in shared.windows where window !== self { window.followPage(of: session) }
     session.generation += 1
     // Observed properties notify on every write, also of the same value: written once per stroke
     // they would redraw whatever shows them.
@@ -537,8 +631,9 @@ struct WorkspaceTab: Identifiable, Equatable {
       session.saveTask?.cancel()
       // The writing is in the new document now.
       RecoveryCopies.shared.saved(session)
-      sessions.removeAll { $0.id == session.id }
-      await handwriting?.closed(session)
+      // A window that still held it would go on failing to save it.
+      for window in shared.windows { window.drop([session.id]) }
+      await released(session)
       persistOpenState()
       await refresh()
       let candidates = try await files.list(destination.deletingLastPathComponent())
@@ -551,9 +646,7 @@ struct WorkspaceTab: Identifiable, Equatable {
   }
   func library() async {
     let previous = active
-    if let previous {
-      rememberPage(previous, index: previous.currentPageIndex)
-    }
+    if let previous { rememberPage(previous, index: page(of: previous)) }
     showLibrary = true
     persistOpenState()
     if let previous { await save(previous) }
@@ -561,11 +654,10 @@ struct WorkspaceTab: Identifiable, Equatable {
   }
   func selectTab(_ id: UUID) async {
     let previous = active
-    if let previous {
-      rememberPage(previous, index: previous.currentPageIndex)
-    }
+    if let previous { rememberPage(previous, index: page(of: previous)) }
     activeID = id
     showLibrary = false
+    shared.used(self)
     persistOpenState()
     if let previous { await save(previous) }
   }
@@ -573,7 +665,7 @@ struct WorkspaceTab: Identifiable, Equatable {
   // what was written. Then the neighbouring tab comes up, or the library when none is left.
   func closeTab(_ id: UUID) async {
     guard let session = sessions.first(where: { $0.id == id }) else { return }
-    rememberPage(session, index: session.currentPageIndex)
+    rememberPage(session, index: page(of: session))
     session.saveTask?.cancel()
     while session.saving { try? await Task.sleep(for: .milliseconds(20)) }
     await save(session)
@@ -583,7 +675,8 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
     let position = sessions.firstIndex { $0.id == id } ?? 0
     sessions.removeAll { $0.id == id }
-    await handwriting?.closed(session)
+    places[id] = nil
+    await released(session)
     if activeID == id {
       if sessions.isEmpty {
         activeID = nil
@@ -595,6 +688,37 @@ struct WorkspaceTab: Identifiable, Equatable {
     persistOpenState()
     if showLibrary { await refresh() }
   }
+  // After this window let go of a document: with the last window that showed it, it is closed.
+  func released(_ session: VaultSession) async {
+    if !shared.isOpen(session) { await handwriting?.closed(session) }
+  }
+  // Takes away the tabs of documents that are gone, without saving them.
+  func drop(_ ids: Set<UUID>) {
+    guard sessions.contains(where: { ids.contains($0.id) }) else { return }
+    sessions.removeAll { ids.contains($0.id) }
+    for id in ids { places[id] = nil }
+    if let activeID, ids.contains(activeID) {
+      self.activeID = nil
+      showLibrary = true
+    }
+    persistOpenState()
+  }
+  // The window is gone: closed by the person, or taken down by the system, which brings it back with
+  // its state later.
+  func windowClosed() async {
+    for session in sessions {
+      rememberPage(session, index: page(of: session))
+      while session.saving { try? await Task.sleep(for: .milliseconds(20)) }
+      if session.dirty { await save(session) }
+    }
+    persistOpenState()
+    let closing = sessions
+    shared.remove(self)
+    // A document that could not be saved stays in its recovery copy (`save`).
+    for session in closing { await released(session) }
+    root?.stopAccessingSecurityScopedResource()
+  }
+
   // MARK: handwriting
 
   private func readHandwriting(of session: VaultSession) {
@@ -605,7 +729,11 @@ struct WorkspaceTab: Identifiable, Equatable {
   func findHandwriting(_ on: Bool) async {
     guard let handwriting, handwriting.isOn != on else { return }
     await handwriting.setOn(on)
-    if on { for session in sessions { readHandwriting(of: session) } }
+    guard on else { return }
+    for window in shared.windows { window.readOpenHandwriting() }
+  }
+  private func readOpenHandwriting() {
+    for session in sessions { readHandwriting(of: session) }
   }
   // Opens what a search of the library found: the document, at the page, with the word marked.
   func open(_ hit: HandwritingHit, query: String) async {
@@ -702,6 +830,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     do {
       try await packages.save(NotebookPackage(notebook: notebook), to: url)
       await refresh()
+      tellNeighbours()
       if let entry = entries.first(where: {
         $0.url.standardizedFileURL.path == url.standardizedFileURL.path
       }) {
@@ -719,6 +848,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     do {
       try await packages.save(package, to: url)
       await refresh()
+      tellNeighbours()
       if let entry = entries.first(where: {
         $0.url.standardizedFileURL.path == url.standardizedFileURL.path
       }) {
@@ -732,6 +862,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     do {
       try await files.write(Data("# \(title)\n\n".utf8), to: url, expected: nil, createOnly: true)
       await refresh()
+      tellNeighbours()
       if let entry = entries.first(where: {
         $0.url.standardizedFileURL.path == url.standardizedFileURL.path
       }) {
@@ -744,6 +875,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     do {
       try await files.createFolder(in: folder, name: title)
       await refresh()
+      tellNeighbours()
     } catch { self.error = error.localizedDescription }
   }
 }
