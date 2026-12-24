@@ -228,9 +228,12 @@ struct LinkSheet: View {
               Button {
                 chosen = item
                 documentPage = ""
+                header = nil
                 let url = item.entry.url
                 Task {
-                  header = await Task.detached { QuickFind.header(of: url) }.value
+                  let read = await Task.detached { QuickFind.header(of: url) }.value
+                  // Another one was tapped in the meantime: this answer is not about it.
+                  if chosen?.id == item.id { header = read }
                 }
               } label: {
                 HStack {
