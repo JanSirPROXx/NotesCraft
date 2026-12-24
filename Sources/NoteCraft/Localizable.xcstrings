@@ -153,6 +153,34 @@
     "%lld": {
       "shouldTranslate": false
     },
+    "%lld cards to study": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Karten zum Lernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tarjetas por repasar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cartes à revoir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld schede da ripassare"
+          }
+        }
+      }
+    },
     "%lld items": {
       "localizations": {
         "de": {
@@ -320,6 +348,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld simboli e %lld calcoli salvati"
+          }
+        }
+      }
+    },
+    "%lld to study": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld zum Lernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld por repasar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld à revoir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld da ripassare"
           }
         }
       }

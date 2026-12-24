@@ -668,3 +668,5 @@ On ‖ An ‖ Activée ‖ Activada ‖ Attiva
 Thickness by speed ‖ Stärke nach Tempo ‖ Épaisseur selon la vitesse ‖ Grosor según la velocidad ‖ Spessore secondo la velocità
 %lld left ‖ Noch %lld ‖ %lld restantes ‖ %lld restantes ‖ %lld rimaste
 Couldn’t save this answer. Your progress may not be kept. ‖ Diese Antwort konnte nicht gespeichert werden. Dein Fortschritt geht unter Umständen verloren. ‖ Cette réponse n’a pas pu être enregistrée. Votre progression risque de ne pas être conservée. ‖ No se ha podido guardar esta respuesta. Es posible que tu progreso no se conserve. ‖ Non è stato possibile salvare questa risposta. I tuoi progressi potrebbero non essere conservati.
+%lld to study ‖ %lld zum Lernen ‖ %lld à revoir ‖ %lld por repasar ‖ %lld da ripassare
+%lld cards to study ‖ %lld Karten zum Lernen ‖ %lld cartes à revoir ‖ %lld tarjetas por repasar ‖ %lld schede da ripassare

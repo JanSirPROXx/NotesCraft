@@ -285,7 +285,10 @@ struct Library: View {
       search = ""
       lastTrashed = nil
     }
-    .task { await vault.refresh() }
+    .task {
+      await vault.refresh()
+      StudyIndex.shared.refresh()
+    }
     .task(id: WrittenSearch(text: search, saves: search.isEmpty ? 0 : vault.handwriting?.saves ?? 0)) {
       guard !search.isEmpty else {
         written = []
@@ -678,6 +681,7 @@ struct Library: View {
         Text(entry.kind.title).font(
           .system(size: 11)
         ).foregroundStyle(secondary)
+        StudyBadge(count: StudyIndex.shared.dueCount(for: entry.url.vaultPath))
         entryMenu(entry)
       }
       Text(entry.modified.formatted(date: .abbreviated, time: .shortened)).font(.theme(11))
@@ -693,7 +697,10 @@ struct Library: View {
           VaultCover(entry: entry).frame(width: 48, height: 54)
           VStack(alignment: .leading, spacing: 5) {
             Text(entry.title).font(.theme(16))
-            Text(entry.kind.title).font(.theme(.caption)).foregroundStyle(secondary)
+            HStack(spacing: 8) {
+              Text(entry.kind.title).font(.theme(.caption)).foregroundStyle(secondary)
+              StudyBadge(count: StudyIndex.shared.dueCount(for: entry.url.vaultPath))
+            }
           }
           Spacer()
           Text(entry.modified.formatted(date: .abbreviated, time: .shortened)).font(.theme(.caption))

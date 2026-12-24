@@ -193,3 +193,19 @@ enum StudyTiming {
     return formatter.string(from: max(60, seconds)) ?? ""
   }
 }
+
+// The number of cards due in a document, as a small pill in the library; nothing when none is due.
+struct StudyBadge: View {
+  let count: Int
+
+  var body: some View {
+    if count > 0 {
+      Text("\(count) to study")
+        .font(.theme(.caption).bold())
+        .padding(.horizontal, 7).padding(.vertical, 2)
+        .background(Capsule().fill(Color.theme(.accent).opacity(0.2)))
+        .foregroundStyle(Color.theme(.accent))
+        .accessibilityLabel(Text("\(count) cards to study"))
+    }
+  }
+}
