@@ -673,6 +673,11 @@ struct Workspace: View {
         isOutlined(page) ? "Remove from outline" : "Add page to outline",
         systemImage: Icon.name("list.bullet.indent")
       ) { toggleOutline(activePage) }
+      Button("Copy link to this page", systemImage: Icon.name("link")) {
+        if let session = vault?.active {
+          AddressLinks.copyLink(to: session, root: vault?.root, page: activePage + 1)
+        }
+      }.disabled(vault?.active == nil)
       if !key.whiteboard {
         Button("Ink Replay", systemImage: Icon.name("play.rectangle")) {
           replaySource = ReplaySource(page: page, assets: document.package.assets)

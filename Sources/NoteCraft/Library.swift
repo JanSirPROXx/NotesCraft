@@ -19,6 +19,9 @@ struct VaultRoot: View {
     await recovery.offer(open: vault.shared.sessions, storageID: vault.activeStorageID?.uuidString)
   }
   var body: some View {
+    rootContent.onOpenURL { AddressLinks.open($0, receivedBy: vault) }
+  }
+  @ViewBuilder private var rootContent: some View {
     Group {
       if restoringStorage {
         ProgressView("Opening your library…").frame(maxWidth: .infinity, maxHeight: .infinity)
