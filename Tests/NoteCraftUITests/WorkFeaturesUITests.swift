@@ -115,6 +115,20 @@ final class WorkFeaturesUITests: XCTestCase {
     keep("export-final-copy")
   }
 
+  @MainActor func testAQuickNoteOpensWithoutADialog() throws {
+    let app = openNotebook("Quick")
+    app.buttons["Documents"].tap()
+    XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 10))
+    app.buttons["New"].tap()
+    let quick = app.buttons["newQuickNote"]
+    XCTAssertTrue(quick.waitForExistence(timeout: 5))
+    keep("quick-note-menu")
+    quick.tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 15), "open for writing")
+    keep("quick-note")
+  }
+
   @MainActor func testTheTimerRunsOverThePage() throws {
     let app = openNotebook("Timer")
     menu(app, "timerMenu")

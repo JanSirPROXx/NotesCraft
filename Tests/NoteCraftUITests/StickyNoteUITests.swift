@@ -16,6 +16,7 @@ final class StickyNoteUITests: XCTestCase {
     app.buttons["Create"].tap()
     let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
     XCTAssertTrue(canvas.waitForExistence(timeout: 10))
+    changeSetting(app, "Apple Pencil only")
 
     app.buttons["Shapes"].tap()
     app.buttons["Shape: Freehand"].tap()
