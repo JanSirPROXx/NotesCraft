@@ -119,6 +119,12 @@ management product; the keys and their types do not.
 </plist>
 ```
 
+### Addresses and links
+
+The app registers the `notescraft` address scheme. It is untrusted input: an address only opens a notebook that is in the
+storage folder, is ignored while the app lock is on until the device unlocks it, and never imports a file. Links to web
+addresses are limited to http and https. Nothing about links or addresses is sent anywhere by the app.
+
 ## What is deliberately not claimed
 
 - **Encryption.** The app lock hides the notes on the screen and in the app switcher. It does not encrypt

@@ -1556,9 +1556,9 @@ struct Workspace: View {
           offset: boardHeight == nil ? Point(0, 0) : boardViewport.offset,
           onFollow: { followUserLink($0) })
       }
-      .overlay(alignment: .bottom) {
+      .overlay(alignment: .top) {
         if index == activePage, linkReturn != nil {
-          LinkBackPill { goBackFromLink() }.padding(.bottom, 12)
+          LinkBackPill { goBackFromLink() }.padding(.top, 12)
         }
       }
       .overlay(alignment: .topLeading) {
@@ -1620,7 +1620,8 @@ struct Workspace: View {
         pasteSpot: pasteSpot.flatMap { $0.index == index ? $0.point : nil },
         canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
         inlineText: active ? inlineText : nil,
-        popoverOpen: active && (selectionPalette || selectionMenuPresented)))
+        popoverOpen: active && (selectionPalette || selectionMenuPresented),
+        linkBack: active && linkReturn != nil))
   }
   private var lastPageHasContent: Bool {
     InkGestures.blankPageNeeded(after: notebook.pages) != nil
@@ -2923,6 +2924,8 @@ struct ScribbleHint: Equatable {
     // The popovers of the selection bar show state of their own: while one is open on the page,
     // the page is always drawn again.
     var popoverOpen: Bool
+    // The Back pill after following a link is a part of the page's overlay: it must redraw the page.
+    var linkBack: Bool = false
   }
   func isSame(as drawn: PageViewState) -> Bool {
     !overlays.popoverOpen && overlays == drawn.overlays && canvas.sameState(as: drawn.canvas)

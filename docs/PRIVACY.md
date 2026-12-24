@@ -58,6 +58,11 @@ data. The app lock hides the notes on the screen; it does not encrypt them.
 Marketplace on or off, its address, whether export is offered, and the app lock. The device gives these
 values to NotesCraft, which reads them on the device and does not send them anywhere. See docs/ENTERPRISE.md.
 
+**Outline and links.** The outline, the links on your pages and the notebook they point to are stored in the notebook
+file, in your folder, like the rest of the page. The index behind Open Quickly lives in memory while its sheet is open
+and is never written to disk. Addresses (`notescraft://`) are made and read on this device; the app sends nothing. A web
+link opens in your browser when you follow it, and nothing is fetched by the app itself.
+
 ## Marketplace
 
 The Marketplace offers free themes, stickers, page templates and planners. When you open it, the app

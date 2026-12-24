@@ -151,6 +151,24 @@ Rules that hold the feature together:
 - The highlighter goes through `InkSmoother` like the pen (`InkTool.isSteadied`), and is drawn as one path of midpoint curves (`PageRenderer.smoothedPath`) under its transparency layer, so an overlap inside one stroke is not darker.
 - `PenTip.varyWithSpeed` (nil by default, false for a steady fountain pen) is stored in the fountain stroke's `tip`; `FountainInk` reads it, so live GPU ink, CoreGraphics and PDF export all follow it.
 
+## Outline, links, open quickly and addresses
+
+- The outline is the optional `outline` key of the notebook, the links the optional `links` key of a page (`docs/FORMAT.md`).
+  Both are decoded one element at a time (`LenientDecoding.swift`): an unknown or damaged element is dropped alone.
+  Rules for moving, duplicating and deleting pages live in `Outline.swift`, `Links.swift`
+  (`Notebook.insertPageCopy`, `keepOutlineAndLinksConsistent(editedPage:)`); the consistency pass runs after every edit,
+  so anything that removes a page is covered. Keep it cheap: anchors are pruned only on the edited page, and only
+  page ids and link targets are looked at elsewhere. Do not add per-stroke work to it.
+- A link is anchored to object ids; its marker geometry is computed once per page and notebook revision
+  (`LinkRectCache`) and only moved by zoom and scroll. A link without a living anchor is removed.
+- Documents are found by the notebook `id` first and the last known path second (`QuickFind.resolve`); a path read from a
+  file is always run through `NotescraftAddress.contained`, so it cannot lead out of the storage folder.
+- Open Quickly and the index are in `QuickFind.swift` (core, pure, tested) and `OpenQuickly.swift`. Ranking runs off the
+  main actor for every change of the query.
+- `notescraft://` addresses are parsed by `NotescraftAddress` and are untrusted. They open only in the window in front
+  (`AddressLinks.open`), wait for unlocking while the app is locked, and never import a file.
+- Texts for all of this are in the block "Outline, links, open quickly and addresses" in `scripts/l10n/translations.txt`.
+
 ## Localization
 
 English, German, French, Spanish and Italian; the iPad's language by default, Settings ▸ Language to override (`LanguageStore`, applied at once). Every text a person reads is in `Sources/NoteCraft/Localizable.xcstrings`, written from `scripts/l10n/translations.txt` by `scripts/l10n.py`; the full guide is docs/LOCALIZATION.md. Rules to keep when writing UI code:

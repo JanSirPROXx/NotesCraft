@@ -56,6 +56,10 @@ link sits on (the marker is drawn beside their combined bounds, and a link with 
 `target` has `kind` `page` (with `page`: a page id of this document), `document` (with `document`: the notebook's `id`,
 `path`: the last known path inside the storage folder, and an optional `page`) or `web` (with `url`, http or https only).
 A document is found by its `id` first, so a rename or a move inside the storage folder keeps the link working.
+
+Addresses (not stored in the notebook): `notescraft://open?notebook=<id>&path=<Folder/Name.notecraft>&page=<number>`. `notebook` and `path` are
+each optional, but one of them must be there; `path` must be a relative path to a document inside the storage folder, and `page` is a
+1-based page number. Anything else is ignored.
 ## Readings kept on the device
 
 Not part of the notebook. What the reader made of the writing, scans and pictures is kept in the app's own container
