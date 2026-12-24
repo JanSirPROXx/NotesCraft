@@ -56,6 +56,9 @@ struct WorkspaceTab: Identifiable, Equatable {
   var savedRevision: UInt64
   var sidecarURL: URL?
   var diskSidecarRevision: UInt64?
+  // The package beside the PDF belongs to the PDF as it was before another application changed it, and holds
+  // something. Before anything is written there it is set aside (`setAsideEarlierPackage`).
+  var earlierPackage = false
   var generation: UInt64 = 0
   var lastSavedGeneration: UInt64 = 0
   var lastFailure: String?
@@ -83,10 +86,9 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
   }
   // A PDF gets its package with the first save. A recording needs it before that: the sound goes there, and a
-  // recording that was cut off is found again by the notebook ID the package keeps.
+  // recording that was cut off is found again by the notebook ID the package keeps. Not while a save runs: that
+  // one writes the package itself, together with a newer PDF.
   func makePackageBesidePDF(with packages: PackageStore) async {
-    // A save that runs now writes the package itself, together with a newer PDF.
-    while saving { try? await Task.sleep(for: .milliseconds(50)) }
     guard entryKind == .pdf, let sidecarURL, let digest = stamp?.digest,
       !FileManager.default.fileExists(atPath: sidecarURL.path)
     else { return }
@@ -479,8 +481,18 @@ struct WorkspaceTab: Identifiable, Equatable {
           url: entry.url, kind: .pdf, package: namedPackage, stamp: snapshot.stamp)
         session.sidecarURL = sidecar
         session.diskSidecarRevision = cached?.notebook.revision
-        session.recorder.preparePackage = { [weak session, packages] in
-          await session?.makePackageBesidePDF(with: packages)
+        if !useCache, FileManager.default.fileExists(atPath: sidecar.path) {
+          session.earlierPackage = cached?.notebook.holdsSomething ?? true
+          // Its sound belongs to the notes in it, not to the PDF as it is now.
+          session.recorder.offersLeftovers = !session.earlierPackage
+        }
+        session.recorder.preparePackage = { [weak self, weak session, packages] in
+          guard let session else { return }
+          while session.saving { try? await Task.sleep(for: .milliseconds(50)) }
+          if session.earlierPackage, let kept = try? await self?.setAsideEarlierPackage(of: session) {
+            self?.error = kept
+          }
+          await session.makePackageBesidePDF(with: packages)
         }
       case .markdown:
         let snapshot = try await files.read(entry.url)
@@ -620,6 +632,7 @@ struct WorkspaceTab: Identifiable, Equatable {
       if !repaired.pruneMissingAssets().isEmpty { session.document.package = repaired }
     }
     let snapshot = session.document.package
+    var kept: String?
     do {
       switch session.entryKind {
       case .markdown:
@@ -630,6 +643,7 @@ struct WorkspaceTab: Identifiable, Equatable {
         // The package first, and it names both PDFs: the one that is there and the one that comes now. If the
         // app ends in between, it still belongs to its PDF; the other way round it would be taken for the
         // package of an older one, and the notes, the tape, the typed text and the recordings would be gone.
+        if session.earlierPackage { kept = try await setAsideEarlierPackage(of: session) }
         if let sidecar = session.sidecarURL {
           var editable = snapshot
           editable.setPDF(await files.stamp(of: pdf).digest, replacing: session.stamp?.digest)
@@ -648,6 +662,7 @@ struct WorkspaceTab: Identifiable, Equatable {
       session.lastSavedGeneration = generation
       session.dirty = session.generation != generation
       session.status = session.dirty ? tr("Unsaved changes") : tr("Saved")
+      if let kept { error = kept }
     } catch {
       session.status = tr("Save failed")
       // What is unsaved is kept outside the memory too, in case the system ends the app before the
@@ -662,6 +677,30 @@ struct WorkspaceTab: Identifiable, Equatable {
       if background { scheduleSave(session) } else { await save(session) }
     }
   }
+  // Another application changed the PDF since it was written on here, so it was read again, and the package beside
+  // it is about to be written anew. The one that is there becomes a notebook of its own next to the PDF: its notes,
+  // tape, typed text and recordings are in no PDF. Returns what to tell the person.
+  private func setAsideEarlierPackage(of session: VaultSession) async throws -> String? {
+    guard session.earlierPackage, let sidecar = session.sidecarURL else { return nil }
+    let name = tr("\(session.title) (earlier notes)")
+    let url = await files.availableURL(
+      in: session.url.deletingLastPathComponent(), title: name, extension: "notecraft")
+    try await files.setAside(sidecar, as: url)
+    session.earlierPackage = false
+    session.diskSidecarRevision = nil
+    session.recorder.offersLeftovers = true
+    if var package = try? await packages.read(from: url) {
+      let revision = package.notebook.revision
+      package.setPDF(nil)
+      package.notebook.title = url.deletingPathExtension().lastPathComponent
+      package.notebook.revision += 1
+      try? await packages.save(package, to: url, expectedRevision: revision)
+    }
+    if showLibrary { await refresh() }
+    return tr(
+      "Another app changed “\(session.title)”. What you had written on it before is kept in “\(url.deletingPathExtension().lastPathComponent)”."
+    )
+  }
   func saveCopy(_ session: VaultSession) async {
     let ext = session.entryKind == .markdown ? session.url.pathExtension : "notecraft"
     let destination = await files.availableURL(
@@ -671,7 +710,11 @@ struct WorkspaceTab: Identifiable, Equatable {
         try await files.write(
           Data(session.markdown.utf8), to: destination, expected: nil, createOnly: true)
       } else {
-        try await packages.save(session.document.package, to: destination)
+        var copy = session.document.package
+        // A document of its own: links and addresses find documents by this id.
+        copy.notebook.id = UUID()
+        copy.setPDF(nil)
+        try await packages.save(copy, to: destination)
         // The copy keeps the audio of the recordings it lists.
         let source = session.packageURL
         try? await Task.detached(priority: .utility) {

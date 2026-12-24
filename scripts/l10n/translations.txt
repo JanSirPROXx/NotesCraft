@@ -814,3 +814,5 @@ Crop bottom edge ‖ Untere Kante zuschneiden ‖ Recadrer le bord inférieur �
 Crop corner ‖ Ecke zuschneiden ‖ Recadrer le coin ‖ Recortar la esquina ‖ Ritaglia l’angolo
 This picture could not be opened. ‖ Dieses Bild konnte nicht geöffnet werden. ‖ Cette image n’a pas pu être ouverte. ‖ No se pudo abrir esta imagen. ‖ Impossibile aprire questa immagine.
 https:// ‖ https:// ‖ https:// ‖ https:// ‖ https://
+%@ (earlier notes) ‖ %@ (frühere Notizen) ‖ %@ (notes précédentes) ‖ %@ (notas anteriores) ‖ %@ (note precedenti)
+Another app changed “%@”. What you had written on it before is kept in “%@”. ‖ Eine andere App hat „%@“ geändert. Was du vorher darauf geschrieben hast, liegt in „%@“. ‖ Une autre app a modifié « %@ ». Ce que vous y aviez écrit avant se trouve dans « %@ ». ‖ Otra app ha cambiado «%@». Lo que habías escrito antes está en «%@». ‖ Un’altra app ha modificato «%@». Quello che ci avevi scritto prima è in «%@».

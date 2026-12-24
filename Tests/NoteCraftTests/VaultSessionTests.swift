@@ -329,6 +329,28 @@ import Testing
   await third.open(try #require(third.entries.first { $0.kind == .pdf }))
   #expect(third.active?.document.package.notebook.pages.count == 2)
   #expect(third.active?.document.package.notebook.pages[0].texts.isEmpty == true)
+
+  // Looking at it changes nothing; the first thing written keeps the earlier notes as a notebook beside the PDF.
+  await third.refresh()
+  #expect(third.entries.count == 1 && third.error == nil)
+  try await write("new", in: third)
+  await third.refresh()
+  #expect(third.entries.count == 2)
+  let kept = try #require(third.entries.first { $0.kind == .notebook })
+  #expect(kept.title.hasPrefix("Script ("))
+  #expect(third.error?.contains(kept.title) == true)
+  let earlier = try await third.packages.read(from: kept.url)
+  #expect(earlier.notebook.pages[0].texts.map(\.text) == ["first", "second"])
+  #expect(earlier.assets.keys.allSatisfy { !$0.hasPrefix("source.sha256") })
+  third.error = nil
+  try await write("newer", in: third)
+  await third.refresh()
+  #expect(third.entries.count == 2 && third.error == nil, "once")
+
+  let fourth = try controller()
+  await fourth.choose(root)
+  await fourth.open(try #require(fourth.entries.first { $0.kind == .pdf }))
+  #expect(fourth.active?.document.package.notebook.pages[0].texts.map(\.text) == ["new", "newer"])
 }
 
 @MainActor @Test func storageListRestoresLastFolderAndDocumentPositions() async throws {

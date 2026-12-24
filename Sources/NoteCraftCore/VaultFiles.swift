@@ -45,8 +45,30 @@ extension NotebookPackage {
     belongs(toPDF: digest) && assets[Self.pdfDigestNames[0]] != digest
   }
 }
+extension Notebook {
+  // Whether anything was put on its pages.
+  public var holdsSomething: Bool {
+    recordings?.isEmpty == false || outline?.isEmpty == false
+      || pages.contains {
+        !$0.strokes.isEmpty || !$0.texts.isEmpty || !$0.images.isEmpty || $0.notes?.isEmpty == false
+      }
+  }
+}
 public actor VaultFiles {
   public init() {}
+  // Moves a package to a name that is free.
+  public func setAside(_ package: URL, as url: URL) throws {
+    var error: NSError?
+    var result: Result<Void, Error>?
+    NSFileCoordinator().coordinate(
+      writingItemAt: package, options: .forMoving, writingItemAt: url, options: [], error: &error
+    ) { from, to in
+      result = Result { try FileManager.default.moveItem(at: from, to: to) }
+    }
+    if let error { throw error }
+    guard let result else { throw PackageError.invalidPackage }
+    try result.get()
+  }
   public func stamp(of data: Data) -> FileStamp { FileStamp(data: data) }
   private struct Header: Decodable {
     struct Summary: Decodable {

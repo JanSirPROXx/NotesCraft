@@ -329,6 +329,9 @@ final class RecordingRegistry {
   /// writes them: if the app ends before it, they are offered again, with their title and every moment.
   @ObservationIgnored private(set) var awaitingSave: Set<UUID> = []
 
+  /// False while the package beside a PDF belongs to an earlier version of it.
+  @ObservationIgnored var offersLeftovers = true
+
   /// The notebook lists these now.
   func listed(_ recordings: [Recording]) { awaitingSave.formUnion(recordings.map(\.id)) }
 

@@ -148,7 +148,7 @@ struct RecordingHost: ViewModifier {
   }
 
   private func findLeftovers() async {
-    guard let package else { return }
+    guard let package, recorder.offersLeftovers else { return }
     let notebook = document.wrappedValue.package.notebook
     let journals = recorder.leftovers(for: notebook)
     let listed = (notebook.recordings ?? []) + journals.map(\.recording)
