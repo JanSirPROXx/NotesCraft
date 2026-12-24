@@ -104,10 +104,11 @@ public extension Notebook {
     }
   }
 
-  // Brings outline and links back in line with the pages after any edit: entries of deleted pages go (their
-  // sub-entries move up), links lose anchors that are gone, and links to deleted pages are removed. Cheap when
-  // the notebook has neither outline nor links, so it runs after every edit.
-  mutating func keepOutlineAndLinksConsistent() {
+  // Brings outline and links back in line with the pages after an edit. Entries of deleted pages go (their
+  // sub-entries move up) and links to deleted pages are removed: both are page ids, so this costs one pass over
+  // the page list and the links, not over the ink. Anchors can only go away on the page that was edited, so only
+  // that page's objects are looked at, and only when it has links. A plain added stroke therefore costs nothing.
+  mutating func keepOutlineAndLinksConsistent(editedPage: Int? = nil) {
     let existing = Set(pages.map(\.id))
     if let entries = outline {
       let missing = Set(entries.map(\.page)).subtracting(existing)
@@ -115,13 +116,18 @@ public extension Notebook {
       outline = kept.isEmpty ? nil : kept
     }
     for index in pages.indices where pages[index].links != nil {
-      let page = pages[index]
-      var live = Set(page.strokes.map(\.id))
-      live.formUnion(page.texts.map(\.id))
-      live.formUnion(page.images.map(\.id))
-      let kept = Links.droppingTargets(
-        Links.pruned(page.links ?? [], liveObjects: live), existingPages: existing)
-      pages[index].links = kept.isEmpty ? nil : kept
+      var links = pages[index].links ?? []
+      if index == editedPage {
+        var live = Set(pages[index].strokes.map(\.id))
+        live.formUnion(pages[index].texts.map(\.id))
+        live.formUnion(pages[index].images.map(\.id))
+        links = Links.pruned(links, liveObjects: live)
+      }
+      let kept = Links.droppingTargets(links, existingPages: existing)
+      // Written only when something was dropped: a page that keeps its links is not touched at all.
+      if kept.count != (pages[index].links?.count ?? 0) {
+        pages[index].links = kept.isEmpty ? nil : kept
+      }
     }
   }
 }

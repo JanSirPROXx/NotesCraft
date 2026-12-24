@@ -146,8 +146,31 @@ extension QuickFind {
   // any document of the folder with the same id (a rename or a move inside the folder). Nil when it is gone.
   // Reads manifests, so it must run off the main actor.
   public static func resolve(document id: UUID, lastPath: String, root: URL) -> URL? {
-    let direct = root.appendingPathComponent(lastPath)
-    if FileManager.default.fileExists(atPath: direct.path), header(of: direct)?.id == id { return direct }
+    // The last path comes from a file that may have been written by someone else: it must stay in the folder.
+    if let direct = NotescraftAddress.contained(lastPath, in: root),
+      FileManager.default.fileExists(atPath: direct.path), header(of: direct)?.id == id
+    {
+      return direct
+    }
     return index(root: root).lazy.map(\.entry.url).first { header(of: $0)?.id == id }
+  }
+
+  // The kind a document is shown as: a whiteboard is a `.notecraft` package whose manifest says so.
+  public static func kind(of url: URL) -> VaultEntryKind {
+    switch url.pathExtension.lowercased() {
+    case "notecraft":
+      guard let data = try? Data(contentsOf: url.appendingPathComponent("manifest.json")),
+        let file = try? JSONDecoder().decode(KindFile.self, from: data)
+      else { return .notebook }
+      return file.notebook.kind == "whiteboard" ? .whiteboard : .notebook
+    case "pdf": return .pdf
+    case "md", "markdown", "txt": return .markdown
+    default: return .other
+    }
+  }
+
+  private struct KindFile: Decodable {
+    struct Notebook: Decodable { let kind: String? }
+    let notebook: Notebook
   }
 }

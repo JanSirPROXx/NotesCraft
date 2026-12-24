@@ -94,3 +94,25 @@ private func makePackage(_ folder: URL, id: UUID, page: UUID) throws {
     QuickFind.relativePath(of: root.appendingPathComponent("Archive/Plan.notecraft"), in: root)
       == "Archive/Plan.notecraft")
 }
+
+@Test func aStoredPathThatLeavesTheFolderNeverResolves() throws {
+  let base = FileManager.default.temporaryDirectory.appendingPathComponent("escape-\(UUID().uuidString)", isDirectory: true)
+  defer { try? FileManager.default.removeItem(at: base) }
+  let id = UUID()
+  try makePackage(base.appendingPathComponent("outside/Secret.notecraft"), id: id, page: UUID())
+  let root = base.appendingPathComponent("vault", isDirectory: true)
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+  #expect(QuickFind.resolve(document: id, lastPath: "../outside/Secret.notecraft", root: root) == nil)
+  #expect(QuickFind.resolve(document: id, lastPath: "/\(base.path)/outside/Secret.notecraft", root: root) == nil)
+}
+
+@Test func aWhiteboardIsShownAsOne() throws {
+  let base = FileManager.default.temporaryDirectory.appendingPathComponent("kind-\(UUID().uuidString)", isDirectory: true)
+  defer { try? FileManager.default.removeItem(at: base) }
+  let board = base.appendingPathComponent("Board.notecraft")
+  try FileManager.default.createDirectory(at: board, withIntermediateDirectories: true)
+  try Data(#"{"version":1,"notebook":{"id":"\#(UUID().uuidString)","title":"b","kind":"whiteboard","pages":[]}}"#.utf8)
+    .write(to: board.appendingPathComponent("manifest.json"))
+  #expect(QuickFind.kind(of: board) == .whiteboard)
+  #expect(QuickFind.kind(of: base.appendingPathComponent("x.pdf")) == .pdf)
+}

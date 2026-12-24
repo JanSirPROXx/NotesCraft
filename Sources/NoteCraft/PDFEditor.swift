@@ -256,8 +256,9 @@ import SwiftUI
       }
       // Links on selections: web addresses go straight in, links to a page of the notebook once every page
       // is there (see `pageLinks` below). A link to another notebook has no place in a PDF and is left out.
+      let linkRects = PageLinkGeometry.rects(of: page)
       for link in page.links ?? [] {
-        guard let box = PageLinkGeometry.bounds(of: link, on: page) else { continue }
+        guard let box = linkRects[link.id] else { continue }
         let corners = [point(Point(box.x, box.y)), point(Point(box.x + box.width, box.y + box.height))]
         let rect = CGRect(
           x: min(corners[0].x, corners[1].x), y: min(corners[0].y, corners[1].y),

@@ -19,19 +19,34 @@ enum LinkReturn {
 }
 
 enum PageLinkGeometry {
-  // The rectangle a link's marker sits beside: the union of its anchors' bounds on the page.
-  static func bounds(of link: PageLink, on page: Page) -> Rect? {
-    var rects: [Rect] = []
-    rects += page.strokes.filter { link.anchors.contains($0.id) }.map(\.bounds)
-    rects += page.texts.filter { link.anchors.contains($0.id) }.map(\.bounds)
-    rects += page.images.filter { link.anchors.contains($0.id) }.map(\.bounds)
-    guard var union = rects.first else { return nil }
-    for r in rects.dropFirst() {
-      let minX = min(union.x, r.x), minY = min(union.y, r.y)
-      let maxX = max(union.x + union.width, r.x + r.width), maxY = max(union.y + union.height, r.y + r.height)
-      union = Rect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+  // The rectangle of one link on the page (see `rects(of:)` for many).
+  static func bounds(of link: PageLink, on page: Page) -> Rect? { rects(of: page)[link.id] }
+
+  // The rectangle of every link on the page, in page points, keyed by link id: the union of its anchors' bounds.
+  // One pass over the page's objects, so it costs O(objects + anchors) however many links there are.
+  static func rects(of page: Page) -> [UUID: Rect] {
+    guard let links = page.links, !links.isEmpty else { return [:] }
+    var objects: [UUID: Rect] = [:]
+    for s in page.strokes { objects[s.id] = s.bounds }
+    for t in page.texts { objects[t.id] = t.bounds }
+    for i in page.images { objects[i.id] = i.bounds }
+    var result: [UUID: Rect] = [:]
+    for link in links {
+      var union: Rect?
+      for anchor in link.anchors {
+        guard let r = objects[anchor] else { continue }
+        if let current = union {
+          let minX = min(current.x, r.x), minY = min(current.y, r.y)
+          let maxX = max(current.x + current.width, r.x + r.width)
+          let maxY = max(current.y + current.height, r.y + r.height)
+          union = Rect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+        } else {
+          union = r
+        }
+      }
+      if let union { result[link.id] = union }
     }
-    return union
+    return result
   }
 
   // Links that have a target a person can see: a page of this notebook, a document, or a web address.
@@ -44,11 +59,26 @@ enum PageLinkGeometry {
   }
 }
 
+// Rectangles of the links of each page, computed once per page and notebook revision: zooming and scrolling only
+// move them (the view body runs at every step, the geometry must not).
+@MainActor final class LinkRectCache {
+  static let shared = LinkRectCache()
+  private var pages: [UUID: (revision: UInt64, rects: [UUID: Rect])] = [:]
+
+  func rects(for page: Page, revision: UInt64) -> [UUID: Rect] {
+    if let hit = pages[page.id], hit.revision == revision { return hit.rects }
+    let rects = PageLinkGeometry.rects(of: page)
+    if pages.count > 300 { pages.removeAll() }
+    pages[page.id] = (revision, rects)
+    return rects
+  }
+}
+
 // The marker: a small round link badge at the top right of the selection. It is a 44 pt target, so it is easy to
 // hit with a finger; it is the only part of the overlay that takes touches.
 struct LinkMarkerLayer: View {
   let links: [PageLink]
-  let page: Page
+  let rects: [UUID: Rect]
   let scale: Double
   let offset: Point
   let onFollow: (PageLink) -> Void
@@ -56,7 +86,7 @@ struct LinkMarkerLayer: View {
   var body: some View {
     ZStack(alignment: .topLeading) {
       ForEach(links) { link in
-        if let r = PageLinkGeometry.bounds(of: link, on: page) {
+        if let r = rects[link.id] {
           Button {
             onFollow(link)
           } label: {

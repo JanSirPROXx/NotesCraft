@@ -1551,7 +1551,8 @@ struct Workspace: View {
       }
       .overlay(alignment: .topLeading) {
         LinkMarkerLayer(
-          links: p.links ?? [], page: p, scale: viewScale,
+          links: p.links ?? [], rects: LinkRectCache.shared.rects(for: p, revision: notebook.revision),
+          scale: viewScale,
           offset: boardHeight == nil ? Point(0, 0) : boardViewport.offset,
           onFollow: { followUserLink($0) })
       }
@@ -2091,7 +2092,7 @@ struct Workspace: View {
     redoStack = []
     mutation(&document.package)
     dropOrphanedAnswers()
-    document.package.notebook.keepOutlineAndLinksConsistent()
+    document.package.notebook.keepOutlineAndLinksConsistent(editedPage: activePage)
     document.package.notebook.revision += 1
   }
   // An answer whose writing was erased, cut or replaced answers nothing any more.
@@ -2142,10 +2143,7 @@ struct Workspace: View {
           return
         }
         linkReturn = .document(origin)
-        await vault?.open(
-          VaultEntry(
-            url: found, kind: .notebook, title: found.deletingPathExtension().lastPathComponent,
-            modified: Date()))
+        await vault?.open(AddressLinks.entry(for: found))
       }
     }
   }

@@ -212,3 +212,20 @@ private func entry(_ title: String, _ page: UUID, _ level: Int = 0) -> OutlineEn
   #expect(page.links?.count == 1)
   #expect(page.links?.first?.target.page == target)
 }
+
+@Test func anEditPrunesAnchorsOnlyOnTheEditedPage() {
+  var first = Page()
+  let kept = TextBox(origin: Point(0, 0), text: "a")
+  first.texts = [kept]
+  first.links = [PageLink(anchors: [kept.id], target: .web("https://example.com"))]
+  var second = Page()
+  let gone = TextBox(origin: Point(0, 0), text: "b")
+  second.links = [PageLink(anchors: [gone.id], target: .web("https://example.org"))]  // anchor not on the page
+  var notebook = Notebook(pages: [first, second])
+  notebook.keepOutlineAndLinksConsistent(editedPage: 0)
+  #expect(notebook.pages[0].links?.count == 1)
+  // The second page is not the edited one: its links are left as they are.
+  #expect(notebook.pages[1].links?.count == 1)
+  notebook.keepOutlineAndLinksConsistent(editedPage: 1)
+  #expect(notebook.pages[1].links == nil)
+}

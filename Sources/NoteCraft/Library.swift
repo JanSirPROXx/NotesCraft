@@ -20,6 +20,7 @@ struct VaultRoot: View {
   }
   var body: some View {
     rootContent.onOpenURL { AddressLinks.open($0, receivedBy: vault) }
+      .onChange(of: AppLock.shared.policy.locked) { AddressLinks.resume(receivedBy: vault) }
   }
   @ViewBuilder private var rootContent: some View {
     Group {
