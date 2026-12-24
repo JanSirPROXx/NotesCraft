@@ -322,7 +322,7 @@
       // The first time, the top of the page that was current.
       if oldPlace == nil, !props.ids.isEmpty {
         let index = min(max(0, props.selectedIndex), props.ids.count - 1)
-        oldPlace = (props.ids[index], layout.anchor(leadingEdge: layout.offset(toShow: index)))
+        oldPlace = (props.ids[index], layout.anchor(toShow: index))
       }
       // Back to the same place on the same page, also when the view has become wider or narrower.
       var offset = scroll.contentOffset

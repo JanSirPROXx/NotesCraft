@@ -10,6 +10,7 @@ The published privacy policy is [PRIVACY.md](PRIVACY.md); this page does not rep
 | --- | --- | --- |
 | Notebooks, whiteboards, Markdown notes, imported PDFs and images | The storage folder the person chose: on the iPad, in iCloud Drive, or in another provider the Files app shows | Anyone with access to that folder: the person, other apps the person allows, the provider, and Files |
 | Recovery copies (see below) | The app's own container on the iPad, in `Application Support/NotesCraft/Recovery`. Not in the storage folder | Only NotesCraft, and the iPad's own backup if it is enabled for the device |
+| Text of the documents in the storage folder, for the library's search (on by default, the person can switch it off, which deletes it) | The app's own container, in `Application Support/NotesCraft/Text`, with complete file protection and left out of backups; made again from the documents | Only NotesCraft |
 | Readings of handwriting and of printed text in scans and pictures (search, Convert to text; on by default, the person can switch it off, which deletes them) | The app's own container, in `Application Support/NotesCraft/Handwriting`, with complete file protection and left out of backups; made again from the notebooks. Never in the storage folder or in a notebook | Only NotesCraft |
 | Markdown notes written by "Save notebook as Markdown" | The storage folder, next to the notebook (a new `.md` file; an existing file is never replaced) | The same as the notebook |
 | Marketplace index and downloaded packs | The app's own container, in `Application Support/NotesCraft/Marketplace` | Only NotesCraft |
@@ -54,6 +55,7 @@ that the app does not understand never stops it from starting.
 | `marketplaceAddress` | String, `https://` only | The catalog address the Marketplace uses. It is locked to this value; the person cannot change it. A value that is not https with a host is ignored. |
 | `disableExport` | Boolean | Hides Export (the document menu and the toolbar), Screenshot of a selection, "Copy page as text", "Save notebook as Markdown", the Copy button of Convert to text, and "Share samples" in the calculator trainer. Convert to text itself, Replace and Insert stay: they change the page inside the app. |
 | `requireAppLock` | Boolean | Requires the app lock. The person cannot switch it off. `false` switches it off and locks that switch. |
+| `disableRecording` | Boolean | Switches sound recording off. No recording can be started and the microphone is not asked for; recordings already in a notebook can still be played and deleted. |
 | `appLockDelay` | Integer, minutes | How long the app may be away before it asks for the device's check again. The choices are 0 (immediately), 1, 5 and 15. A value between them means the next shorter one (3 is 1), so the app never waits longer than asked, and a value above 15 means 15. The person's own delay is kept when it is stricter. |
 
 `disableExport` and `disableMarketplace` take effect in the app's screens at once; `disableExport` is also

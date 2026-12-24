@@ -356,3 +356,15 @@ private func release(
   #expect(layout.release(page: 1, startedAt: here, projected: here - 300, velocity: -100, zoom: 1) == .flip(page: 0, offset: 0))
   #expect(layout.release(page: 1, startedAt: here, projected: here + 120, velocity: 100, zoom: 1) == .stay(here))
 }
+
+@Test func thePlaceOfAPageThatIsShownIsOnThatPage() {
+  for (axis, sizes) in [(NotebookLayout.Axis.vertical, 5), (.horizontal, 5)] {
+    let pages = (0..<sizes).map { _ in Point(595, 842) }
+    let layout = NotebookLayout(pageSizes: pages, viewport: Point(834, 1210), axis: axis)
+    for index in pages.indices {
+      let anchor = layout.anchor(toShow: index)
+      #expect(anchor.index == index)
+      #expect(abs(layout.leadingEdge(of: anchor) - layout.offset(toShow: index)) < 0.001)
+    }
+  }
+}

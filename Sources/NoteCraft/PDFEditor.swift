@@ -216,12 +216,15 @@ import SwiftUI
         annotation.add(path)
         source.addAnnotation(annotation)
       }
+      // A folded sticky note is only its marker: what is written on it stays out of the PDF.
+      let folded = Set((page.notes ?? []).filter(\.isFolded).map(\.id))
+      func isFolded(_ owner: UUID?) -> Bool { owner.map(folded.contains) == true }
       for stroke in page.strokes.filter({ $0.tool == .highlighter })
-        + page.strokes.filter({ $0.tool != .highlighter }) where !stroke.isTape
+        + page.strokes.filter({ $0.tool != .highlighter }) where !stroke.isTape && !isFolded(stroke.note)
       {
         addInk(stroke, alpha: stroke.tool == .highlighter ? 0.3 : 1)
       }
-      for text in page.texts where abs(text.rotation ?? 0) < 0.0001 {
+      for text in page.texts where abs(text.rotation ?? 0) < 0.0001 && !isFolded(text.note) {
         let box = text.bounds
         let corners = [
           point(Point(box.x, box.y)), point(Point(box.x + box.width, box.y + box.height)),
@@ -285,8 +288,10 @@ import SwiftUI
       // and a strip that is peeled back is a tint.
       for strip in page.strokes where strip.isTape { addInk(strip, alpha: strip.isCover ? 1 : 0.2) }
       // Arbitrarily rotated text, images and fills need a vector appearance; keep interactive source annotations.
+      // Sticky notes are paper, drawn with the raster layer below the writing, which stays editable.
       if !page.images.isEmpty || page.strokes.contains(where: { $0.fillColor != nil })
         || page.texts.contains(where: { abs($0.rotation ?? 0) >= 0.0001 })
+        || !(page.notes ?? []).isEmpty
       {
         var visual = page
         visual.strokes = page.strokes.filter { $0.fillColor != nil }

@@ -27,7 +27,7 @@ struct LossyList<Element: Decodable>: Decodable {
 
 extension Notebook {
   private enum DecodeKeys: String, CodingKey {
-    case viewport, kind, id, title, pages, revision, outline
+    case viewport, kind, id, title, pages, revision, outline, recordings
   }
 
   public init(from decoder: Decoder) throws {
@@ -39,12 +39,13 @@ extension Notebook {
     pages = try c.decode([Page].self, forKey: .pages)
     revision = try c.decodeIfPresent(UInt64.self, forKey: .revision) ?? 0
     outline = try? c.decodeIfPresent(LossyList<OutlineEntry>.self, forKey: .outline)?.values
+    recordings = try? c.decodeIfPresent(LossyList<Recording>.self, forKey: .recordings)?.values
   }
 }
 
 extension Page {
   private enum DecodeKeys: String, CodingKey {
-    case id, paper, strokes, texts, images, backgroundPDF, backgroundPage, backgroundSize, bookmarked, links
+    case id, paper, strokes, texts, images, backgroundPDF, backgroundPage, backgroundSize, bookmarked, links, notes
   }
 
   public init(from decoder: Decoder) throws {
@@ -59,5 +60,6 @@ extension Page {
     backgroundSize = try c.decodeIfPresent(Point.self, forKey: .backgroundSize)
     bookmarked = try c.decodeIfPresent(Bool.self, forKey: .bookmarked) ?? false
     links = try? c.decodeIfPresent(LossyList<PageLink>.self, forKey: .links)?.values
+    notes = try? c.decodeIfPresent(LossyList<StickyNote>.self, forKey: .notes)?.values
   }
 }

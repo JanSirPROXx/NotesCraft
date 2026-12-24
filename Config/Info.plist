@@ -76,6 +76,12 @@
 	<string>Take photos and scan paper documents into a notebook.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>NotesCraft uses Face ID to unlock your notes after it was in the background.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record sound while you write, kept in the notebook. The microphone is used only while a recording runs.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

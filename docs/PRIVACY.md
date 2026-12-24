@@ -34,6 +34,12 @@ the pictures you select and does not get access to the rest of your library.
 the device is locked and left out of backups. It is placed on a page only when you choose to, and
 **Manage signature** deletes it.
 
+**Search inside documents.** So that the library can search all your documents at once, NotesCraft keeps a copy of
+their text (typed text, the text of PDFs and of text files) in the app's own storage on your device, outside the
+folder you chose. It is made on your device, never sent anywhere, left out of backups, and on an iPhone or iPad encrypted
+while the device is locked. The text of a document that you delete goes with it. **Settings, Search inside documents**
+switches this off and deletes the copy.
+
 **Search in handwriting.** So that search can find what you wrote by hand, NotesCraft reads the handwriting of
 the notebooks, whiteboards and annotated PDFs you open. This happens on your device, with the text recognition
 that is part of the system; neither your ink nor the words are sent anywhere. The words that were read, and their
@@ -47,6 +53,12 @@ saved, NotesCraft keeps a copy of that document in the app's own storage on your
 you chose. The copy is offered to you again when you open the app; you can restore it as a new document or
 delete it. It is removed when that writing is saved normally. Copies are not sent anywhere.
 
+**Recordings.** Sound is recorded only when you start a recording in a notebook, and it stops when you stop it.
+The microphone is asked for the first time you start one. The recording is stored in the notebook, in the same
+folder as the notebook (and therefore in iCloud Drive or another provider you chose), and it is kept in the app's
+own storage on the device until it is in the notebook. NotesCraft sends nothing anywhere and makes no transcription:
+no speech is recognised, and no sound leaves the device unless you share the audio yourself through the share sheet.
+
 **Settings.** Preferences such as the selected pen, colours, scribble and layout options, and your
 last reading position in each document are kept in the app's local settings on the device.
 
@@ -55,13 +67,14 @@ NotesCraft shows your notes again. NotesCraft receives only the result of that c
 data. The app lock hides the notes on the screen; it does not encrypt them.
 
 **Organisation settings.** If an organisation manages NotesCraft, its device management can set the
-Marketplace on or off, its address, whether export is offered, and the app lock. The device gives these
+Marketplace on or off, its address, whether export is offered, the app lock, and whether sound can be recorded. The device gives these
 values to NotesCraft, which reads them on the device and does not send them anywhere. See docs/ENTERPRISE.md.
 
 **Outline and links.** The outline, the links on your pages and the notebook they point to are stored in the notebook
 file, in your folder, like the rest of the page. The index behind Open Quickly lives in memory while its sheet is open
 and is never written to disk. Addresses (`notescraft://`) are made and read on this device; the app sends nothing. A web
 link opens in your browser when you follow it, and nothing is fetched by the app itself.
+Sticky notes are part of the notebook file, like the ink and typed text on the page. They are not sent anywhere and nothing about them is kept outside the document.
 
 ## Marketplace
 

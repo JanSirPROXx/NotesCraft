@@ -117,6 +117,21 @@ Rules that hold the feature together:
 - Training data comes from normal notes, never from a screen that asks for samples and never from recording anything extra: *Export handwriting* (Settings ▸ Storage, `HandwritingExport.swift`, Core `HandwritingSamples`) writes the pen paths of chosen documents into one file, and `scripts/symbols` (`notebook_strokes.py`, `goodnotes_symbols.py`, `symbol_sheets.py`, then `train_symbols.py --mine`) cuts, labels and trains (docs/CALCULATOR.md, "Daten aus normalem Schreiben"). Such an export is somebody's notes: keep it, the sheets and `reader.json` out of the repository.
 - A calculation that cannot be read ends as `?` and is corrected by a finger tap on it (Pencil-only on) or Selection ▸ Edit calculation; the correction is kept as a sample. UI tests use `--ui-test-calculator-reading=<expression>` to give a reading and `--ui-test-no-recognizer` for none.
 
+## Recordings
+
+Sound recorded with the notes. The microphone is in the top bar (`RecordingButton`), the pill and the one-time line are `RecordingHost`/`RecordingPill` (RecordingViews.swift), the list with playback is `RecordingsSheet`. `RecordingController` (main actor) owns one recording from the first tap to the audio being in the package; `RecordingWriter` writes the buffers on its own queue; `RecordingPlayer` plays from the package. Core `Recording.swift` has the model (`Recording`, `StrokeMark`, `RecordingFiles`, `RecordingJournal`).
+
+Rules that hold the feature together:
+- Audio is never in `NotebookPackage.assets` and never in memory with the document. It is `audio/<id>.aac` beside `assets/`, and a save never touches it (`PackageStore.update` only rewrites `assets/` and the manifest). Files are moved into the package with coordination (`RecordingFiles.attach`), off the main actor.
+- The format is ADTS AAC (`.aac` through AVAudioFile). CAF or M4A keep their index until they are closed and read as empty after a crash; ADTS is readable mid-write (`RecordingWriterTests.unfinishedFileStillOpensWithTheAudioWritten`). Keep it that way.
+- While it runs, the recording is a journal and an audio file in `Application Support/Recordings`, rewritten as marks arrive. A leftover is offered when its notebook opens (`RecordingController.leftovers`); audio in `audio/` that no recording lists (an older build saved the notebook) is offered the same way (`RecordingFiles.unlisted`). Nothing is deleted without the question.
+- The microphone is only `MicrophoneSource`, and `makeRecordingSource()` returns the synthetic tone on the simulator and with `--ui-test-audio` (DEBUG). Never record a real room in a test or on a simulator.
+- Marks: each stroke committed while recording gets `recorder.noteStrokes` (Workspace `onStroke`) with the writer's clock (`RecordingWriter.seconds`, the audio given to the file). A stroke keeps its first mark; erased strokes keep theirs so an undo brings the moment back. A stroke without a mark is ink from before the recording and is always shown.
+- The recordings list is not in the undo history: undo and redo keep `notebook.recordings` as it is now (Workspace `undo`/`redo`). Change it only through `RecordingEdit.update`, which bumps the revision.
+- Every AVAudioSession call is in `AudioSessionControl` behind `#if os(iOS)`: the package also compiles `Sources/NoteCraft` for macOS (`swift test`).
+- The managed switch is `ManagedConfiguration.disableRecording` (`ManagedSettings.recordingDisabled`); sharing a recording is hidden by `exportDisabled`.
+- Playback over the page (`PlaybackViews.swift`): `PlaybackIndex` (Core) answers crossings by binary search; later ink is faded through `displayPage` (`playbackDimmed`), so the tile cache sees it like any page change. Only the crossings of the playhead change the set; the position is not observed by the canvas. Tap-on-stroke jump is not done yet (docs/GUIDE.md, "Recording sound").
+
 ## Search in handwriting
 
 The pages of open documents are read in the background and the words are searched; how, how well and why are in docs/HANDWRITING.md. Pieces: Core `Handwriting.swift` (words, `PageReading`, `Handwriting.fingerprint`, the matching) and `HandwritingStore.swift` (an actor, one file per document in the app's container); the app has `HandwritingReader.swift` (`HandwritingRecognizing`, Vision), `HandwritingIndex.swift` (when a page is read) and `HandwritingViews.swift`.
@@ -131,6 +146,16 @@ Rules that hold the feature together:
 - Text out of it: `HandwritingConvert.swift` (a selection), `HandwritingTranscript.swift` (copy a page, Markdown of a notebook), Core `HandwritingText.swift` (reading order, size of the text box, Markdown).
 - UI tests: `--ui-test-handwriting=<words>` gives the reading; Vision is not run.
 
+## Search of the library
+
+`LibraryIndex` (app) keeps the text of every document of the storage folder in `LibraryTextStore` (Core `LibraryText.swift`: an actor, one file per document with the text and the same text folded for comparing). `LibraryListing.swift` lists the folder and reads a notebook's typed text without decoding its ink; `LibraryReader` adds the text of PDFs. `VaultController.search(library:)` puts it together with the hits in the handwriting (`LibraryHit.merged`), `LibraryHits.swift` shows them.
+
+- A document is known by its path and `LibraryStamp` (date and size). Whoever saves, moves or deletes a document reports nothing: `lookThroughLibrary` compares the folder again when the library is shown or the app comes to the front.
+- Nothing is downloaded (`LibraryListing.isHere`), nothing is read while somebody writes, in the background, on a hot device or in Low Power Mode.
+- What tape hides is left out, as everywhere. New kinds of text in a notebook have to be added to `NotebookText`.
+- A search must stay well under the time between two letters with 2000 documents (`twoThousandDocumentsAreSearchedBetweenTwoLetters`): look through the folded bytes, never decode.
+- UI tests: `--ui-test-documents` puts a PDF and a Markdown file into the fresh storage folder.
+
 ## Tape
 
 A strip of tape hides what is under it until it is tapped (study by covering the answer). Core `Tape.swift` has the model (`Tape`, `TapePattern`, `Stroke.tape(along:…)`, `tapeCovers`, `Page.toggleTape`), `TapeRendering.swift` draws it and `TapeControls.swift` has the swatch and the pattern picker; the tool's state is in `Workspace.swift` like every other tool's.
@@ -143,6 +168,20 @@ Rules that hold the feature together:
 - A tap peels or covers: with the tape tool (Pencil, or a finger through `fingerTapped` when the finger does not ink) and in read-only mode, where a tap that hits no strip follows a link as before. The toggle is an `edit` with a coalescing key, so a round of peeking is one undo step. Never toggle from two paths for one touch: it would cover the strip again.
 - A strip changes pixels only inside its bounds and is not part of a pencil run, so `PageDiff` reports its area also on a page with pencil ink.
 - Peeling and covering fade (`DrawingView.fadeToggledTape`): the old picture of the tiles is copied into a layer above them before they are drawn again, and fades out. It is a layer animation only; nothing is repainted per frame.
+
+## Sticky notes
+
+A sticky note is paper on a page that holds its own writing. Core `StickyNotes.swift` has the model (`StickyNote`, `Page.notes`, `Stroke.note`, `TextBox.note`), the hit tests (`openNote(at:)`, `noteMarker(at:)`, `owner(startingAt:)`), `moveNote`, `setNoteFolded`, `deleteNote`; `StickyNoteRendering.swift` draws the paper, the folded marker and the turned corner; `Workspace.tapNote` folds and opens; placing is `noteArmed` (Shapes palette, then one tap).
+
+Rules that hold the feature together:
+- Ownership is stored on what is written: pen ink whose first sample lies on an open note gets `note` when it is committed (`onStroke`), a text box gets it when it is committed (`owner(startingAt:)`). A note's writing lies above the page's own ink and under tape; `renderContent` draws it in the note pass, never in the page's ink run.
+- A folded note hides its writing everywhere the page is drawn: tiles, page cache, PDF (`PDFEditor` leaves folded children out of the annotations) and final copy. `PageDiff` redraws the paper and the writing of a changed note, in both places it was and is.
+- A note is in the file as optional keys only (FORMAT.md). An old build shows the writing without the paper; no key is written for a page without notes.
+- Selection: a tap on an open note's paper selects the note (`objectID`); `Editing.translate`, `transform` and `selectionBounds` take the writing of selected notes along (`writingOf`), delete removes it with the note (`Page.deleteNote`), the selection bar's note-paper menu (`StickyNotePaperMenu`, StickyNoteMenu.swift) holds the five paper colours and fold/open.
+- Covered items (`Page.coveredStrokeIDs`, `coveredTextIDs`): the writing of a folded note and page ink or text under an open note's paper. The eraser (`Editing.erase(…, covered:)`), scribble to erase, the lasso and taps work on `Page.uncoveredView` or skip them; the eraser keeps covered ink as it is.
+- Ink that meets a note is drawn again with the tiles (`goesUnderTape`), so the finished page matches a full redraw (`PageCacheWorker` test).
+- Duplicating a page gives its notes new ids (`renewingNoteIDs`); pasted ink and text are page ink.
+- Not built yet: search highlighting that skips covered text, touch-and-hold on a note, copy and paste of a note.
 
 ## Laser pointer, ruler, steadied highlighter
 

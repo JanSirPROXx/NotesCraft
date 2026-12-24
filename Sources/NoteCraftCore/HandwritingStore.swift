@@ -173,7 +173,7 @@ public actor HandwritingStore {
 
   // The pages of the storage's documents that match, the sure ones first.
   public func search(
-    _ query: HandwritingQuery, storage: String, documents: URL, limit: Int = 60
+    _ query: HandwritingQuery, storage: String, documents: URL, limit: Int = 400
   ) -> [HandwritingHit] {
     var sure: [HandwritingHit] = []
     var possible: [HandwritingHit] = []

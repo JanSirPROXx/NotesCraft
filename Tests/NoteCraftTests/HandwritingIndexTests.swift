@@ -250,9 +250,10 @@ private func ink(_ word: String, at y: Double = 100) -> Stroke {
   await desk.vault.duplicate(renamed)
   #expect(await desk.library("budget").count == 2)
 
-  let hits = await desk.library("budget")
+  let hits = await desk.vault.search(library: "budget")
   let hit = try #require(hits.first)
-  await desk.vault.open(hit, query: "budget")
+  #expect(hit.pages.map(\.source) == [.handwriting] && hit.pages.first?.match == "Budget")
+  await desk.vault.open(hit, at: hit.pages.first, query: "budget")
   let opened = try #require(desk.vault.active)
   #expect(opened.currentPageIndex == 2 && opened.searchRequest == "budget" && !desk.vault.showLibrary)
 
@@ -262,7 +263,7 @@ private func ink(_ word: String, at y: Double = 100) -> Stroke {
   #expect(await desk.library("budget").isEmpty)
   let left = try FileManager.default.subpathsOfDirectory(atPath: desk.indexFolder.path)
   #expect(!left.contains { $0.hasSuffix(".json") })
-  await desk.vault.open(hit, query: "budget")
+  await desk.vault.open(hit, at: hit.pages.first, query: "budget")
   #expect(desk.vault.error != nil, "it says that the document is gone")
 }
 
