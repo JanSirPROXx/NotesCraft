@@ -17,9 +17,13 @@ final class VaultUITests: XCTestCase {
     }
     XCTAssertTrue(localStorage.waitForExistence(timeout: 30), app.debugDescription)
     localStorage.tap()
-    app.buttons["New Folder"].tap()
     let field = app.textViews["DOC.inlineRenameField"]
-    XCTAssertTrue(field.waitForExistence(timeout: 10))
+    // The system's picker needs its time on a slow machine, or does not listen yet to the first tap.
+    for _ in 0..<2 where !field.exists {
+      app.buttons["New Folder"].tap()
+      if field.waitForExistence(timeout: 40) { break }
+    }
+    XCTAssertTrue(field.exists, app.debugDescription)
     let folderName = "NoteCraft Test " + UUID().uuidString.prefix(8)
     field.typeText(
       String(
@@ -732,6 +736,7 @@ final class VaultUITests: XCTestCase {
     app.buttons["More"].tap()
     XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
     capture(app, name: "Document menu")
+    XCTAssertTrue(app.buttons["Settings"].isHittable, "the last entry is on screen, not cut off")
     XCTAssertFalse(app.descendants(matching: .any)["Draw and hold for shapes"].firstMatch.exists)
     XCTAssertFalse(app.descendants(matching: .any)["Apple Pencil only"].firstMatch.exists)
     app.buttons["Settings"].tap()

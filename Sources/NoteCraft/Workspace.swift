@@ -742,8 +742,9 @@ struct Workspace: View {
       selection.formIntersection(ids)
     }
   }
-  // What a notebook can do, short enough to fit an 11-inch iPad without scrolling: what goes onto the page and
-  // what makes something else of the notebook are menus of their own.
+  // What a notebook can do. The system shows about twelve entries on an 11-inch iPad and cuts off the rest without
+  // a hint, so there are at most eleven: what belongs to one page, what goes onto it and what makes something else
+  // of the notebook are menus of their own.
   private func documentMenu(_ key: ToolBarKey) -> some View {
     Menu {
       Button("Rename notebook", systemImage: Icon.name("pencil")) {
@@ -752,15 +753,14 @@ struct Workspace: View {
       }
       Button("Navigate document", systemImage: Icon.name("list.bullet")) { navigator = true }
         .accessibilityIdentifier("documentNavigatorMenu")
-      Button(
-        isOutlined(page) ? "Remove from outline" : "Add page to outline",
-        systemImage: Icon.name("list.bullet.indent")
-      ) { toggleOutline(activePage) }
-      Button("Copy link to this page", systemImage: Icon.name("link")) {
-        if let session = vault?.active {
-          AddressLinks.copyLink(to: session, root: vault?.root, page: activePage + 1)
+      Divider()
+      pageMenu(key)
+      insertMenu(key)
+      if key.pdfPage {
+        Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
+          pdfForms = true
         }
-      }.disabled(vault?.active == nil)
+      }
       Divider()
       Button("Study", systemImage: Icon.name("rectangle.on.rectangle.angled")) { studySheet = true }
         .accessibilityIdentifier("studyMenu")
@@ -773,32 +773,43 @@ struct Workspace: View {
       Button("Timer", systemImage: Icon.name("timer")) { NoteTimer.shared.show() }
         .accessibilityIdentifier("timerMenu")
       Divider()
-      insertMenu(key)
-      Button("Add page", systemImage: Icon.name("plus")) { templateSheet = true }
-      Button("Paper background", systemImage: Icon.name("square.grid.3x3")) { paperSheet = true }
-        .disabled(key.pdfPage)
-      if key.pdfPage {
-        Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
-          pdfForms = true
-        }
-      }
-      Divider()
       if key.exportAllowed {
         Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
           .accessibilityIdentifier("exportMenu")
       }
       saveAsMenu(key)
       Button("Settings", systemImage: Icon.name("gearshape")) { appSettings = true }
-      Button("Delete current page", role: .destructive) {
+    } label: {
+      Symbol("ellipsis").font(.theme(20)).hitTarget()
+    }
+    .accessibilityLabel("More")
+  }
+  // What concerns the page being read.
+  private func pageMenu(_ key: ToolBarKey) -> some View {
+    Menu {
+      Button("Add page", systemImage: Icon.name("plus")) { templateSheet = true }
+      Button("Paper background", systemImage: Icon.name("square.grid.3x3")) { paperSheet = true }
+        .disabled(key.pdfPage)
+      Divider()
+      Button(
+        isOutlined(page) ? "Remove from outline" : "Add page to outline",
+        systemImage: Icon.name("list.bullet.indent")
+      ) { toggleOutline(activePage) }
+      Button("Copy link to this page", systemImage: Icon.name("link")) {
+        if let session = vault?.active {
+          AddressLinks.copyLink(to: session, root: vault?.root, page: activePage + 1)
+        }
+      }.disabled(vault?.active == nil)
+      Divider()
+      Button("Delete current page", systemImage: Icon.name("trash"), role: .destructive) {
         if notebook.pages.count > 1 {
           edit { $0.notebook.pages.remove(at: activePage) }
           activePage = min(activePage, notebook.pages.count - 1)
         }
       }.disabled(key.singlePage)
     } label: {
-      Symbol("ellipsis").font(.theme(20)).hitTarget()
-    }
-    .accessibilityLabel("More")
+      Label("Page", systemImage: Icon.name("doc"))
+    }.accessibilityIdentifier("pageMenu")
   }
   private func insertMenu(_ key: ToolBarKey) -> some View {
     Menu {
