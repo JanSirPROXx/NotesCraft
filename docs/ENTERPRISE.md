@@ -11,6 +11,7 @@ The published privacy policy is [PRIVACY.md](PRIVACY.md); this page does not rep
 | Notebooks, whiteboards, Markdown notes, imported PDFs and images | The storage folder the person chose: on the iPad, in iCloud Drive, or in another provider the Files app shows | Anyone with access to that folder: the person, other apps the person allows, the provider, and Files |
 | Recovery copies (see below) | The app's own container on the iPad, in `Application Support/NotesCraft/Recovery`. Not in the storage folder | Only NotesCraft, and the iPad's own backup if it is enabled for the device |
 | Words read from handwriting, for the search (on by default; the person can switch it off, which deletes them) | The app's own container, in `Application Support/NotesCraft/Handwriting`, with complete file protection and left out of backups. Never in the storage folder or in a notebook | Only NotesCraft |
+| Study progress of tape cards (which cards were answered and when they are due; never in the notebook) | The app's own container, in `Application Support/NotesCraft/Study`. Included in device backups | Only NotesCraft |
 | Marketplace index and downloaded packs | The app's own container, in `Application Support/NotesCraft/Marketplace` | Only NotesCraft |
 | Calculator pen samples (only if the person saves them) | The app's own container | Only NotesCraft, and "Share samples" if export is allowed |
 | The drawn signature (only if the person makes one) | The app's own container, encrypted while the device is locked and left out of backups | Only NotesCraft |

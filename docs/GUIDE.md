@@ -120,6 +120,8 @@ writing it hid stays, a peeled strip lets the eraser through to the writing. Str
 recolored and deleted with the lasso, and "Remove all tape on this page" is in the tool's
 settings. An exported PDF shows what the notebook shows: covered stays covered.
 
+**Study.** A strip of tape is also a card. Open the notebook's ⋯ menu and choose *Study*: the strips that are due come one after the other. The card shows the page around its strip, large, with every strip covered. A tap on it or *Show answer* peels the asked strip back; then *Again*, *Hard*, *Good* or *Easy*, each with the time until the card comes back (*Again* ten minutes, the others days, from the morning of the day they are due). Space and 1 to 4 on a keyboard do the same. *Again* brings the card back a few cards later in the same sitting. The sitting ends with a short summary and the time until the next card is due. When nothing is due, *Study everything anyway* goes through all cards; that does not change their schedule. Peeling a strip by hand is still just reading and never counts as an answer. The schedule is SM-2 with a spread for the first answers, see [AGENTS.md](../AGENTS.md#study). The progress is kept on this device only and is not in the notebook.
+
 Infinite scrolling (Settings, off by default) turns a notebook into one continuous vertical
 sheet: pages join without gaps, and a blank page is quietly appended below as soon as the last
 page holds anything, so writing never runs out of room. Page zoom is disabled in this mode.

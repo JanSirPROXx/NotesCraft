@@ -42,6 +42,8 @@ part of the notebook, so sharing a notebook does not share them, they are left o
 iPad they are encrypted while the device is locked. They go away when you move the document to the trash or it is
 no longer in your folder. **Settings, Find handwriting** switches the reading off and deletes everything that was read.
 
+**Study progress.** The study of tape cards keeps, for each notebook you have studied on this device, which cards were answered and when they are due. It is kept in the app's own storage on your device, outside the folder you chose, not in the notebook, so sharing a notebook does not share it. It is included in device backups, because it is your progress and cannot be made again. Deleting the notebook does not delete it; it is only ever read and written by the app.
+
 **Recovery copies.** If saving a document fails, or the app leaves the screen with a document that is not
 saved, NotesCraft keeps a copy of that document in the app's own storage on your device, outside the folder
 you chose. The copy is offered to you again when you open the app; you can restore it as a new document or
