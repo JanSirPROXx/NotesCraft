@@ -296,6 +296,9 @@ public struct TextBox: Codable, Equatable, Identifiable, Sendable {
   public var boxWidth: Double?
   public var rotation: Double?
   public var calculation: CalculationLink?
+  // Formatting (TextFormatting.swift). Optional: a plain box encodes as before, and an older build reads `text`.
+  public var runs: [TextRun]?
+  public var paragraphs: [TextParagraph]?
   public var layoutBounds: Rect {
     let width = max(1, boxWidth ?? 280)
     let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
