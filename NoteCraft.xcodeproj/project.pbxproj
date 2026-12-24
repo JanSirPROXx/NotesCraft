@@ -33,6 +33,7 @@
 		1A9A62E22904BC2769F4D6C1 /* HandwritingSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471C47EEDCB68B518D4575B2 /* HandwritingSamples.swift */; };
 		1AEE0700C97420F832D4E178 /* RedrawGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB7205E29475EF8008042563 /* RedrawGate.swift */; };
 		1B974C057F8DABA631C1EE8E /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06224446505127FB574CE719 /* CoreTests.swift */; };
+		1D9400800A56EB2B7647DDE6 /* StudySitting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F916969E1E6BFF9AE820F5A /* StudySitting.swift */; };
 		1FE84FBE7D1AB3ADF697CDB6 /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296E94926C25A3ADEF5E4052 /* Reading.swift */; };
 		23B83FD9F52EB60AAB14A324 /* QuickBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E29D5CFE38AB19018FD578 /* QuickBar.swift */; };
 		244957FB1659F088F082F35F /* NoteCraftCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4B40F8C2E15CFA183B980586 /* NoteCraftCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -107,6 +108,7 @@
 		7A338AABE332B7C4357F39EF /* CalculatorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8F3119186D91CBCC5012A10 /* CalculatorUITests.swift */; };
 		7A3E64B70B987982AF7ABC23 /* Scrubber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9108854B56A21A71CB5B4632 /* Scrubber.swift */; };
 		7B4D2CD2BE2F996C66995826 /* SymbolRaster.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6622A50AFFFA9AEAA00E6A16 /* SymbolRaster.swift */; };
+		7CDBC3D47D5D08DB51B8884F /* StudyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B42B2A20F51124387F08B77 /* StudyUITests.swift */; };
 		7D7EA6D71C672EF446B68D67 /* PageDiff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15AC7B4093AC8F2D1AD542A0 /* PageDiff.swift */; };
 		7D9E69AA9178F553ED871C19 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6960766F817D650E65C20FB /* AppLock.swift */; };
 		7DABD64630190458F73E0643 /* ScrubberTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DDBBDC3CA309B61BBDF4E16 /* ScrubberTests.swift */; };
@@ -380,6 +382,7 @@
 		685AB1BE5777E25C14D8C07E /* HandwritingExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingExport.swift; sourceTree = "<group>"; };
 		6961F7917F77CAD924567EC6 /* NativeCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCanvas.swift; sourceTree = "<group>"; };
 		69C81A1371C137C9ED3FAAF4 /* StudyCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyCards.swift; sourceTree = "<group>"; };
+		6B42B2A20F51124387F08B77 /* StudyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyUITests.swift; sourceTree = "<group>"; };
 		6DA4764446FA8FB1BDC5D743 /* TapeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapeUITests.swift; sourceTree = "<group>"; };
 		6E7AC1E4317915212BA63D60 /* PageTileInkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTileInkTests.swift; sourceTree = "<group>"; };
 		704B356F6C77BBA22D058607 /* HandwritingIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingIndex.swift; sourceTree = "<group>"; };
@@ -399,6 +402,7 @@
 		8DFF298F863075A387BD1348 /* Editing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editing.swift; sourceTree = "<group>"; };
 		8EB691A35EE32688ACB97A35 /* InkReplaySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkReplaySheet.swift; sourceTree = "<group>"; };
 		8F75B43EEABA83D75C3FEBF2 /* RealPageAuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealPageAuditTests.swift; sourceTree = "<group>"; };
+		8F916969E1E6BFF9AE820F5A /* StudySitting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudySitting.swift; sourceTree = "<group>"; };
 		90425B2957CBA85E2414F61B /* WorkFeaturesUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkFeaturesUITests.swift; sourceTree = "<group>"; };
 		907A3C2D72335907F6C88AEF /* InkSmootherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkSmootherTests.swift; sourceTree = "<group>"; };
 		9108854B56A21A71CB5B4632 /* Scrubber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scrubber.swift; sourceTree = "<group>"; };
@@ -665,6 +669,7 @@
 				1C9813A10A49C979EBB25CF3 /* PageInsertUITests.swift */,
 				0F4C8BFD47E8EEBD9510B9FB /* ScreenshotTour.swift */,
 				F467DAC59CB453ADB461091E /* ShapeDrawingUITests.swift */,
+				6B42B2A20F51124387F08B77 /* StudyUITests.swift */,
 				384788782D9C2B4A1449EDFF /* TabUITests.swift */,
 				6DA4764446FA8FB1BDC5D743 /* TapeUITests.swift */,
 				911FC0224D1D27A338273032 /* TrainerUITests.swift */,
@@ -782,6 +787,7 @@
 			children = (
 				E3DFA1D6065EF67466E3B0F6 /* SpacedRepetition.swift */,
 				69C81A1371C137C9ED3FAAF4 /* StudyCards.swift */,
+				8F916969E1E6BFF9AE820F5A /* StudySitting.swift */,
 				2E484142739BFDA39650524F /* StudyStore.swift */,
 			);
 			path = Study;
@@ -1109,6 +1115,7 @@
 				70983F5CE1C7B37D2D003C68 /* Storage.swift in Sources */,
 				98218D6B5E5E03BCF318D0BE /* StrokeCapture.swift in Sources */,
 				67440EC71BCC75DDBADBFB27 /* StudyCards.swift in Sources */,
+				1D9400800A56EB2B7647DDE6 /* StudySitting.swift in Sources */,
 				DB35CB42039CAA81E53F91A9 /* StudyStore.swift in Sources */,
 				F37A889FD2FF7D7F3C263230 /* SymbolClassifier.swift in Sources */,
 				6F3BD3BB6DA25666D01D1146 /* SymbolNet.swift in Sources */,
@@ -1224,6 +1231,7 @@
 				0BA2E3D90A8BC321067A382D /* PageInsertUITests.swift in Sources */,
 				A248374E0E106BE73B0A15EC /* ScreenshotTour.swift in Sources */,
 				1354687C28266D4B92D5D5E2 /* ShapeDrawingUITests.swift in Sources */,
+				7CDBC3D47D5D08DB51B8884F /* StudyUITests.swift in Sources */,
 				186A14C68451A85DF4756CD4 /* TabUITests.swift in Sources */,
 				AF60D3D88654349D3A601EC0 /* TapeUITests.swift in Sources */,
 				D4B14A325D2B8033796B430F /* TrainerUITests.swift in Sources */,

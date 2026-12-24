@@ -20,31 +20,40 @@ import Observation
   @ObservationIgnored private let assets: [String: Data]
   @ObservationIgnored private let store: StudyStore
   @ObservationIgnored private var generation = 0
+  // The saves of the answers, one after the other, so the newest record is the one that stays.
+  @ObservationIgnored private var saving: Task<Void, Never>?
 
   let cramming: Bool
-  let queue: [StudyCard]
+  private(set) var sitting: StudySitting
   private(set) var record: StudyRecord
-  private(set) var position = 0
   private(set) var revealed = false
   private(set) var picture: Picture?
   private(set) var pictureFailed = false
-  // Answered cards by grade. Cards that were gone through while cramming are counted in `reviewed` only.
+  // Set when a record could not be written: the progress of this sitting is not kept then.
+  private(set) var saveFailed = false
+  // Answered cards by grade (not while cramming).
   private(set) var answers: [StudyAnswer: Int] = [:]
-  private(set) var reviewed = 0
+
+  var queue: [StudyCard] { sitting.queue }
+  var position: Int { sitting.position }
+  var reviewed: Int { sitting.reviewed }
+  var remaining: Int { sitting.remaining }
+  var finished: Bool { sitting.finished }
+  var current: StudyCard? { sitting.current }
 
   private init(
-    pages: [Page], assets: [String: Data], store: StudyStore, record: StudyRecord, queue: [StudyCard],
+    pages: [Page], assets: [String: Data], store: StudyStore, record: StudyRecord, sitting: StudySitting,
     cramming: Bool
   ) {
     self.pages = pages
     self.assets = assets
     self.store = store
     self.record = record
-    self.queue = queue
+    self.sitting = sitting
     self.cramming = cramming
   }
 
-  // Reads the record of the notebook, takes its strips and makes the queue: what is due now, or every card
+  // Reads the record of the notebook, takes its strips and makes the sitting: what is due now, or every card
   // when cramming. Cramming does not change the schedule.
   static func make(
     _ source: StudySource, cramming: Bool, store: StudyStore, now: Date = Date()
@@ -54,19 +63,18 @@ import Observation
     var record =
       await store.resolve(notebookID: notebook.id, path: source.path, exists: source.exists)
       ?? StudyRecord(notebookID: notebook.id, path: source.path, title: notebook.title)
+    var failed = false
     if record.update(path: source.path, title: notebook.title, cards: cards) {
-      try? await store.save(record)
+      do { try await store.save(record) } catch { failed = true }
     }
     let queue = cramming ? cards : StudyDeck.queue(record, cards: cards, at: now)
     let session = StudySession(
-      pages: notebook.pages, assets: source.assets, store: store, record: record, queue: queue,
-      cramming: cramming)
+      pages: notebook.pages, assets: source.assets, store: store, record: record,
+      sitting: StudySitting(queue: queue), cramming: cramming)
+    session.saveFailed = failed
     session.loadPicture()
     return session
   }
-
-  var current: StudyCard? { position < queue.count ? queue[position] : nil }
-  var finished: Bool { !queue.isEmpty && position >= queue.count }
 
   // The earliest time a card of this notebook is due again, after `now`; nil when none is waiting.
   func nextDue(after now: Date = Date()) -> Date? {
@@ -83,44 +91,52 @@ import Observation
     revealed = true
   }
 
-  // Records a grade (not while cramming) and goes on to the next card.
+  // Records a grade (not while cramming) and goes on. "Again" puts the card back into this sitting.
   func answer(_ grade: StudyAnswer, at now: Date = Date()) {
     guard revealed, let card = current else { return }
-    reviewed += 1
     if !cramming {
       answers[grade, default: 0] += 1
       record.answer(grade, card: card.strokeID, at: now)
-      let snapshot = record
-      let store = store
-      Task {
-        try? await store.save(snapshot)
-        StudyIndex.shared.refresh()
-      }
+      save()
     }
-    advance()
+    sitting.next(again: grade == .again && !cramming)
+    revealed = false
+    loadPicture()
   }
 
   // Cramming: the card is only looked at, so it goes on without a grade.
   func skipGrading() {
     guard revealed, current != nil else { return }
-    reviewed += 1
-    advance()
-  }
-
-  // Moves on to the next card and starts drawing it. The picture is drawn off the main actor; a card that is
-  // left before it is ready is not shown.
-  func advance() {
-    position += 1
+    sitting.next(again: false)
     revealed = false
     loadPicture()
+  }
+
+  // Each save waits for the one before it, so the newest snapshot is written last. A failure is shown once it
+  // is known, because the progress is lost otherwise.
+  private func save() {
+    let snapshot = record
+    let store = store
+    let previous = saving
+    saving = Task { [weak self] in
+      await previous?.value
+      do {
+        try await store.save(snapshot)
+        StudyIndex.shared.refresh()
+      } catch {
+        self?.saveFailed = true
+      }
+    }
   }
 
   func loadPicture() {
     picture = nil
     pictureFailed = false
     generation += 1
-    guard let card = current, let page = pages.indices.contains(card.pageIndex) ? pages[card.pageIndex] : nil
-    else { return }
+    guard let card = current, pages.indices.contains(card.pageIndex) else {
+      return
+    }
+    let page = pages[card.pageIndex]
     let assets = assets
     let ticket = generation
     Task {
@@ -133,9 +149,10 @@ import Observation
     }
   }
 
-  // The question and the answer of a card, drawn from the page around its strip. Every strip is covered
-  // except the one asked about when it is revealed. The band is the full width of the page, so the line above
-  // and below stay readable.
+  // The question and the answer of a card, drawn from the page around its strip. Every strip is covered except
+  // the one asked about when it is revealed. The band is the strip's height plus `margin` on both sides, limited
+  // to the page; across, it is the strip plus `margin`, so a whiteboard or a very wide page gives the line and
+  // not the whole width.
   nonisolated static func render(page: Page, strip: UUID, assets: [String: Data]) -> Picture? {
     guard let stroke = page.strokes.first(where: { $0.id == strip }), stroke.isTape else { return nil }
     var covered = page
@@ -145,11 +162,13 @@ import Observation
       answered.strokes[index].tape?.revealed = true
     }
     let size = page.dimensions
-    let middle = stroke.bounds.y + stroke.bounds.height / 2
-    let top = max(0, middle - band)
-    let bottom = min(size.y, middle + band)
-    guard bottom > top, size.x > 0 else { return nil }
-    let bounds = Rect(x: 0, y: top, width: size.x, height: bottom - top)
+    let box = stroke.bounds
+    let left = max(0, box.x - margin)
+    let right = min(size.x, box.x + box.width + margin)
+    let top = max(0, box.y - margin)
+    let bottom = min(size.y, box.y + box.height + margin)
+    guard right > left, bottom > top else { return nil }
+    let bounds = Rect(x: left, y: top, width: right - left, height: bottom - top)
     guard let questionData = try? PageRenderer.screenshot(covered, assets: assets, bounds: bounds),
       let answerData = try? PageRenderer.screenshot(answered, assets: assets, bounds: bounds),
       let question = decode(questionData), let answer = decode(answerData)
@@ -157,8 +176,8 @@ import Observation
     return Picture(covered: question, revealed: answer)
   }
 
-  // Half the height of the picture, in points of the page.
-  nonisolated static let band = 110.0
+  // Points of page around the strip on each side: the line above and below, and a little across.
+  nonisolated static let margin = 60.0
 
   nonisolated private static func decode(_ data: Data) -> CGImage? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }

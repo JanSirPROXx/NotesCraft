@@ -190,3 +190,52 @@ struct SpacedRepetitionTests {
     #expect(back == record)
   }
 }
+
+@Suite("Study sitting")
+struct StudySittingTests {
+  private func cards(_ count: Int) -> [StudyCard] {
+    (0..<count).map { StudyCard(notebookID: UUID(), pageID: UUID(), pageIndex: $0, strokeID: UUID()) }
+  }
+
+  @Test("Cards are asked in turn and the sitting ends with the last one")
+  func inTurn() {
+    let deck = cards(3)
+    var sitting = StudySitting(queue: deck)
+    var asked: [UUID] = []
+    while let card = sitting.current {
+      asked.append(card.strokeID)
+      sitting.next(again: false)
+    }
+    #expect(asked == deck.map(\.strokeID))
+    #expect(sitting.finished)
+    #expect(sitting.remaining == 0)
+    #expect(sitting.reviewed == 3)
+  }
+
+  @Test("A card answered Again comes back in the same sitting, after a few cards")
+  func relearning() {
+    let deck = cards(2)
+    var sitting = StudySitting(queue: deck)
+    sitting.next(again: true)
+    #expect(sitting.current?.strokeID == deck[1].strokeID)
+    sitting.next(again: false)
+    // Nothing else is left, so the card comes back at the end.
+    #expect(sitting.current?.strokeID == deck[0].strokeID)
+    #expect(sitting.remaining == 1)
+    sitting.next(again: false)
+    #expect(sitting.finished)
+    #expect(sitting.reviewed == 3)
+  }
+
+  @Test("A card that is missed again keeps coming back until it is answered")
+  func repeatedly() {
+    let deck = cards(10)
+    var sitting = StudySitting(queue: deck)
+    for _ in 0..<5 { sitting.next(again: true) }
+    // Five cards came back once each; all ten are still there, and the sitting is not over.
+    #expect(sitting.queue.count == 15)
+    #expect(Set(sitting.queue.map(\.strokeID)).count == 10)
+    #expect(sitting.reviewed == 5)
+    #expect(!sitting.finished)
+  }
+}

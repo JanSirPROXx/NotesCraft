@@ -17,7 +17,7 @@ struct StudySheet: View {
         Text("Study").font(.theme(.title2).bold())
         Spacer()
         if let session, !session.finished, !session.queue.isEmpty {
-          Text("\(min(session.position + 1, session.queue.count)) of \(session.queue.count)")
+          Text("\(session.remaining) left")
             .font(.theme(.body)).foregroundStyle(Color.theme(.sheetSecondaryText))
             .monospacedDigit()
         }
@@ -81,6 +81,11 @@ struct StudySheet: View {
 
   private func card(_ session: StudySession) -> some View {
     VStack(spacing: 20) {
+      if session.saveFailed {
+        Text("Couldn’t save this answer. Your progress may not be kept.")
+          .font(.theme(.caption)).foregroundStyle(Color.theme(.danger))
+          .accessibilityIdentifier("studySaveFailed")
+      }
       ZStack {
         Color.theme(.editorSurround)
         if let picture = session.picture {

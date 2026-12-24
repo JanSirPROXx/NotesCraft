@@ -181,30 +181,30 @@
         }
       }
     },
-    "%lld of %lld": {
+    "%lld left": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld von %lld"
+            "value": "Noch %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld de %lld"
+            "value": "%lld restantes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sur %lld"
+            "value": "%lld restantes"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld di %lld"
+            "value": "%lld rimaste"
           }
         }
       }
@@ -2961,6 +2961,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossibile visualizzare questa pagina."
+          }
+        }
+      }
+    },
+    "Couldn’t save this answer. Your progress may not be kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Antwort konnte nicht gespeichert werden. Dein Fortschritt geht unter Umständen verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido guardar esta respuesta. Es posible que tu progreso no se conserve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette réponse n’a pas pu être enregistrée. Votre progression risque de ne pas être conservée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile salvare questa risposta. I tuoi progressi potrebbero non essere conservati."
           }
         }
       }
