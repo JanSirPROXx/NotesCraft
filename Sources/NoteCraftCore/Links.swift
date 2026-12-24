@@ -89,6 +89,21 @@ public extension Page {
   }
 }
 
+public extension Page {
+  // A stroke with a link that the eraser cut: the link stays on its pieces.
+  mutating func carryLinks(_ cut: StrokePieces) {
+    guard let links, !cut.isEmpty else { return }
+    let anchors = Set(links.flatMap(\.anchors))
+    let pieces = Dictionary(grouping: cut.origins(among: { anchors.contains($0) }), by: \.stroke)
+    guard !pieces.isEmpty else { return }
+    self.links = links.map {
+      var link = $0
+      link.anchors = link.anchors.flatMap { pieces[$0]?.map(\.piece) ?? [$0] }
+      return link
+    }
+  }
+}
+
 public extension Notebook {
   // Inserts a copy of the page at `index` after it: the copy's links move with its objects, and the outline gets
   // an entry for the copy beside the original's (see `Outline.pageDuplicated`).

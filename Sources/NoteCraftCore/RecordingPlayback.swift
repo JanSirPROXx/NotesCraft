@@ -70,9 +70,11 @@ extension Notebook {
   /// Strokes that an edit cut into pieces take over the moment of the stroke they came from, so a
   /// piece does not show from the start of the recording. Only the strokes the edit removed are looked at.
   public mutating func carryMarks(from old: [Stroke], to new: [Stroke]) {
-    guard let recordings, !recordings.isEmpty else { return }
-    let cut = StrokePieces(from: old, to: new)
-    guard !cut.isEmpty else { return }
+    guard recordings?.isEmpty == false else { return }
+    carryMarks(StrokePieces(from: old, to: new))
+  }
+  public mutating func carryMarks(_ cut: StrokePieces) {
+    guard let recordings, !cut.isEmpty else { return }
     self.recordings = recordings.map {
       var recording = $0
       recording.carryMarks(cut)

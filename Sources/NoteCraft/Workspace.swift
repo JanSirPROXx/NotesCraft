@@ -1485,10 +1485,15 @@ struct Workspace: View {
                 radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly,
                 covered: package.notebook.pages[index].coveredStrokeIDs)
               package.notebook.pages[index].strokes = after
-              // Pieces of writing that was recorded still appear at its moment, not from the start.
-              if recorder.isActive || package.notebook.recordings?.isEmpty == false {
-                package.notebook.carryMarks(from: before, to: after)
-                recorder.noteCut(StrokePieces(from: before, to: after))
+              // Pieces of writing that was recorded still appear at its moment, not from the start, and a link
+              // stays on what is left of its word.
+              if recorder.isActive || package.notebook.recordings?.isEmpty == false
+                || package.notebook.pages[index].links != nil
+              {
+                let cut = StrokePieces(from: before, to: after)
+                package.notebook.pages[index].carryLinks(cut)
+                package.notebook.carryMarks(cut)
+                recorder.noteCut(cut)
               }
             }
             if autoDeselect { tool = previousTool == .eraser ? .pen : previousTool }
