@@ -187,6 +187,8 @@ public struct Stroke: Codable, Equatable, Identifiable, Sendable {
   public var calculator = false
   // A strip of tape instead of ink: see `Tape`. Absent in older files.
   public var tape: Tape?
+  // The sticky note this ink was written on (`StickyNote`). Absent in older files.
+  public var note: UUID?
   public init(
     id: UUID = UUID(), samples: [Sample], color: InkColor = .ink, width: Double = 2,
     tool: InkTool = .pen, style: PenStyle = .ballpoint, tip: PenTip? = nil
@@ -201,7 +203,7 @@ public struct Stroke: Codable, Equatable, Identifiable, Sendable {
   }
   private enum CodingKeys: String, CodingKey {
     case id, samples, color, width, tool, style, fillColor, tip, shape, fillOpacity, calculator
-    case tape
+    case tape, note
   }
   // Parsing numbers is what made a dense notebook slow to open and to autosave (JSON decoding
   // costs ~300 ns per number and a page holds a hundred thousand samples), so a stroke's samples
@@ -229,6 +231,7 @@ public struct Stroke: Codable, Equatable, Identifiable, Sendable {
     fillOpacity = try values.decodeIfPresent(Double.self, forKey: .fillOpacity)
     calculator = try values.decodeIfPresent(Bool.self, forKey: .calculator) ?? false
     tape = try values.decodeIfPresent(Tape.self, forKey: .tape)
+    note = try values.decodeIfPresent(UUID.self, forKey: .note)
   }
   public func encode(to encoder: Encoder) throws {
     var values = encoder.container(keyedBy: CodingKeys.self)
@@ -244,6 +247,7 @@ public struct Stroke: Codable, Equatable, Identifiable, Sendable {
     try values.encodeIfPresent(fillOpacity, forKey: .fillOpacity)
     if calculator { try values.encode(true, forKey: .calculator) }
     try values.encodeIfPresent(tape, forKey: .tape)
+    try values.encodeIfPresent(note, forKey: .note)
   }
   public var bounds: Rect {
     guard let first = samples.first else { return Rect(x: 0, y: 0, width: 0, height: 0) }
@@ -296,6 +300,8 @@ public struct TextBox: Codable, Equatable, Identifiable, Sendable {
   public var boxWidth: Double?
   public var rotation: Double?
   public var calculation: CalculationLink?
+  // The sticky note this text is written on. Absent in older files.
+  public var note: UUID?
   public var layoutBounds: Rect {
     let width = max(1, boxWidth ?? 280)
     let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
@@ -365,6 +371,8 @@ public struct Page: Codable, Equatable, Identifiable, Sendable {
   public var backgroundPage: Int?
   public var backgroundSize: Point?
   public var bookmarked = false
+  // Sticky notes on the page (`StickyNote`); nil when there are none, so older pages are unchanged.
+  public var notes: [StickyNote]?
   public var dimensions: Point { backgroundSize ?? paper.dimensions }
   public init(paper: Paper = Paper()) { self.paper = paper }
 }
