@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct VaultRoot: View {
-  @State private var vault = VaultController()
+  @State private var vault = VaultController(shared: .app)
   @State private var folderPicker = false
   @State private var restoringStorage = true
   @Environment(\.scenePhase) private var scenePhase

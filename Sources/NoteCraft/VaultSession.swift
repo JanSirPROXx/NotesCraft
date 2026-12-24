@@ -72,7 +72,40 @@ struct WorkspaceTab: Identifiable, Equatable {
   }
 }
 
+// The open documents of the whole app. A document that is open in two windows is one `VaultSession`
+// here, so there is one truth, one undo history and one save; a window only keeps which of them it
+// shows and in which order (`VaultController.sessions`). A session is released when the last window
+// that holds it closes it.
+@MainActor final class VaultShared {
+  static let app = VaultShared()
+  private var byPath: [String: VaultSession] = [:]
+  private var holders: [UUID: Set<UUID>] = [:]
+  func session(at path: String) -> VaultSession? { byPath[path] }
+  // Registers a session that a window has just opened or found here.
+  func hold(_ session: VaultSession, by window: UUID) {
+    byPath[session.url.vaultPath] = session
+    holders[session.id, default: []].insert(window)
+  }
+  // Gives up a session for one window. True when no window holds it any more: the caller saves and
+  // releases what only that session held.
+  func release(_ session: VaultSession, by window: UUID) -> Bool {
+    var set = holders[session.id] ?? []
+    set.remove(window)
+    if set.isEmpty {
+      holders[session.id] = nil
+      byPath[session.url.vaultPath] = nil
+      return true
+    }
+    holders[session.id] = set
+    return false
+  }
+  func isHeld(_ session: VaultSession) -> Bool { !(holders[session.id] ?? []).isEmpty }
+}
+
 @MainActor @Observable final class VaultController {
+  // One per window: the tabs, the active one, the library folder and whether the library shows.
+  @ObservationIgnored let windowID = UUID()
+  @ObservationIgnored let shared: VaultShared
   var root: URL?
   var folder: URL?
   var entries: [VaultEntry] = []
@@ -93,8 +126,9 @@ struct WorkspaceTab: Identifiable, Equatable {
   // While the open documents are brought back, the half-way state is not remembered.
   @ObservationIgnored private var restoringOpenState = false
   private static let openStateKey = "openDocuments"
-  init(preferences: UserDefaults = .standard) {
+  init(preferences: UserDefaults = .standard, shared: VaultShared = VaultShared()) {
     self.preferences = preferences
+    self.shared = shared
     if let data = preferences.data(forKey: "savedStorages") {
       storages = (try? JSONDecoder().decode([SavedStorage].self, from: data)) ?? []
     }
@@ -143,7 +177,7 @@ struct WorkspaceTab: Identifiable, Equatable {
       preferences.set(try JSONEncoder().encode(storages), forKey: "savedStorages")
       preferences.set(storage.id.uuidString, forKey: "activeStorageID")
       preferences.set(bookmark, forKey: "vaultBookmark")
-      for session in sessions { await handwriting?.closed(session) }
+      for session in sessions { await detach(session) }
       sessions = []
       activeID = nil
       showLibrary = true
@@ -341,6 +375,15 @@ struct WorkspaceTab: Identifiable, Equatable {
       persistOpenState()
       return
     }
+    // Open in another window: this window shows that same session, never a second copy of it.
+    if let live = shared.session(at: entry.url.vaultPath) {
+      sessions.append(live)
+      shared.hold(live, by: windowID)
+      activeID = live.id
+      showLibrary = false
+      persistOpenState()
+      return
+    }
     busy = true
     defer { busy = false }
     do {
@@ -408,6 +451,7 @@ struct WorkspaceTab: Identifiable, Equatable {
           ?? min(max(0, position.index), max(0, pages.count - 1))
       }
       sessions.append(session)
+      shared.hold(session, by: windowID)
       readHandwriting(of: session)
       activeID = session.id
       showLibrary = false
@@ -538,7 +582,7 @@ struct WorkspaceTab: Identifiable, Equatable {
       // The writing is in the new document now.
       RecoveryCopies.shared.saved(session)
       sessions.removeAll { $0.id == session.id }
-      await handwriting?.closed(session)
+      await detach(session)
       persistOpenState()
       await refresh()
       let candidates = try await files.list(destination.deletingLastPathComponent())
@@ -583,7 +627,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
     let position = sessions.firstIndex { $0.id == id } ?? 0
     sessions.removeAll { $0.id == id }
-    await handwriting?.closed(session)
+    await detach(session)
     if activeID == id {
       if sessions.isEmpty {
         activeID = nil
@@ -595,6 +639,11 @@ struct WorkspaceTab: Identifiable, Equatable {
     persistOpenState()
     if showLibrary { await refresh() }
   }
+  // Gives up this window's hold on a session; the handwriting index drops it when no window holds it.
+  private func detach(_ session: VaultSession) async {
+    if shared.release(session, by: windowID) { await handwriting?.closed(session) }
+  }
+
   // MARK: handwriting
 
   private func readHandwriting(of session: VaultSession) {
