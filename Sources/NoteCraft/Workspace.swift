@@ -1476,10 +1476,17 @@ struct Workspace: View {
           guard reach(index) else { return }
           if tool == .eraser {
             edit { package in
-              package.notebook.pages[index].strokes = Editing.erase(
-                strokes: package.notebook.pages[index].strokes, along: points,
+              let before = package.notebook.pages[index].strokes
+              let after = Editing.erase(
+                strokes: before, along: points,
                 radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly,
                 covered: package.notebook.pages[index].coveredStrokeIDs)
+              package.notebook.pages[index].strokes = after
+              // Pieces of writing that was recorded still appear at its moment, not from the start.
+              if recorder.isActive || package.notebook.recordings?.isEmpty == false {
+                package.notebook.carryMarks(from: before, to: after)
+                recorder.noteCut(StrokePieces(from: before, to: after))
+              }
             }
             if autoDeselect { tool = previousTool == .eraser ? .pen : previousTool }
           } else if let tapped = points.first, tapExtent(points) < 10 / viewScale {
@@ -2281,7 +2288,6 @@ struct Workspace: View {
     document.package.notebook.keepOutlineAndLinksConsistent(editedPage: activePage)
     document.package.notebook.revision += 1
   }
-  // An answer whose writing was erased, cut or replaced answers nothing any more.
   // Links: the selection gets a link, or the link it already has is changed.
   private func startLink() {
     let existing = page.links?.first { !Set($0.anchors).isDisjoint(with: selection) }
@@ -2363,6 +2369,7 @@ struct Workspace: View {
       outlineEdit { Outline.adding($0, page: p.id, title: title, pageOrder: pages.map(\.id)) ?? $0 }
     }
   }
+  // An answer whose writing was erased, cut or replaced answers nothing any more.
   private func dropOrphanedAnswers() {
     for index in document.package.notebook.pages.indices
     where document.package.notebook.pages[index].texts.contains(where: { $0.calculation != nil }) {

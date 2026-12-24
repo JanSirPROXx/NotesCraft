@@ -71,6 +71,71 @@ private func scratch() throws -> URL {
     #expect(RecordingJournal.pending(in: journal).count == 1, "the recording waits in the journal")
   }
 
+  // The app ends after the recording is in the open notebook and before the notebook is saved.
+  @Test func aRecordingIsOfferedAgainWithItsMarksUntilTheNotebookIsSaved() async throws {
+    let root = try scratch()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let journal = root.appendingPathComponent("journal", isDirectory: true)
+    let package = root.appendingPathComponent("Lecture.notescraft", isDirectory: true)
+    try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+    var notebook = Notebook(title: "Lecture")
+    let controller = makeController(journal) { package }
+    controller.onFinished = { notebook.recordings = [$0] }
+    await controller.start(notebookID: notebook.id, package: package, title: "Physics")
+    let stroke = UUID()
+    controller.noteStrokes([stroke])
+    try await Task.sleep(for: .milliseconds(200))
+    await controller.stop()
+    let finished = try #require(notebook.recordings?.first)
+    #expect(controller.awaitingSave == [finished.id])
+    #expect(controller.leftovers(for: notebook).isEmpty, "the open notebook lists it")
+    #expect(RecordingJournal.pending(in: journal).count == 1)
+
+    // Started again: the file of the notebook does not list it.
+    let next = makeController(journal) { package }
+    var onDisk = notebook
+    onDisk.recordings = nil
+    let left = try #require(next.leftovers(for: onDisk).first)
+    let kept = try #require(await next.keep(left, in: package))
+    #expect(kept.id == finished.id && kept.title == "Physics")
+    #expect(kept.marks.map(\.stroke) == [stroke])
+    #expect(RecordingFiles.exists(kept.fileName, in: package))
+    #expect(RecordingJournal.pending(in: journal).count == 1, "not saved yet")
+
+    // Saved, and the journal is done with; a save that began before the recording was listed changes nothing.
+    next.saved([])
+    #expect(RecordingJournal.pending(in: journal).count == 1)
+    onDisk.recordings = [kept]
+    next.listed([kept])
+    next.saved(next.awaitingSave)
+    #expect(RecordingJournal.pending(in: journal).isEmpty && next.awaitingSave.isEmpty)
+    #expect(RecordingFiles.exists(kept.fileName, in: package))
+  }
+
+  @Test func aJournalOfASavedRecordingIsNotOfferedAndDeletingOneTakesTheSoundToo() async throws {
+    let root = try scratch()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let journal = root.appendingPathComponent("journal", isDirectory: true)
+    let package = root.appendingPathComponent("Lecture.notescraft", isDirectory: true)
+    try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+    var notebook = Notebook(title: "Lecture")
+    let controller = makeController(journal) { package }
+    controller.onFinished = { notebook.recordings = [$0] }
+    await controller.start(notebookID: notebook.id, package: package, title: "Physics")
+    try await Task.sleep(for: .milliseconds(200))
+    await controller.stop()
+    let finished = try #require(notebook.recordings?.first)
+
+    var unsaved = notebook
+    unsaved.recordings = nil
+    let next = makeController(journal) { package }
+    let left = try #require(next.leftovers(for: unsaved).first)
+    #expect(next.leftovers(for: notebook).isEmpty)
+    #expect(RecordingJournal.pending(in: journal).isEmpty)
+    next.discard(left, in: package)
+    #expect(!RecordingFiles.exists(finished.fileName, in: package))
+  }
+
   // The sound of a PDF is in the package beside it, which a PDF that was never written on does not have yet.
   @Test func aRecordingOverAPDFIsKeptBesideItAndFollowsADuplicate() async throws {
     let root = try scratch()

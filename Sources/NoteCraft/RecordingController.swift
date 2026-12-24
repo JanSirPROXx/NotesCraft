@@ -283,12 +283,10 @@ final class RecordingRegistry {
       observeInterruptions()
       journal(force: true)
       startTicker()
-    } catch let error as RecordingFailure {
-      failure = error
-      abandon()
     } catch {
-      failure = .noInput
+      failure = error as? RecordingFailure ?? .noInput
       abandon()
+      RecordingJournal.remove(id, in: journalDirectory)
     }
   }
 
@@ -321,6 +319,25 @@ final class RecordingRegistry {
     }
   }
 
+  /// Writing of this recording that the eraser cut: the pieces keep the moment it was written.
+  func noteCut(_ cut: StrokePieces) {
+    guard state == .recording || state == .paused, !cut.isEmpty else { return }
+    if let pieces = recording?.carryMarks(cut) { marked.formUnion(pieces) }
+  }
+
+  /// Recordings that the open notebook lists and its file does not yet. Their journals stay until the save that
+  /// writes them: if the app ends before it, they are offered again, with their title and every moment.
+  @ObservationIgnored private(set) var awaitingSave: Set<UUID> = []
+
+  /// The notebook lists these now.
+  func listed(_ recordings: [Recording]) { awaitingSave.formUnion(recordings.map(\.id)) }
+
+  /// A save that began with `ids` waiting for it has succeeded.
+  func saved(_ ids: Set<UUID>) {
+    for id in ids { RecordingJournal.remove(id, in: journalDirectory) }
+    awaitingSave.subtract(ids)
+  }
+
   /// Ends the recording and moves its audio into the notebook. The audio stays in the journal
   /// directory until it is in the package, so a failure here loses nothing.
   func stop() async {
@@ -347,8 +364,12 @@ final class RecordingRegistry {
     }
     do {
       try await Self.attach(audio, as: finished.fileName, to: package)
-      RecordingJournal(notebookID: notebookID, recording: finished).remove(in: journalDirectory)
-      onFinished?(finished)
+      // The journal stays until the notebook is saved with the recording in it (`awaitingSave`), and when
+      // nothing takes the recording.
+      if let onFinished {
+        onFinished(finished)
+        listed([finished])
+      }
     } catch {
       failure = .couldNotSave
     }
@@ -370,35 +391,46 @@ final class RecordingRegistry {
   }
 
   /// A recording that did not reach its notebook (a crash, a flat battery, a failed save), except the
-  /// one this app is running in any window. Offered when the notebook is opened.
-  func leftovers(for notebookID: UUID) -> [RecordingJournal] {
+  /// one this app is running in any window. Offered when the notebook is opened. A journal whose recording the
+  /// notebook lists already is done with: the app ended right after the save.
+  func leftovers(for notebook: Notebook) -> [RecordingJournal] {
     let running = registry.active?.recordingID
-    return RecordingJournal.pending(in: journalDirectory).filter {
-      $0.notebookID == notebookID && $0.recording.id != running
+    let known = Set((notebook.recordings ?? []).map(\.id))
+    return RecordingJournal.pending(in: journalDirectory).filter { journal in
+      guard journal.notebookID == notebook.id, journal.recording.id != running else { return false }
+      guard known.contains(journal.recording.id) else { return true }
+      if !awaitingSave.contains(journal.recording.id) { journal.remove(in: journalDirectory) }
+      return false
     }
   }
 
   /// Puts a leftover recording into the notebook at `package`. The length comes from the file, which
   /// is readable up to the last packet written.
   func keep(_ journal: RecordingJournal, in package: URL) async -> Recording? {
-    let audio = RecordingJournal.audioURL(for: journal.recording.id, in: journalDirectory)
     var recording = journal.recording
+    // The app ended after the sound was in the notebook and before the notebook was saved.
+    let waiting = RecordingJournal.audioURL(for: journal.recording.id, in: journalDirectory)
+    let there = !FileManager.default.fileExists(atPath: waiting.path)
+      && RecordingFiles.exists(recording.fileName, in: package)
+    let audio = there ? RecordingFiles.file(recording.fileName, in: package) : waiting
     // A file the crash left without its header reads as empty: the journal's length then stands.
     if let file = try? AVAudioFile(forReading: audio), file.length > 0 {
       recording.duration = Double(file.length) / file.processingFormat.sampleRate
     }
+    guard !there else { return recording }
     do {
       try await Self.attach(audio, as: recording.fileName, to: package)
     } catch {
       failure = .couldNotSave
       return nil
     }
-    journal.remove(in: journalDirectory)
     return recording
   }
 
-  func discard(_ journal: RecordingJournal) {
+  func discard(_ journal: RecordingJournal, in package: URL?) {
     journal.remove(in: journalDirectory)
+    // The sound of a recording that was cut off late is in the notebook already.
+    if let package { try? RecordingFiles.delete(journal.recording.fileName, in: package) }
   }
 
   /// Clears the failure shown in the alert.
