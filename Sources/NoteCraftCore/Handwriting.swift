@@ -62,6 +62,16 @@ public enum Handwriting {
       && !stroke.samples.isEmpty
   }
 
+  // The writing that can be seen: ink that a strip of tape hides is left out, so a conversion does not
+  // reveal it. `strokes` is the whole page. Reading for the search takes all of it and leaves the covered
+  // words out of what is found (`HandwritingText.uncovered`), so that peeling a strip needs no new reading.
+  public static func visibleWriting(_ strokes: [Stroke]) -> [Stroke] {
+    let covers = strokes.filter(\.isCover)
+    return strokes.filter { stroke in
+      isWriting(stroke) && (covers.isEmpty || !stroke.isHidden(under: covers))
+    }
+  }
+
   // Changes when a stroke is added, erased, moved or reshaped, and not when only its color or width
   // does: those do not change what it says. Empty for a page without writing.
   public static func fingerprint(_ strokes: [Stroke]) -> String {

@@ -642,6 +642,25 @@ No notebooks in this storage folder. ‖ Keine Notizbücher in diesem Speicheror
 Select all ‖ Alle auswählen ‖ Tout sélectionner ‖ Seleccionar todo ‖ Seleziona tutto
 Select none ‖ Nichts auswählen ‖ Ne rien sélectionner ‖ No seleccionar nada ‖ Deseleziona tutto
 Makes one file of the pen strokes in the documents you choose, to train the reading of handwriting. Titles, typed text, pictures and PDF pages are left out. Whoever gets the file can read what you wrote by hand, signatures too, so choose only what you want to give away. Nothing is sent until you share it. ‖ Macht aus den Stiftstrichen der gewählten Dokumente eine Datei, mit der sich das Lesen von Handschrift trainieren lässt. Titel, getippter Text, Bilder und PDF-Seiten bleiben draußen. Wer die Datei bekommt, kann lesen, was du von Hand geschrieben hast, auch Unterschriften: Wähle nur, was du weitergeben willst. Nichts wird gesendet, bevor du es teilst. ‖ Crée un fichier avec les traits de stylo des documents choisis, pour entraîner la lecture de l’écriture manuscrite. Les titres, le texte tapé, les images et les pages PDF n’y figurent pas. Quiconque reçoit le fichier peut lire ce que vous avez écrit à la main, signatures comprises : ne choisissez que ce que vous voulez transmettre. Rien n’est envoyé avant que vous le partagiez. ‖ Crea un archivo con los trazos de los documentos que elijas, para entrenar la lectura de escritura a mano. Los títulos, el texto tecleado, las imágenes y las páginas PDF quedan fuera. Quien reciba el archivo puede leer lo que escribiste a mano, también las firmas: elige solo lo que quieras entregar. No se envía nada hasta que lo compartas. ‖ Crea un file con i tratti di penna dei documenti scelti, per addestrare la lettura della scrittura a mano. Titoli, testo digitato, immagini e pagine PDF restano esclusi. Chi riceve il file può leggere ciò che hai scritto a mano, firme comprese: scegli solo ciò che vuoi cedere. Nulla viene inviato finché non lo condividi.
+# Convert to text, copy and Markdown of handwriting (HandwritingConvert.swift, HandwritingTranscript.swift)
+Convert to text ‖ In Text umwandeln ‖ Convertir en texte ‖ Convertir a texto ‖ Converti in testo
+Reading the handwriting… ‖ Handschrift wird gelesen… ‖ Lecture de l’écriture… ‖ Leyendo la escritura a mano… ‖ Lettura della scrittura a mano…
+Nothing could be read in this selection. Write larger or more clearly, or select the writing again. ‖ In dieser Auswahl konnte nichts gelesen werden. Schreibe größer oder deutlicher, oder wähle die Schrift erneut aus. ‖ Rien n’a pu être lu dans cette sélection. Écrivez plus grand ou plus net, ou resélectionnez l’écriture. ‖ No se pudo leer nada en esta selección. Escribe más grande o más claro, o vuelve a seleccionar la escritura. ‖ Non si è potuto leggere nulla in questa selezione. Scrivi più grande o più chiaramente, oppure seleziona di nuovo la scrittura.
+Close ‖ Schließen ‖ Fermer ‖ Cerrar ‖ Chiudi
+Underlined words were read unsure. Check them before you use the text. ‖ Unterstrichene Wörter wurden unsicher gelesen. Prüfe sie, bevor du den Text verwendest. ‖ Les mots soulignés ont été lus avec incertitude. Vérifiez-les avant d’utiliser le texte. ‖ Las palabras subrayadas se leyeron con dudas. Revísalas antes de usar el texto. ‖ Le parole sottolineate sono state lette con incertezza. Controllale prima di usare il testo.
+Replace handwriting ‖ Handschrift ersetzen ‖ Remplacer l’écriture ‖ Reemplazar la escritura a mano ‖ Sostituisci la scrittura a mano
+Insert next to it ‖ Daneben einfügen ‖ Insérer à côté ‖ Insertar al lado ‖ Inserisci accanto
+Text that was read ‖ Gelesener Text ‖ Texte lu ‖ Texto leído ‖ Testo letto
+Copy page as text ‖ Seite als Text kopieren ‖ Copier la page en texte ‖ Copiar página como texto ‖ Copia la pagina come testo
+Save notebook as Markdown ‖ Notizbuch als Markdown sichern ‖ Enregistrer le carnet en Markdown ‖ Guardar cuaderno como Markdown ‖ Salva il quaderno come Markdown
+Copy as text ‖ Als Text kopieren ‖ Copier en texte ‖ Copiar como texto ‖ Copia come testo
+Save as Markdown ‖ Als Markdown sichern ‖ Enregistrer en Markdown ‖ Guardar como Markdown ‖ Salva come Markdown
+Reading page %lld of %lld ‖ Seite %lld von %lld wird gelesen ‖ Lecture de la page %lld sur %lld ‖ Leyendo la página %lld de %lld ‖ Lettura della pagina %lld di %lld
+Stop ‖ Stopp ‖ Arrêter ‖ Detener ‖ Interrompi
+Saved as %@, next to the notebook. ‖ Als %@ neben dem Notizbuch gesichert. ‖ Enregistré sous %@, à côté du carnet. ‖ Guardado como %@, junto al cuaderno. ‖ Salvato come %@, accanto al quaderno.
+Copied. Unsure words are in brackets, like [word?]. ‖ Kopiert. Unsichere Wörter stehen in Klammern, etwa [Wort?]. ‖ Copié. Les mots incertains sont entre crochets, comme [mot?]. ‖ Copiado. Las palabras dudosas van entre corchetes, como [palabra?]. ‖ Copiato. Le parole incerte sono tra parentesi quadre, come [parola?].
+Stopped. Nothing was written. ‖ Angehalten. Es wurde nichts geschrieben. ‖ Arrêté. Rien n’a été écrit. ‖ Detenido. No se escribió nada. ‖ Interrotto. Non è stato scritto nulla.
+This could not be written. Check that the folder is still available. ‖ Das konnte nicht geschrieben werden. Prüfe, ob der Ordner noch verfügbar ist. ‖ Impossible d’écrire. Vérifiez que le dossier est encore disponible. ‖ No se pudo escribir. Comprueba que la carpeta sigue disponible. ‖ Non è stato possibile scrivere. Controlla che la cartella sia ancora disponibile.
 
 # Laser pointer, ruler and thickness by speed (fountain pen)
 Laser pointer ‖ Laserpointer ‖ Pointeur laser ‖ Puntero láser ‖ Puntatore laser
@@ -649,3 +668,4 @@ A light on the paper. It is never saved, never written into the page and never e
 Ruler ‖ Lineal ‖ Règle ‖ Regla ‖ Righello
 On ‖ An ‖ Activée ‖ Activada ‖ Attiva
 Thickness by speed ‖ Stärke nach Tempo ‖ Épaisseur selon la vitesse ‖ Grosor según la velocidad ‖ Spessore secondo la velocità
+Copied ‖ Kopiert ‖ Copié ‖ Copiado ‖ Copiato
