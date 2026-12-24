@@ -17,7 +17,9 @@ has not been established.
 - Reopens where you left off: after a restart of the iPad or the app, the open notebooks come back as tabs, on the page that was in front, in the library folder you were in (or in the library if that is where you left it).
 - Marketplace: a free community catalog (themes, stickers, page templates, planners) hosted as plain files on GitHub, browsed in the library with search, Home/Work/Study/Life tabs, product pages, Saved and Installed; packs are checked by size and hash and never hold code. No accounts or payments, so no paid packs, creator profiles or reviews. See docs/MARKETPLACE.md.
 - Horizontal page snapping and PDF/typed-text search with page navigation and highlights. Zoomed in, the pages of a row come together to a thin line and share the zoom: a swipe inside a page pans it and stops at the edge, a swipe from the edge turns to the next page at the same zoom and height, as long and as fast as a swipe at fit.
+- Sticky notes: a coloured paper placed with a tap from the Shapes palette, written on, typed on, folded to a marker with a tap and opened again, drawn in tiles, PDF exports and final copies. Moving, stretching, colouring and deleting a note with its ink, via the lasso. Not yet: touch-and-hold on a note, copy and paste of a note, and searching the handwriting on a folded note.
 - Tape: strips that hide what is under them and are peeled back and covered again with a tap (also in read-only mode), straight or drawn by hand, in four patterns, with reveal all, cover all and Remove All Tape. Tape is the top of the page, over typed text and PDF pages too, and the eraser never takes what a covered strip hides.
+- The library's search looks into every document of the storage folder, also into those never opened on this device: typed text, the text of PDFs and Markdown files, listed by document and page with the words around the match.
 - Search finds handwriting, scanned PDF pages and print in pictures, in the notebook and in the library, read on the device while the pen is up; an uncertain word is a "Possible match" ([`HANDWRITING.md`](HANDWRITING.md)).
 - Handwriting converts to text (in its place, beside it or on the clipboard), a page is copied as text, and a notebook is saved as Markdown next to it. Unsure words are marked. Quality is measured with made-up writing only.
 - Pencil-only drawing remains the default; fingers navigate.
@@ -56,7 +58,7 @@ has not been established.
   and large-document rendering/import/export profiling.
 - Provider-specific conflict recovery and a single PDF/sidecar save transaction (what could not be saved is
   kept as a recovery copy and offered at the next start).
-- Broader editing parity such as audio recording/playback, image cropping, richer text
+- Audio recording is there; playback dims later ink and follows it; a tap on a stroke does not jump yet (see GUIDE). Broader editing parity such as image cropping, richer text
   formatting, study sets and more template/cover customization.
 - Screenshot comparison on physical iPad sizes and both appearance settings, followed
   by spacing, toolbar, menu and animation refinements. Current editor is explicitly light.
@@ -79,7 +81,7 @@ Not built yet, in the order they matter for writing:
 - The ruler's ticks take the zoom of the page under it when it is shown or moved and after a pinch has
   ended, not during it. The laser pointer and the ruler still need a check with a real Pencil
   on an iPad (hover dot, the trail's fade, the ruler against palm rejection).
-- New Quick Record (audio), Study Set, QuickNote and Text Document from the File menu.
+- New Quick Record (audio; recording is started from the notebook's microphone), Study Set, QuickNote and Text Document from the File menu.
 - A zoomed page is drawn again as tiles when a pinch ends, and stays soft only until the tiles on
   screen have arrived. The selection handles and the live highlighter are still drawn into a
   full-page overlay whose density is capped, so they are soft past about 3.5x zoom.

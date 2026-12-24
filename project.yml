@@ -91,6 +91,9 @@ targets:
         CFBundleLocalizations: [en, de, fr, es, it]
         LSApplicationCategoryType: public.app-category.productivity
         NSCameraUsageDescription: Take photos and scan paper documents into a notebook.
+        NSMicrophoneUsageDescription: Record sound while you write, kept in the notebook. The microphone is used only while a recording runs.
+        # Recordings keep going when the screen locks or another app is in front (see docs/PRIVACY.md).
+        UIBackgroundModes: [audio]
         NSFaceIDUsageDescription: NotesCraft uses Face ID to unlock your notes after it was in the background.
         CFBundleDocumentTypes:
           - CFBundleTypeName: NotesCraft Notebook

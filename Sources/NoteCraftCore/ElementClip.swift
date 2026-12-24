@@ -80,6 +80,6 @@ extension InkGestures {
     for i in result.strokes.indices { result.strokes[i].id = UUID() }
     for i in result.texts.indices { result.texts[i].id = UUID() }
     for i in result.images.indices { result.images[i].id = UUID() }
-    return result
+    return result.renewingNoteIDs()
   }
 }

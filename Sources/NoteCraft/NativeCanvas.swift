@@ -1546,9 +1546,12 @@ extension DrawingView {
     }
   #endif
   // Tape is the top of the page: ink that was just written across a strip cannot simply be drawn
-  // onto the cached page, it has to end up under the strip.
+  // onto the cached page, it has to end up under the strip. A sticky note is paper over the page
+  // and holds its own ink, so ink that meets a note is drawn again with the tiles for the same reason.
   static func goesUnderTape(_ stroke: Stroke, on page: Page) -> Bool {
-    !stroke.isTape && page.hasTape(over: stroke.bounds)
+    !stroke.isTape
+      && (page.hasTape(over: stroke.bounds)
+        || (page.notes ?? []).contains { $0.shown.intersects(stroke.bounds) })
   }
   // The cached page is out of date. A page in tiles redraws the tiles at `area` (page units), or
   // all of them.
@@ -1722,10 +1725,11 @@ extension DrawingView {
     input.nextScratchCheck = now.advanced(by: .milliseconds(80))
     let points = samples.map(\.point)
     let strokes = configuration.page.strokes
+    let locked = configuration.page.coveredStrokeIDs
     let generation = input.scratchGeneration
     Task { @MainActor [weak self] in
       let affected = await Task.detached(priority: .userInitiated) {
-        InkGestures.scratchOutcome(points, strokes: strokes)?.affected ?? []
+        InkGestures.scratchOutcome(points, strokes: strokes, locked: locked)?.affected ?? []
       }.value
       guard let self, input.scratchGeneration == generation else { return }
       input.scratchRunning = false
@@ -2085,7 +2089,8 @@ extension DrawingView {
     if configuration.tool == .eraser {
       // Mutated in place in `input`: a second reference would copy the whole index per hit.
       if input.eraseSession == nil {
-        input.eraseSession = EraseSession(strokes: configuration.page.strokes)
+        input.eraseSession = EraseSession(
+          strokes: configuration.page.strokes, locked: configuration.page.coveredStrokeIDs)
       }
       let radius = configuration.width
       // Fill the gap to the previous sample so a quick swipe leaves no ink behind.

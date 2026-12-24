@@ -89,6 +89,35 @@ import Testing
     #expect(names.contains { $0.hasPrefix("Lecture recovered") && $0.hasSuffix(".notecraft") })
     #expect(!(await store.list().contains { $0.id == key }))
   }
+
+  // A copy holds the writing only: the sound of its recordings comes from the document it was made of.
+  @Test func aRestoredCopyKeepsTheSoundOfItsRecordings() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let storage = root.appendingPathComponent("Storage", isDirectory: true)
+    try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = RecoveryStore(root: root.appendingPathComponent("Recovery", isDirectory: true))
+    let copies = RecoveryCopies(store: store)
+    let vault = VaultController(preferences: try #require(UserDefaults(suiteName: UUID().uuidString)))
+    await vault.choose(storage)
+    await vault.create(title: "Lecture", paper: Paper())
+    let original = try #require(vault.entries.first).url
+    let source = root.appendingPathComponent("take.aac")
+    try Data("sound".utf8).write(to: source)
+    try RecordingFiles.attach(source, named: "take.aac", to: original)
+    let info = RecoveryInfo(
+      originalPath: original.path, storageID: nil, title: "Lecture", date: Date(), kind: "notebook")
+    try await store.write(key: "earlier", info: info) { url in
+      try NotebookPackage(notebook: Notebook(title: "Lecture")).fileWrapper().write(
+        to: url, options: .atomic, originalContentsURL: nil)
+    }
+    let copy = try #require(await store.list().first)
+    await copies.restore(copy, vault: vault)
+    let names = try FileManager.default.contentsOfDirectory(atPath: storage.path)
+    let restored = try #require(names.first { $0.hasPrefix("Lecture recovered") })
+    #expect(RecordingFiles.exists("take.aac", in: storage.appendingPathComponent(restored)))
+    #expect(RecordingFiles.exists("take.aac", in: original))
+  }
 }
 
 // The copy of an earlier run holds writing that the document on disk never had. Opening that document and
