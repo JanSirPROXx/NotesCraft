@@ -54,5 +54,6 @@ Not part of the notebook. What the reader made of the writing, scans and picture
 from the notebook when it is missing. Its keys are optional, so a file written before a key existed still opens:
 `pages[].reading` (`ink`, `reader`, `lines`) for the writing, `pages[].printed` (`key`, `reader`, `lines`) for the print
 of a PDF page without a text layer or of the pictures on the page, and `pictures` (by the digest of the picture's file:
-`reader`, `width`, `height`, `lines`) so a picture is read once. A word is `[text, x, y, width, height, sure]`. Pictures
+`reader`, `width`, `height`, `lines`) so a picture is read once. `pages[].shown` holds the lines that no strip of tape
+hides, when there is a strip: the library's search looks through these. A word is `[text, x, y, width, height, sure]`. Pictures
 keep their words in their own pixels; the print of a page is in the page's points.
