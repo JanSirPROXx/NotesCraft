@@ -18,7 +18,20 @@ struct VaultRoot: View {
     guard vault.root != nil else { return }
     await recovery.offer(open: vault.shared.sessions, storageID: vault.activeStorageID?.uuidString)
   }
+  // What another app or a shortcut asked for while this one was starting or locked. Only once the documents
+  // of the last time are back: they would open in front of it.
+  private func answerRequests() async {
+    guard !restoringStorage else { return }
+    AddressLinks.resume(receivedBy: vault)
+    await QuickNoteRequest.shared.answer(in: vault, locked: AppLock.shared.policy.locked)
+  }
   var body: some View {
+    rootContent.onOpenURL { AddressLinks.open($0, receivedBy: vault, starting: restoringStorage) }
+      .onChange(of: QuickNoteRequest.shared.asked) { Task { await answerRequests() } }
+      .onChange(of: AppLock.shared.policy.locked) { Task { await answerRequests() } }
+      .onChange(of: vault.root) { Task { await answerRequests() } }
+  }
+  @ViewBuilder private var rootContent: some View {
     Group {
       if restoringStorage {
         ProgressView("Opening your library…").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -45,7 +58,8 @@ struct VaultRoot: View {
             onBack: { Task { await vault.library() } }, tabs: vault.tabs,
             onSelectTab: { id in Task { await vault.selectTab(id) } },
             onCloseTab: { id in Task { await vault.closeTab(id) } },
-            history: session.history, vault: vault
+            history: session.history, vault: vault, recorder: session.recorder,
+            recordingPackage: session.packageURL
           )
           .id(session.id)
         }
@@ -57,6 +71,7 @@ struct VaultRoot: View {
     .task {
       recovery.onError = { VaultShared.app.front?.error = $0 }
       vault.handwriting = .shared
+      vault.library = .shared
       HandwritingIndex.shared.front = { VaultShared.app.front?.activeID }
       vault.shared.keep(vault)
       if windowKey.isEmpty { windowKey = UUID().uuidString }
@@ -71,6 +86,7 @@ struct VaultRoot: View {
           let name = String(argument.dropFirst("--ui-test-storage=".count))
           let folder = URL.documentsDirectory.appending(path: name, directoryHint: .isDirectory)
           try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+          if CommandLine.arguments.contains("--ui-test-documents") { SampleDocuments.write(to: folder) }
           await vault.choose(folder)
         }
         if CommandLine.arguments.contains("--ui-test-recovery") {
@@ -79,6 +95,7 @@ struct VaultRoot: View {
       #endif
       restoringStorage = false
       await offerRecovery()
+      await answerRequests()
     }
     .onChange(of: vault.activeStorageID) { Task { await offerRecovery() } }
     .sheet(item: $vault.lockedPDF) { entry in PDFUnlockSheet(vault: vault, entry: entry) }
@@ -122,6 +139,9 @@ struct VaultRoot: View {
     .onChange(of: scenePhase) {
       vault.inBackground = scenePhase == .background
       HandwritingIndex.shared.isInBackground = vault.shared.windows.allSatisfy(\.inBackground)
+      LibraryIndex.shared.isInBackground = HandwritingIndex.shared.isInBackground
+      // Documents may have come from another device in the meantime.
+      if scenePhase == .active { vault.lookThroughLibrary() }
       if scenePhase == .active { vault.shared.used(vault) }
       if scenePhase != .active {
         vault.persistOpenState()
@@ -188,13 +208,13 @@ struct Library: View {
   @State private var moveEntry: VaultEntry?
   @State private var templateEntry: VaultEntry?
   @State private var lastTrashed: TrashItem?
-  // The search is made again when more of an open notebook was read.
+  // The search is made again when more was read.
   private struct WrittenSearch: Equatable {
     var text: String
     var saves: Int
   }
-  // Pages of the storage's notebooks whose handwriting matches the search.
-  @State private var written: [HandwritingHit] = []
+  // Documents of the whole storage folder that have the words of the search in them.
+  @State private var hits: [LibraryHit] = []
   private var background: Color { Color.theme(.background) }
   private var secondary: Color { Color.theme(.textSecondary) }
   private var blue: Color { Color.theme(.accent) }
@@ -286,20 +306,28 @@ struct Library: View {
       lastTrashed = nil
     }
     .task { await vault.refresh() }
-    .task(id: WrittenSearch(text: search, saves: search.isEmpty ? 0 : vault.handwriting?.saves ?? 0)) {
+    .task(
+      id: WrittenSearch(
+        text: search, saves: search.isEmpty ? 0 : (vault.handwriting?.saves ?? 0) + (vault.library?.saves ?? 0))
+    ) {
+      vault.library?.isSearching = !search.isEmpty
       guard !search.isEmpty else {
-        written = []
+        hits = []
         await vault.handwriting?.store.searchEnded()
+        await vault.library?.store.searchEnded()
         return
       }
       // Typing goes on: only the search that is still wanted a moment later is made.
       try? await Task.sleep(for: .milliseconds(150))
       guard !Task.isCancelled else { return }
-      let found =
-        await vault.handwriting?.search(
-          library: search, storage: vault.activeStorageID?.uuidString, documents: vault.root) ?? []
-      if !Task.isCancelled { written = found }
+      let found = await vault.search(library: search)
+      guard !Task.isCancelled else { return }
+      // A document that is only found by its name is in the list of this folder already.
+      hits = found.filter { hit in
+        !hit.pages.isEmpty || !vault.entries.contains { $0.url.lastPathComponent == (hit.path as NSString).lastPathComponent }
+      }
     }
+    .onDisappear { vault.library?.isSearching = false }
   }
   // Typed as a key: `Text` looks up a literal, not the outcome of a condition.
   private var emptyMessage: LocalizedStringKey {
@@ -317,12 +345,12 @@ struct Library: View {
       if vault.busy { ProgressView("Working…").tint(Color.theme(.textPrimary)) }
       if !trashVisible && !favoritesOnly { breadcrumbs }
       ScrollView {
-        if !trashVisible, !search.isEmpty, !written.isEmpty {
-          HandwritingHits(vault: vault, query: search, hits: written)
+        if !trashVisible, !search.isEmpty, !hits.isEmpty {
+          LibraryHits(vault: vault, query: search, hits: hits)
         }
         if trashVisible {
           TrashLibrary(vault: vault, items: filteredTrash)
-        } else if filtered.isEmpty, !search.isEmpty, !written.isEmpty {
+        } else if filtered.isEmpty, !search.isEmpty, !hits.isEmpty {
           EmptyView()
         } else if filtered.isEmpty {
           ContentUnavailableView(
@@ -616,6 +644,14 @@ struct Library: View {
       }
       Button {
         newPopover = false
+        Task { await vault.quickNote() }
+      } label: {
+        Label("Quick note", systemImage: Icon.name("square.and.pencil")).frame(
+          maxWidth: .infinity, alignment: .leading
+        ).padding(16).background(Color.theme(.surfaceRaised), in: RoundedRectangle(cornerRadius: .corner(16)))
+      }.accessibilityIdentifier("newQuickNote")
+      Button {
+        newPopover = false
         pdfImport = true
       } label: {
         Label("Import", systemImage: Icon.name("square.and.arrow.down")).frame(
@@ -775,7 +811,9 @@ struct Library: View {
         switch kind {
         case .folder: await vault.createFolder(title: name)
         case .markdown: await vault.createText(title: name)
-        case .notebook: await vault.create(title: name, paper: paper)
+        case .notebook:
+          QuickNote.remember(paper)
+          await vault.create(title: name, paper: paper)
         case .whiteboard:
           await vault.create(title: name, paper: paper, whiteboard: true)
         }

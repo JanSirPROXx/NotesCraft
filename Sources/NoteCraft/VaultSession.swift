@@ -42,6 +42,8 @@ struct WorkspaceTab: Identifiable, Equatable {
 @MainActor @Observable final class VaultSession: Identifiable {
   let id = UUID()
   let history = EditHistory()
+  // The recording of this notebook belongs to the session: it goes on while the tab is in the background.
+  let recorder = RecordingController()
   var url: URL
   let entryKind: VaultEntryKind
   var document: NoteDocument
@@ -68,6 +70,34 @@ struct WorkspaceTab: Identifiable, Equatable {
     self.document = NoteDocument(package: package)
     self.stamp = stamp
     self.savedRevision = package.notebook.revision
+    // The place of the notebook now, not when the recording started: it may have been renamed or moved.
+    recorder.currentPackage = { [weak self] in self?.packageURL }
+  }
+  // The package that holds the document's manifest and the sound of its recordings: the notebook itself, or
+  // the one beside a PDF. A text file has none.
+  var packageURL: URL? {
+    switch entryKind {
+    case .notebook, .whiteboard: url
+    case .pdf: sidecarURL
+    default: nil
+    }
+  }
+  // A PDF gets its package with the first save. A recording needs it before that: the sound goes there, and a
+  // recording that was cut off is found again by the notebook ID the package keeps.
+  func makePackageBesidePDF(with packages: PackageStore) async {
+    // A save that runs now writes the package itself, together with a newer PDF.
+    while saving { try? await Task.sleep(for: .milliseconds(50)) }
+    guard entryKind == .pdf, let sidecarURL, let digest = stamp?.digest,
+      !FileManager.default.fileExists(atPath: sidecarURL.path)
+    else { return }
+    var package = document.package
+    package.assets["source.sha256"] = digest
+    do {
+      try await packages.save(package, to: sidecarURL, createOnly: true)
+      diskSidecarRevision = package.notebook.revision
+    } catch {
+      // Without it the recording waits in the journal and is offered again.
+    }
   }
   var title: String {
     entryKind == .markdown
@@ -127,6 +157,8 @@ struct WorkspaceTab: Identifiable, Equatable {
   @ObservationIgnored var inkActivity = InkActivity.shared
   // Makes handwriting findable; the app sets it, a test only when it is about that.
   @ObservationIgnored var handwriting: HandwritingIndex?
+  // Makes the text of all documents findable in the library; set like `handwriting`.
+  @ObservationIgnored var library: LibraryIndex?
   @ObservationIgnored private var listGeneration = 0
   var active: VaultSession? { sessions.first { $0.id == activeID } }
   var tabs: [WorkspaceTab] {
@@ -394,6 +426,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     do {
       let result = try await files.list(folder)
       if token == listGeneration { entries = result }
+      lookThroughLibrary()
       await refreshFavorites()
       if let root { trashItems = try await files.trashItems(in: root) }
     } catch { self.error = error.localizedDescription }
@@ -444,6 +477,9 @@ struct WorkspaceTab: Identifiable, Equatable {
           url: entry.url, kind: .pdf, package: namedPackage, stamp: snapshot.stamp)
         session.sidecarURL = sidecar
         session.diskSidecarRevision = cached?.notebook.revision
+        session.recorder.preparePackage = { [weak session, packages] in
+          await session?.makePackageBesidePDF(with: packages)
+        }
       case .markdown:
         let snapshot = try await files.read(entry.url)
         guard let text = String(data: snapshot.data, encoding: .utf8) else {
@@ -627,6 +663,11 @@ struct WorkspaceTab: Identifiable, Equatable {
           Data(session.markdown.utf8), to: destination, expected: nil, createOnly: true)
       } else {
         try await packages.save(session.document.package, to: destination)
+        // The copy keeps the audio of the recordings it lists.
+        let source = session.packageURL
+        try? await Task.detached(priority: .utility) {
+          if let source { try RecordingFiles.copyAll(from: source, to: destination) }
+        }.value
       }
       session.saveTask?.cancel()
       // The writing is in the new document now.
@@ -674,6 +715,8 @@ struct WorkspaceTab: Identifiable, Equatable {
       return
     }
     let position = sessions.firstIndex { $0.id == id } ?? 0
+    // Closing the notebook ends its recording: the audio goes into the notebook before it is let go.
+    await session.recorder.stop()
     sessions.removeAll { $0.id == id }
     places[id] = nil
     await released(session)
@@ -695,6 +738,9 @@ struct WorkspaceTab: Identifiable, Equatable {
   // Takes away the tabs of documents that are gone, without saving them.
   func drop(_ ids: Set<UUID>) {
     guard sessions.contains(where: { ids.contains($0.id) }) else { return }
+    for session in sessions where ids.contains(session.id) {
+      Task { await session.recorder.stop() }
+    }
     sessions.removeAll { ids.contains($0.id) }
     for id in ids { places[id] = nil }
     if let activeID, ids.contains(activeID) {
@@ -708,6 +754,7 @@ struct WorkspaceTab: Identifiable, Equatable {
   func windowClosed() async {
     for session in sessions {
       rememberPage(session, index: page(of: session))
+      await session.recorder.stop()
       while session.saving { try? await Task.sleep(for: .milliseconds(20)) }
       if session.dirty { await save(session) }
     }
@@ -735,8 +782,31 @@ struct WorkspaceTab: Identifiable, Equatable {
   private func readOpenHandwriting() {
     for session in sessions { readHandwriting(of: session) }
   }
+  // Compares the storage folder with the texts that are kept for the library's search.
+  func lookThroughLibrary() {
+    guard let library, let root, let storage = activeStorageID?.uuidString else { return }
+    library.look(storage: storage, documents: root)
+  }
+  func searchDocuments(_ on: Bool) async {
+    guard let library, library.isOn != on else { return }
+    await library.setOn(on)
+    if on { lookThroughLibrary() }
+  }
+  // Everything in the storage folder that has the words: in its title, its text or its handwriting.
+  func search(library text: String) async -> [LibraryHit] {
+    guard let query = LibraryQuery(text) else { return [] }
+    let storage = activeStorageID?.uuidString
+    async let typed = library?.search(text, storage: storage) ?? []
+    async let written = handwriting?.search(library: text, storage: storage, documents: root) ?? []
+    var titles: [String: String] = [:], modified: [String: Date] = [:]
+    if let storage, let library, library.isOn {
+      titles = await library.store.titles(storage: storage)
+      modified = await library.store.stamps(storage: storage).mapValues(\.modified)
+    }
+    return await LibraryHit.merged(typed, written: written, query: query, titles: titles, modified: modified)
+  }
   // Opens what a search of the library found: the document, at the page, with the word marked.
-  func open(_ hit: HandwritingHit, query: String) async {
+  func open(_ hit: LibraryHit, at page: LibraryHit.Page?, query: String) async {
     guard let root else { return }
     let url = root.appendingPathComponent(hit.path)
     let listed = try? await files.list(url.deletingLastPathComponent())
@@ -746,11 +816,14 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
     await open(entry)
     guard let session = sessions.first(where: { $0.url.vaultPath == url.vaultPath }) else { return }
+    guard let page else { return }
     session.searchRequest = query
-    // The page may be gone since it was read; then the search in the document tells.
-    if let index = session.document.package.notebook.pages.firstIndex(where: { $0.id == hit.pageID }) {
-      rememberPage(session, index: index)
-    }
+    // The page may be gone since it was read; then the search in the document tells. A PDF that was never opened
+    // has no ids for its pages yet, only their order.
+    let pages = session.document.package.notebook.pages
+    let place = page.pageID.flatMap { id in pages.firstIndex { $0.id == id } }
+      ?? (page.pageID == nil ? page.number.map { $0 - 1 } : nil)
+    if let place, pages.indices.contains(place) { rememberPage(session, index: place) }
   }
 
   func create(title: String, paper: Paper, whiteboard: Bool = false) async {

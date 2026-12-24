@@ -73,6 +73,8 @@ struct DocumentSearchResult: Identifiable, Sendable {
         return covers.contains { $0.tapeCovers(middle) }
       }
       let texts = page.texts.filter { $0.text.localizedStandardContains(query) && !hidden($0.bounds) }
+      // Words on a folded note are found too (folding only tidies up); their highlight marks the
+      // marker, because the place where they were written is not drawn.
       var highlights = texts.map(\.bounds)
       var snippet = texts.first?.text
       if let name = page.backgroundPDF, let data = package.assets[name] {
@@ -101,7 +103,14 @@ struct DocumentSearchResult: Identifiable, Sendable {
             if places.isEmpty || !shown.isEmpty {
               // On a page with tape only the word itself is shown: its neighbors may be covered.
               if snippet == nil {
-                let start = covers.isEmpty ? max(0, range.location - 35) : range.location
+                var start = covers.isEmpty ? max(0, range.location - 35) : range.location
+                // From the start of a word, not from the middle of one.
+                if covers.isEmpty, start > 0 {
+                  let gap = text.rangeOfCharacter(
+                    from: .whitespacesAndNewlines, options: [],
+                    range: NSRange(location: start - 1, length: range.location - start + 1))
+                  if gap.location != NSNotFound { start = gap.location + gap.length }
+                }
                 let length = covers.isEmpty ? min(110, text.length - start) : range.length
                 snippet = text.substring(with: NSRange(location: start, length: length))
               }
@@ -125,6 +134,13 @@ struct DocumentSearchResult: Identifiable, Sendable {
         }
       }
       if let snippet {
+        let folded = (page.notes ?? []).filter(\.isFolded)
+        if !folded.isEmpty {
+          highlights = highlights.map { rect in
+            let centre = Point(rect.x + rect.width / 2, rect.y + rect.height / 2)
+            return folded.first { $0.frame.contains(centre) }?.marker ?? rect
+          }
+        }
         result.append(
           DocumentSearchResult(
             pageID: page.id, pageNumber: index + 1,

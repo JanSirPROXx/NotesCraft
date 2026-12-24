@@ -44,6 +44,15 @@ struct Workspace: View {
   @State private var tool: InkTool = .pen
   @State private var previousTool: InkTool = .pen
   @State private var calculator = CalculatorCoordinator()
+  // Sound recording of this notebook (RecordingController); the recordings themselves are in the manifest.
+  let recorder: RecordingController
+  // The package that holds the sound: the notebook, or the one beside a PDF.
+  let recordingPackage: URL?
+  @State private var player = RecordingPlayer()
+  @State private var tracker = PlaybackTracker()
+  // The strokes the playhead has not reached yet: drawn faded while a recording plays.
+  @State private var playbackDimmed: Set<UUID> = []
+  @State private var playbackFailed = false
   @State private var calculationEdit: CalculationEdit?
   @AppStorage("inkColorHex") private var colorHex = "#1F2B3D"
   @AppStorage(Preferences.calculatorColor) private var calculatorColorHex = InkColor.blue.hex
@@ -77,6 +86,9 @@ struct Workspace: View {
   // The shape the shapes tool inserts; nil keeps freehand drawing that snaps to exact shapes.
   @State private var shapePreset: ShapeChoice?
   @State private var shapesPalette = false
+  // Set by "Sticky note" in the shapes palette: the next tap on the page puts a note there.
+  @State private var noteArmed = false
+  @State private var notePaperPopover = false
   // The ruler that lies over this document (`RulerHost`).
   @State private var rulerShown = false
   @State private var hexColor = "#1F2B3D"
@@ -110,6 +122,9 @@ struct Workspace: View {
   @State private var signaturePad = false
   @State private var signatureManager = false
   @State private var templateSheet = false
+  @State private var quickOpen = false
+  @State private var linkEdit: LinkEdit?
+  @State private var linkReturn: LinkReturn?
   @State private var saveTemplateSheet = false
   @State private var cameraSheet = false
   @State private var paperSheet = false
@@ -133,6 +148,7 @@ struct Workspace: View {
   @State private var replaySource: ReplaySource?
   @State private var exportChoice = ExportChoice.page
   @State private var exportFinalCopy = false
+  @AppStorage("exportSearchable") private var exportSearchable = true
   @State private var exportJob = ExportJob()
   // What a finished export hands over once its sheet is gone: a file picker presented while the
   // sheet is still on its way out is dropped, so it waits for `onDismiss`.
@@ -147,6 +163,10 @@ struct Workspace: View {
   private var clipboardTexts: [TextBox] {
     get { InkClipboard.shared.texts }
     nonmutating set { InkClipboard.shared.texts = newValue }
+  }
+  private var clipboardNotes: [StickyNote] {
+    get { InkClipboard.shared.notes }
+    nonmutating set { InkClipboard.shared.notes = newValue }
   }
   @State private var errorMessage: String?
   @State private var selection: Set<UUID> = []
@@ -167,6 +187,7 @@ struct Workspace: View {
     nonmutating set { InkClipboard.shared.strokes = newValue }
   }
   @State private var textSheet = false
+  @State private var cropTarget: PictureCropTarget?
   @State private var text = ""
   @State private var textSize = 20.0
   @State private var textFont = "System"
@@ -286,7 +307,10 @@ struct Workspace: View {
         canPull: !horizontal && !infinite && pullToAddPage,
         showsPageIndicator: showPageIndicator, showsZoomIndicator: showZoomIndicator,
         onCurrentPage: { index in
-          if index < notebook.pages.count, index != activePage { activePage = index }
+          guard index < notebook.pages.count, index != activePage else { return }
+          // A page the person turned to while the ink is followed: playback stops following.
+          if tracker.recording != nil { tracker.pageChangedByHand() }
+          activePage = index
         },
         onZoom: { documentZoom = $0 },
         onPull: { pagePullProgress = $0 },
@@ -376,10 +400,27 @@ struct Workspace: View {
         }
       }
       .overlay(alignment: .bottom) { scribbleHintBar }
+      .overlay(alignment: .topTrailing) { TimerPill().padding(.top, 64).padding(.trailing, 14) }
       if importing { ProgressView("Importing…").padding(8) }
     }
     .background(Color.theme(.background)).foregroundStyle(Color.theme(.textPrimary)).tint(accent)
     .frame(minHeight: 500)
+    .modifier(RecordingHost(recorder: recorder, document: $document, package: recordingPackage))
+    .modifier(
+      PlaybackHost(
+        player: player, tracker: tracker, recordingIDs: (notebook.recordings ?? []).map(\.id),
+        dimmed: $playbackDimmed,
+        // Almost always the page in front, so that one is looked at first.
+        pageOf: { [notebook, activePage] id in
+          func holds(_ index: Int) -> Bool { notebook.pages[index].strokes.contains { $0.id == id } }
+          if notebook.pages.indices.contains(activePage), holds(activePage) { return activePage }
+          return notebook.pages.indices.first(where: holds)
+        },
+        showPage: { index in if index != activePage { activePage = index } })
+    )
+    .alert(tr("Could not play this recording."), isPresented: $playbackFailed) {
+      Button(tr("OK"), role: .cancel) {}
+    }
   }
   // What the bars above the page show (`RedrawGate`). Every value a bar reads for its looks has to
   // be here; its actions read the workspace's state when they run.
@@ -409,7 +450,7 @@ struct Workspace: View {
     ToolBarKey(
       tools: toolbarLayout.visible, tool: tool, bookmarked: page.bookmarked,
       pdfPage: page.backgroundPDF != nil, whiteboard: notebook.kind == .whiteboard,
-      canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
+      canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty),
       singlePage: notebook.pages.count == 1, exportAllowed: !ManagedSettings.shared.exportDisabled)
   }
   private struct QuickBarKey: Equatable {
@@ -468,6 +509,17 @@ struct Workspace: View {
         {
           ScreenshotScenes.fill(&document.package.notebook, scene: scene)
         }
+        // UI tests of cropping: one picture on the first page.
+        if CommandLine.arguments.contains("--ui-test-picture"), page.images.isEmpty,
+          let data = DebugPicture.png()
+        {
+          let name = "debug-picture.png"
+          edit { package in
+            package.assets[name] = data
+            package.notebook.pages[activePage].images.append(
+              PageAsset(filename: name, frame: Rect(x: 120, y: 160, width: 300, height: 200)))
+          }
+        }
       #endif
       refreshTrailingPage()
       ensureBlankTrailingPage()
@@ -495,7 +547,9 @@ struct Workspace: View {
     .sheet(isPresented: $exportSheet, onDismiss: handOverExport) {
       ExportSheet(
         pageNumber: activePage + 1, pageCount: notebook.pages.count, choice: $exportChoice,
-        finalCopy: $exportFinalCopy, job: exportJob, onExport: startExport,
+        finalCopy: $exportFinalCopy,
+        searchable: vault?.handwriting?.isOn == true ? $exportSearchable : nil,
+        job: exportJob, onExport: startExport,
         onClose: { exportSheet = false })
     }
     .sheet(item: $convertRequest) { request in
@@ -535,10 +589,24 @@ struct Workspace: View {
         }
       }
     }
-    .sheet(isPresented: $navigator) {
-      DocumentNavigator(package: document.package, currentPage: activePage) { id in
-        if let i = notebook.pages.firstIndex(where: { $0.id == id }) { activePage = i }
+    .sheet(item: $linkEdit) { edit in
+      LinkSheet(
+        root: vault?.root, pages: notebook.pages.map(\.id), existing: edit.existing,
+        onSave: { storeLink(replacing: edit.existing, with: PageLink(anchors: edit.anchors, target: $0)) },
+        onRemove: { storeLink(replacing: edit.existing, with: nil) })
+    }
+    .sheet(isPresented: $quickOpen) {
+      if let root = vault?.root {
+        OpenQuicklySheet(root: root) { entry in Task { await vault?.open(entry) } }
       }
+    }
+    .sheet(isPresented: $navigator) {
+      DocumentNavigator(
+        package: document.package, currentPage: activePage,
+        onSelect: { id in
+          if let i = notebook.pages.firstIndex(where: { $0.id == id }) { activePage = i }
+        },
+        onOutlineChange: { outlineEdit($0) })
     }
     .sheet(isPresented: $pdfForms) {
       PDFFormsSheet(package: document.package, page: page) { assets, strokes in
@@ -553,6 +621,7 @@ struct Workspace: View {
     }
     .sheet(isPresented: $signatureManager) { SignatureManagerSheet() }
     .sheet(isPresented: $textSheet) { textEditor }
+    .sheet(item: $cropTarget) { target in cropSheet(for: target.id) }
     .sheet(isPresented: $calculatorIntro, onDismiss: { calculatorIntroSeen = true }) {
       CalculatorIntroView(color: InkColor(hex: calculatorColorHex) ?? .blue) {
         calculatorIntro = false
@@ -666,6 +735,15 @@ struct Workspace: View {
       }
       Button("Navigate document", systemImage: Icon.name("list.bullet")) { navigator = true }
         .accessibilityIdentifier("documentNavigatorMenu")
+      Button(
+        isOutlined(page) ? "Remove from outline" : "Add page to outline",
+        systemImage: Icon.name("list.bullet.indent")
+      ) { toggleOutline(activePage) }
+      Button("Copy link to this page", systemImage: Icon.name("link")) {
+        if let session = vault?.active {
+          AddressLinks.copyLink(to: session, root: vault?.root, page: activePage + 1)
+        }
+      }.disabled(vault?.active == nil)
       if !key.whiteboard {
         Button("Ink Replay", systemImage: Icon.name("play.rectangle")) {
           replaySource = ReplaySource(page: page, assets: document.package.assets)
@@ -675,6 +753,8 @@ struct Workspace: View {
       Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
         pdfForms = true
       }.disabled(!key.pdfPage)
+      Button("Timer", systemImage: Icon.name("timer")) { NoteTimer.shared.show() }
+        .accessibilityIdentifier("timerMenu")
       Button("Add signature", systemImage: Icon.name("signature")) { addSignature() }
         .accessibilityIdentifier("addSignatureMenu")
       Button("Manage signature", systemImage: Icon.name("pencil.tip")) { signatureManager = true }
@@ -766,7 +846,7 @@ struct Workspace: View {
   private func placeSignature(_ signature: Signature) {
     let strokes = SignatureInk.placed(
       signature, in: SignatureInk.placementBox(for: signature, on: page.dimensions))
-    edit { $0.notebook.pages[activePage].strokes += strokes }
+    edit { $0.notebook.pages[activePage].write(strokes) }
     // The handles of a selection only work with a tool that moves things.
     tool = .lasso
     selection = Set(strokes.map(\.id))
@@ -777,13 +857,23 @@ struct Workspace: View {
     do {
       let plan = try ExportPlan(scope: scope, notebook: notebook, flattened: exportFinalCopy)
       let title = notebook.title
-      exportJob.start(document.package, plan: plan) { result in
+      exportJob.start(document.package, plan: plan, read: exportReading()) { result in
         exportOutcome = result.map { ($0, plan.fileName(title: title)) }
         exportSheet = false
       }
     } catch {
       exportOutcome = .failure(error)
       exportSheet = false
+    }
+  }
+  // The reading of the handwriting and the scans that goes with an export, if it is wanted.
+  private func exportReading() -> ExportJob.Read? {
+    guard exportSearchable, let index = vault?.handwriting, index.isOn else { return nil }
+    let request = makeTranscriptRequest(.notebook, folder: nil)
+    let reader = index.reader
+    return { package, progress in
+      let kept = await TranscriptJob.keptReadings(request)
+      return try await PageReader.layer(of: package, kept: kept, reader: reader, progress: progress)
     }
   }
   private func handOverExport() {
@@ -839,6 +929,13 @@ struct Workspace: View {
           }
         }
       }
+      Button {
+        quickOpen = true
+      } label: {
+        Symbol("magnifyingglass").font(.theme(17)).frame(width: 44, height: 40)
+          .contentShape(Rectangle())
+      }.buttonStyle(.plain).accessibilityLabel("Open quickly")
+        .accessibilityIdentifier("openQuicklyButton").disabled(vault?.root == nil)
       if !key.whiteboard {
         Button {
           templateSheet = true
@@ -891,6 +988,7 @@ struct Workspace: View {
       previousPage: { activePage = max(0, activePage - 1) },
       nextPage: { activePage = min(notebook.pages.count - 1, activePage + 1) },
       addPage: { insertPage(InkGestures.blankPage(matching: page), .after) },
+      openQuickly: { quickOpen = true },
       fitToWidth: { fitRequest += 1 },
       zoomBy: { zoomRequest = ZoomRequest(id: zoomRequest.id + 1, factor: $0) },
       canGoBack: activePage > 0,
@@ -914,12 +1012,14 @@ struct Workspace: View {
       Color.theme(.toolBar))
   }
   private func toolRow(_ key: ToolBarKey, room: CGFloat) -> some View {
-    let needed: CGFloat = CGFloat(toolbarLayout.visible.count) * 52 + 192
+    let needed: CGFloat = CGFloat(toolbarLayout.visible.count) * 52 + 236
     return HStack(spacing: needed <= room ? 8 : 2) {
       documentActions(bookmarked: key.bookmarked)
       Spacer(minLength: 8)
       Divider().frame(height: 24)
       ForEach(toolbarLayout.visible, id: \.self) { item in toolButton(item) }
+      RecordingButton(
+        recorder: recorder, document: $document, package: recordingPackage, onPlay: startPlayback)
       Spacer(minLength: 8)
     }.buttonStyle(.plain).frame(minWidth: max(0, room - 16)).padding(.leading, 16).frame(height: 44)
   }
@@ -999,7 +1099,9 @@ struct Workspace: View {
           }
           .accessibilityLabel(tr("Shape: \(key.shapePreset?.title ?? tr("Freehand"))"))
           .popover(isPresented: $shapesPalette) {
-            ShapePalette(selection: $shapePreset) { shapesPalette = false }
+            ShapePalette(selection: $shapePreset, onNote: { shapesPalette = false; noteArmed = true }) {
+              shapesPalette = false
+            }
               .presentationCompactAdaptation(.popover)
           }
           Button {
@@ -1226,6 +1328,13 @@ struct Workspace: View {
   private var pageSidebar: some View {
     ScrollView {
       LazyVStack(spacing: 18) {
+        if let outline = notebook.outline, !outline.isEmpty {
+          OutlineSidebarList(
+            entries: outline, pages: notebook.pages, current: activePage,
+            onOpen: { activePage = $0 }, onChange: { outlineEdit($0) }
+          )
+          Divider()
+        }
         ForEach(Array(notebook.pages.enumerated()), id: \.element.id) { index, p in
           Button {
             activePage = index
@@ -1254,9 +1363,14 @@ struct Workspace: View {
                 activePage = index + 1
               }
               Button("Duplicate page") {
-                edit { $0.notebook.pages.insert(InkGestures.duplicatePage(p), at: index + 1) }
+                let copy = InkGestures.duplicatePage(p)
+                edit { $0.notebook.insertPageCopy(copy, after: index) }
                 activePage = index + 1
               }
+              Button(
+                isOutlined(p) ? "Remove from outline" : "Add page to outline",
+                systemImage: Icon.name("list.bullet.indent")
+              ) { toggleOutline(index) }
               Button("Move earlier") {
                 edit { $0.notebook.pages.swapAt(index, index - 1) }
                 activePage = index - 1
@@ -1289,6 +1403,18 @@ struct Workspace: View {
     if activePage != index { activePage = index }
     return true
   }
+  // Plays a recording over the page. Not while recording: the microphone and the playback session
+  // cannot both be used, so the list says so and this refuses too.
+  private func startPlayback(_ recording: Recording) {
+    guard !recorder.isActive else { return }
+    player.load(recording, in: recordingPackage)
+    guard !player.failed else {
+      playbackFailed = true
+      return
+    }
+    playbackDimmed = tracker.begin(recording)
+    player.togglePlaying()
+  }
   // Kept out of `pageView`: one expression holding every canvas callback is too big for the type checker.
   private func canvasConfiguration(
     _ p: Page, index: Int, boardHeight: Double?, viewScale: Double
@@ -1311,13 +1437,19 @@ struct Workspace: View {
             // captured: two quick scribbles would otherwise both start from the same old page
             // and the second would bring back what the first had erased.
             let current = package.notebook.pages[index].strokes
-            if let scribble, let outcome = InkGestures.scratchOutcome(scribble, strokes: current) {
+            if let scribble,
+              let outcome = InkGestures.scratchOutcome(
+                scribble, strokes: current, locked: package.notebook.pages[index].coveredStrokeIDs)
+            {
               package.notebook.pages[index].strokes = outcome.strokes
               certainty = outcome.certainty
             } else {
-              package.notebook.pages[index].strokes.append(s)
+              // Ink that starts on an open sticky note is written on it: it moves and folds with it.
+              package.notebook.pages[index].write([s])
             }
           }
+          // Whatever is written while a recording runs is marked with the moment it was written.
+          recorder.noteStrokes([s.id])
           if let certainty, scribbleHintMode.shows(for: certainty) {
             scribbleHint = ScribbleHint(
               page: index, stroke: s, revision: document.package.notebook.revision)
@@ -1330,14 +1462,15 @@ struct Workspace: View {
             edit { package in
               package.notebook.pages[index].strokes = Editing.erase(
                 strokes: package.notebook.pages[index].strokes, along: points,
-                radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly)
+                radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly,
+                covered: package.notebook.pages[index].coveredStrokeIDs)
             }
             if autoDeselect { tool = previousTool == .eraser ? .pen : previousTool }
           } else if let tapped = points.first, tapExtent(points) < 10 / viewScale {
             selectObject(at: tapped, on: p, viewScale: viewScale)
           } else {
             selection = InkGestures.lassoSelection(
-              page: p, polygon: points,
+              page: p.uncoveredView, polygon: points,
               bounds: boardHeight == nil
                 ? Rect(x: 0, y: 0, width: p.dimensions.x, height: p.dimensions.y)
                 : PageRenderer.contentBounds(p),
@@ -1345,8 +1478,25 @@ struct Workspace: View {
           }
         },
         onTap: { point in
+          // During playback a tap on a stroke that was written in the recording jumps to its moment.
+          if tracker.recording != nil,
+            let stroke = InkGestures.objectID(at: point, page: p, tolerance: 10 / viewScale),
+            let seconds = tracker.moment(of: stroke)
+          {
+            player.seek(to: seconds)
+            return
+          }
           guard reach(index) else { return }
           insertPoint = point
+          if noteArmed {
+            noteArmed = false
+            edit {
+              $0.notebook.pages[index].addNote(
+                StickyNote.at(point, on: boardHeight == nil ? p.dimensions : nil))
+            }
+            return
+          }
+          if tapNote(at: point, pageIndex: index, page: p, tolerance: 8 / viewScale) { return }
           // Reading is when tape is used: a tap peels a strip back, anywhere else it follows a link.
           if tool == .readOnly, !toggleTape(at: point, pageIndex: index, tolerance: 8 / viewScale) {
             followLink(at: point, on: p)
@@ -1402,7 +1552,7 @@ struct Workspace: View {
         },
         onLongPress: { point in
           // A bar with nothing to paste only gets in the way of the pen.
-          guard !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty) else {
+          guard !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty) else {
             return false
           }
           activePage = index
@@ -1504,6 +1654,18 @@ struct Workspace: View {
         pasteBar(index: index, pageWidth: w, boardHeight: boardHeight, scale: viewScale, page: p)
       }
       .overlay(alignment: .topLeading) {
+        LinkMarkerLayer(
+          links: p.links ?? [], rects: LinkRectCache.shared.rects(for: p, revision: notebook.revision),
+          scale: viewScale,
+          offset: boardHeight == nil ? Point(0, 0) : boardViewport.offset,
+          onFollow: { followUserLink($0) })
+      }
+      .overlay(alignment: .top) {
+        if index == activePage, linkReturn != nil {
+          LinkBackPill { goBackFromLink() }.padding(.top, 12)
+        }
+      }
+      .overlay(alignment: .topLeading) {
         if index == activePage, inlineText != nil {
           InlineTextEditor(
             draft: Binding(
@@ -1560,9 +1722,10 @@ struct Workspace: View {
         index: index, width: w, viewScale: viewScale, interactive: index < notebook.pages.count,
         infinite: infinite, active: active, documentZoom: documentZoom,
         pasteSpot: pasteSpot.flatMap { $0.index == index ? $0.point : nil },
-        canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
+        canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty),
         inlineText: active ? inlineText : nil,
-        popoverOpen: active && (selectionPalette || selectionMenuPresented)))
+        popoverOpen: active && (selectionPalette || selectionMenuPresented),
+        linkBack: active && linkReturn != nil))
   }
   private var lastPageHasContent: Bool {
     InkGestures.blankPageNeeded(after: notebook.pages) != nil
@@ -1606,6 +1769,12 @@ struct Workspace: View {
   private func displayPage(_ page: Page, index: Int) -> Page {
     var result = page
     if index == activePage, let id = inlineText?.id { result.texts.removeAll { $0.id == id } }
+    // Ink that the recording has not reached yet is faded while it plays.
+    if !playbackDimmed.isEmpty {
+      for i in result.strokes.indices where playbackDimmed.contains(result.strokes[i].id) {
+        result.strokes[i].color = result.strokes[i].color.faded(by: 0.75)
+      }
+    }
     return result
   }
   private func menuRow(
@@ -1710,7 +1879,7 @@ struct Workspace: View {
         menuRow("Copy", "doc.on.doc") { copySelection() }
         menuRow(
           "Paste", "doc.on.clipboard",
-          disabled: clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty
+          disabled: clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty
         ) {
           paste()
           selectionMenuPresented = false
@@ -1726,6 +1895,10 @@ struct Workspace: View {
           reorderSelection(toFront: false)
         }
         Divider().padding(.vertical, 4)
+        menuRow("Link", "link") {
+          startLink()
+          selectionMenuPresented = false
+        }
         menuRow("Save as element", "star.square") {
           elementName = tr("Element \(elements.clips.count + 1)")
           selectionMenuPresented = false
@@ -1779,16 +1952,49 @@ struct Workspace: View {
         } label: {
           Symbol("doc.on.doc").hitTarget(width: 44, height: 44)
         }.accessibilityLabel("Copy selection")
-        Button {
-          selectionPalette.toggle()
-        } label: {
-          Circle().fill(selectionColor.swiftUI).frame(width: 22, height: 22)
-            .overlay(Circle().stroke(Color.theme(.quickBarText).opacity(0.7), lineWidth: 1.5))
-            .hitTarget(width: 44, height: 44)
+        if selectionIsOnlyNotes(p) {
+          // A note's paper has its own few colours, and folding it, in one menu.
+          Button {
+            notePaperPopover.toggle()
+          } label: {
+            Symbol("note.text").hitTarget(width: 44, height: 44)
+          }
+          .accessibilityLabel(tr("Note paper"))
+          .popover(isPresented: $notePaperPopover) {
+            StickyNotePaperMenu(
+              notes: selection.compactMap { p.note(id: $0) },
+              onColor: { color in
+                edit { package in
+                  for id in selection { package.notebook.pages[activePage].setNoteColor(id, color) }
+                }
+              },
+              onFold: { folded in
+                edit { package in
+                  for id in selection { package.notebook.pages[activePage].setNoteFolded(id, folded) }
+                }
+              }
+            )
+            .presentationCompactAdaptation(.popover)
+          }
+        } else {
+          Button {
+            selectionPalette.toggle()
+          } label: {
+            Circle().fill(selectionColor.swiftUI).frame(width: 22, height: 22)
+              .overlay(Circle().stroke(Color.theme(.quickBarText).opacity(0.7), lineWidth: 1.5))
+              .hitTarget(width: 44, height: 44)
+          }
+          .accessibilityLabel("Change color")
+          .popover(isPresented: $selectionPalette) {
+            ColorPalette(color: selectionColorBinding).presentationCompactAdaptation(.popover)
+          }
         }
-        .accessibilityLabel("Change color")
-        .popover(isPresented: $selectionPalette) {
-          ColorPalette(color: selectionColorBinding).presentationCompactAdaptation(.popover)
+        if selection.count == 1, let picture = p.images.first(where: { selection.contains($0.id) }) {
+          Button {
+            cropTarget = PictureCropTarget(id: picture.id)
+          } label: {
+            Symbol("crop").hitTarget(width: 44, height: 44)
+          }.accessibilityLabel(tr("Crop picture"))
         }
         Button {
           deleteSelection()
@@ -1824,7 +2030,7 @@ struct Workspace: View {
       let offset = boardHeight == nil ? Point(0, 0) : boardViewport.offset
       let height = boardHeight ?? w * p.dimensions.y / p.dimensions.x
       let zoomed = boardHeight == nil ? max(1, documentZoom) : 1
-      let empty = clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty
+      let empty = clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty
       Button {
         paste(at: spot.point)
         pasteSpot = nil
@@ -1867,7 +2073,7 @@ struct Workspace: View {
     guard hint.revision == document.package.notebook.revision else { return }
     undo()
     guard notebook.pages.indices.contains(hint.page) else { return }
-    edit { $0.notebook.pages[hint.page].strokes.append(hint.stroke) }
+    edit { $0.notebook.pages[hint.page].write([hint.stroke]) }
   }
   private func updateSearch(keepingResults: Bool = false) {
     let read = vault?.active.flatMap { vault?.handwriting?.pages(of: $0) } ?? [:]
@@ -1953,6 +2159,30 @@ struct Workspace: View {
         zoom = min(5, max(1, zoomBase * value.magnification))
       }.onEnded { _ in zoomBase = zoom })
   }
+  // The crop sheet of a picture: the whole picture with its crop handles; Done writes the crop.
+  @ViewBuilder private func cropSheet(for id: UUID) -> some View {
+    NavigationStack {
+      if let image = page.images.first(where: { $0.id == id }),
+        let data = document.package.assets[image.filename],
+        let picture = PageRenderer.decodedImage(image.filename, data)
+      {
+        PictureCropSheet(
+          picture: picture, initial: image.crop ?? Rect(x: 0, y: 0, width: 1, height: 1),
+          onDone: { part in
+            edit { package in
+              if let i = package.notebook.pages[activePage].images.firstIndex(where: { $0.id == id }) {
+                package.notebook.pages[activePage].images[i].crop(to: part)
+              }
+            }
+            cropTarget = nil
+          },
+          onCancel: { cropTarget = nil })
+      } else {
+        Text("This picture could not be opened.").padding()
+      }
+    }
+    .themedSheet()
+  }
   private var textEditor: some View {
     VStack(alignment: .leading, spacing: 18) {
       Text(editingTextID == nil ? "Add text" : "Edit text").font(.theme(.title2).bold())
@@ -2006,8 +2236,10 @@ struct Workspace: View {
             {
               box.id = id
               box.rotation = p.notebook.pages[activePage].texts[i].rotation
+              box.note = p.notebook.pages[activePage].texts[i].note
               p.notebook.pages[activePage].texts[i] = box
             } else {
+              box.note = p.notebook.pages[activePage].owner(startingAt: box.origin)
               p.notebook.pages[activePage].texts.append(box)
             }
           }
@@ -2030,9 +2262,91 @@ struct Workspace: View {
     redoStack = []
     mutation(&document.package)
     dropOrphanedAnswers()
+    document.package.notebook.keepOutlineAndLinksConsistent(editedPage: activePage)
     document.package.notebook.revision += 1
   }
   // An answer whose writing was erased, cut or replaced answers nothing any more.
+  // Links: the selection gets a link, or the link it already has is changed.
+  private func startLink() {
+    let existing = page.links?.first { !Set($0.anchors).isDisjoint(with: selection) }
+    linkEdit = LinkEdit(anchors: Array(selection), existing: existing)
+  }
+  // Replaces a link of the active page (nil removes it), so the change is one undoable edit.
+  private func storeLink(replacing old: PageLink?, with new: PageLink?) {
+    let index = activePage
+    edit { package in
+      guard package.notebook.pages.indices.contains(index) else { return }
+      var links = package.notebook.pages[index].links ?? []
+      if let old { links.removeAll { $0.id == old.id } }
+      if let new { links.append(new) }
+      package.notebook.pages[index].links = links.isEmpty ? nil : links
+    }
+  }
+  // Following a link: a page of this notebook, a web address, or another notebook of the storage folder. The
+  // Back pill returns to where the reader was.
+  private func followUserLink(_ link: PageLink) {
+    let target = link.target
+    switch target.kind {
+    case .page:
+      guard let id = target.page, let i = notebook.pages.firstIndex(where: { $0.id == id }) else {
+        errorMessage = tr("This link goes to a page that is not in this notebook anymore.")
+        return
+      }
+      linkReturn = .page(activePage)
+      activePage = i
+    case .web:
+      guard let text = target.url, let url = LinkTarget.webURL(from: text) else { return }
+      openURL(url)
+    case .document:
+      guard let id = target.document, let path = target.path, let root = vault?.root,
+        let current = vault?.active
+      else { return }
+      let origin = VaultEntry(
+        url: current.url, kind: current.entryKind,
+        title: current.url.deletingPathExtension().lastPathComponent, modified: Date())
+      Task {
+        let found = await Task.detached(priority: .userInitiated) {
+          QuickFind.resolve(document: id, lastPath: path, root: root)
+        }.value
+        guard let found else {
+          errorMessage = tr("The linked document is not in the storage folder anymore.")
+          return
+        }
+        linkReturn = .document(origin)
+        await vault?.open(AddressLinks.entry(for: found))
+      }
+    }
+  }
+  private func goBackFromLink() {
+    guard let back = linkReturn else { return }
+    linkReturn = nil
+    switch back {
+    case .page(let i):
+      if notebook.pages.indices.contains(i) { activePage = i }
+    case .document(let entry):
+      Task { await vault?.open(entry) }
+    }
+  }
+  // The outline: an empty list is stored as no outline (see OutlineSupport).
+  private func outlineEdit(_ change: @escaping OutlineChange) {
+    edit { $0.notebook.outline = OutlineSupport.stored(change($0.notebook.outline ?? [])) }
+  }
+  private func isOutlined(_ p: Page) -> Bool {
+    (notebook.outline ?? []).contains { $0.page == p.id }
+  }
+  private func toggleOutline(_ index: Int) {
+    let pages = notebook.pages
+    guard pages.indices.contains(index) else { return }
+    let p = pages[index]
+    if isOutlined(p) {
+      outlineEdit { Outline.pagesRemoved($0, removed: [p.id]) }
+    } else {
+      let read = vault?.active.flatMap { vault?.handwriting?.pages(of: $0)[p.id] }
+      let title = OutlineSupport.proposedTitle(
+        for: p, number: index + 1, reading: read?.parts.handwriting?.lines ?? [])
+      outlineEdit { Outline.adding($0, page: p.id, title: title, pageOrder: pages.map(\.id)) ?? $0 }
+    }
+  }
   private func dropOrphanedAnswers() {
     for index in document.package.notebook.pages.indices
     where document.package.notebook.pages[index].texts.contains(where: { $0.calculation != nil }) {
@@ -2042,6 +2356,21 @@ struct Workspace: View {
         document.package.notebook.pages[index] = cleaned
       }
     }
+  }
+  // A tap on a folded note's marker opens it; a tap on the turned corner of an open note folds it.
+  // Anything else is left to the tool. Writing on a note is the pen's, not a tap's.
+  private func tapNote(at point: Point, pageIndex: Int, page: Page, tolerance: Double) -> Bool {
+    if let note = page.noteMarker(at: point, tolerance: tolerance) {
+      edit { $0.notebook.pages[pageIndex].setNoteFolded(note.id, false) }
+      return true
+    }
+    if let note = page.openNote(at: point),
+      point.x >= note.frame.x + note.frame.width - 44, point.y <= note.frame.y + 44
+    {
+      edit { $0.notebook.pages[pageIndex].setNoteFolded(note.id, true) }
+      return true
+    }
+    return false
   }
   // Peels the strip of tape under a tap back, or covers it again. False when there is none.
   @discardableResult
@@ -2110,6 +2439,8 @@ struct Workspace: View {
     coalesce = nil
     redoStack.append(document.package)
     var restored = old
+    // Audio is not part of the history: an undo keeps the recordings as they are now.
+    restored.notebook.recordings = document.package.notebook.recordings
     restored.notebook.revision = document.package.notebook.revision + 1
     document.package = restored
     activePage = min(activePage, notebook.pages.count - 1)
@@ -2120,13 +2451,20 @@ struct Workspace: View {
     coalesce = nil
     undoStack.append(document.package)
     var restored = next
+    restored.notebook.recordings = document.package.notebook.recordings
     restored.notebook.revision = document.package.notebook.revision + 1
     document.package = restored
     activePage = min(activePage, notebook.pages.count - 1)
     selection = []
   }
+  // Only notes selected: the colour button becomes the note's paper menu.
+  private func selectionIsOnlyNotes(_ p: Page) -> Bool {
+    !selection.isEmpty && selection.allSatisfy { p.note(id: $0) != nil }
+  }
   private func deleteSelection() {
     edit { p in
+      // A note goes with the writing on it.
+      for id in selection { p.notebook.pages[activePage].deleteNote(id) }
       p.notebook.pages[activePage].strokes.removeAll { selection.contains($0.id) }
       p.notebook.pages[activePage].images.removeAll { selection.contains($0.id) }
       p.notebook.pages[activePage].texts.removeAll { selection.contains($0.id) }
@@ -2163,7 +2501,10 @@ struct Workspace: View {
       storage: vault?.activeStorageID?.uuidString, path: path, files: vault?.files ?? VaultFiles())
   }
   private func copySelection() {
-    clipboard = page.strokes.filter { selection.contains($0.id) }
+    // A selected note is copied with what is written on it.
+    let members = selection.union(InkGestures.writingOf(notes: selection, in: page))
+    clipboardNotes = (page.notes ?? []).filter { selection.contains($0.id) }
+    clipboard = page.strokes.filter { members.contains($0.id) }
     clipboardImages = page.images.filter { selection.contains($0.id) }
     // Images are only file names; the bytes must travel with them to survive a paste into
     // another notebook, whose package has never seen these assets.
@@ -2171,13 +2512,14 @@ struct Workspace: View {
       uniqueKeysWithValues: clipboardImages.compactMap { image in
         document.package.assets[image.filename].map { (image.filename, $0) }
       })
-    clipboardTexts = page.texts.filter { selection.contains($0.id) }
+    clipboardTexts = page.texts.filter { members.contains($0.id) }
   }
   private func selectionBounds() -> Rect {
     let bounds =
       page.strokes.filter { selection.contains($0.id) }.map(\.bounds)
       + page.images.filter { selection.contains($0.id) }.map(\.bounds)
       + page.texts.filter { selection.contains($0.id) }.map(\.bounds)
+      + (page.notes ?? []).filter { selection.contains($0.id) }.map(\.frame)
     let x = bounds.map(\.x).min() ?? 0
     let y = bounds.map(\.y).min() ?? 0
     return Rect(
@@ -2187,51 +2529,12 @@ struct Workspace: View {
   // With a target the copy is centred there (long press); without one it lands slightly offset
   // from the original so a duplicate is visible.
   private func paste(at target: Point? = nil) {
+    let clip = PageClip(
+      strokes: clipboard, images: clipboardImages, texts: clipboardTexts, notes: clipboardNotes)
     var pasted: Set<UUID> = []
-    var dx = 20.0
-    var dy = 20.0
-    if let target {
-      let bounds =
-        clipboard.map(\.bounds) + clipboardImages.map(\.bounds) + clipboardTexts.map(\.bounds)
-      if let minX = bounds.map(\.x).min(), let minY = bounds.map(\.y).min() {
-        let maxX = bounds.map { $0.x + $0.width }.max() ?? minX
-        let maxY = bounds.map { $0.y + $0.height }.max() ?? minY
-        dx = target.x - (minX + maxX) / 2
-        dy = target.y - (minY + maxY) / 2
-      }
-    }
-    edit { p in
-      p.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
-      p.notebook.pages[activePage].strokes += clipboard.map {
-        var s = $0
-        s.id = UUID()
-        s.samples = s.samples.map {
-          var sample = $0
-          sample.point.x += dx
-          sample.point.y += dy
-          return sample
-        }
-        s.shape?.center.x += dx
-        s.shape?.center.y += dy
-        pasted.insert(s.id)
-        return s
-      }
-      p.notebook.pages[activePage].images += clipboardImages.map {
-        var image = $0
-        image.id = UUID()
-        image.frame.x += dx
-        image.frame.y += dy
-        pasted.insert(image.id)
-        return image
-      }
-      p.notebook.pages[activePage].texts += clipboardTexts.map {
-        var text = $0
-        text.id = UUID()
-        text.origin.x += dx
-        text.origin.y += dy
-        pasted.insert(text.id)
-        return text
-      }
+    edit { package in
+      package.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
+      pasted = package.notebook.pages[activePage].paste(clip, at: target)
     }
     // The pasted copy is what the next drag should move.
     selection = pasted
@@ -2242,7 +2545,7 @@ struct Workspace: View {
   }
   // Tapping with the lasso (or a finger) selects the object under the tap, like GoodNotes.
   private func selectObject(at point: Point, on p: Page, viewScale: Double) {
-    if let id = InkGestures.objectID(at: point, page: p, tolerance: 12 / viewScale) {
+    if let id = InkGestures.objectID(at: point, page: p.uncoveredView, tolerance: 12 / viewScale) {
       selection = [id]
     } else {
       selection = []
@@ -2256,7 +2559,7 @@ struct Workspace: View {
     switch choice {
     case .vector(let kind):
       let object = Stroke.sticker(kind, at: point)
-      edit { $0.notebook.pages[activePage].strokes.append(object) }
+      edit { $0.notebook.pages[activePage].write([object]) }
       selection = [object.id]
     case .emoji(let symbol):
       var box = TextBox(origin: point, text: symbol)
@@ -2363,7 +2666,10 @@ struct Workspace: View {
       box.size = draft.size
       box.color = draft.color
       box.boxWidth = draft.width
-      edit { $0.notebook.pages[activePage].texts.append(box) }
+      edit { package in
+        box.note = package.notebook.pages[activePage].owner(startingAt: box.origin)
+        package.notebook.pages[activePage].texts.append(box)
+      }
       selectAfterTyping(box.id)
     }
   }
@@ -2730,6 +3036,8 @@ private struct PaperBackgroundSheet: View {
   var strokes: [Stroke] = []
   var images: [PageAsset] = []
   var texts: [TextBox] = []
+  // Sticky notes copied with their writing (the writing is in `strokes` and `texts`).
+  var notes: [StickyNote] = []
   var assets: [String: Data] = [:]
 }
 
@@ -2779,6 +3087,8 @@ struct ScribbleHint: Equatable {
     // The popovers of the selection bar show state of their own: while one is open on the page,
     // the page is always drawn again.
     var popoverOpen: Bool
+    // The Back pill after following a link is a part of the page's overlay: it must redraw the page.
+    var linkBack: Bool = false
   }
   func isSame(as drawn: PageViewState) -> Bool {
     !overlays.popoverOpen && overlays == drawn.overlays && canvas.sameState(as: drawn.canvas)

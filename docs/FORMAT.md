@@ -26,6 +26,7 @@ Text formatting ([`TextFormatting.swift`](../Sources/NoteCraftCore/TextFormattin
 Calculator pen ([`CALCULATOR.md`](CALCULATOR.md)): a stroke written with it is stored as an ordinary `pen` stroke plus `calculator: true`, and the result is an ordinary text box that may carry a `calculation` object (`strokeIDs`, the canonical `expression`, `state` `done` or `uncertain`, `recognizerVersion`). Earlier builds ignore both keys, so they show the ink as a normal pen and the result as plain text. A stored result is never recomputed on open.
 
 Tape: a strip is stored as an ordinary `pen` stroke (style `ballpoint`) plus a `tape` object. The stroke's samples are the middle of the strip, from end to end (two samples for a straight strip), its `width` is the breadth of the strip and its `color` the color of the tape. `tape.pattern` is `plain`, `stripes`, `dots` or `checks` (an unknown value is drawn plain) and `tape.revealed` is `true` while the strip is peeled back; the key is absent while it covers. Tape is drawn after everything else on the page, text boxes included, whatever its place among the strokes; among strips, a later one lies over an earlier one. Earlier builds ignore the key and show a thick line of that color where the strip is, and lose the key when they save the page.
+Sticky notes are optional keys and absent in every older file. `page.notes` is a list of notes, each with `id` (UUID), `frame` (`x`, `y`, `width`, `height` in page units, the paper when open), `color` (an RGB value like the ink colors) and `folded: true`, which is written only while the note is folded. A stroke or a text box written on a note has `note` (the note's `id`); its position is stored in page units like any other, so it moves in the file with the paper. Earlier builds ignore the keys: they show the writing without the paper, folded notes' writing included, and keep it when they save. A `note` that names no note in the page is drawn as ordinary page ink.
 
 Notebook `kind` optionally identifies `notebook` or `whiteboard`; absent values are paged
 notebooks. Optional `viewport` retains whiteboard scale and offset. Whiteboard coordinates can extend beyond the initial background dimensions.
@@ -48,6 +49,31 @@ and an adjacent PDF sidecar when present. Restore checks vault containment and r
 collisions. Trash is not automatically purged. Moving a file and sidecar uses coordinated
 operations with rollback on ordinary errors; a provider failure or crash can still require
 recovery. Hidden Obsidian folders are not listed or rewritten by connecting a vault.
+
+Outline and links (optional, absent means none; older builds ignore both keys and drop them on the next save):
+the notebook's `outline` is a list of `{id, title, page, level}`: `page` is the page's `id`, `level` 0 to 2, and the
+list order is the outline order. An entry follows its page when pages move; moving a page changes nothing, duplicating
+a page gives the copy an entry after the original's, and deleting a page removes its entry and lifts its sub-entries.
+A page's `links` is a list of `{id, anchors, target}`: `anchors` are the ids of the strokes, text boxes and pictures the
+link sits on (the marker is drawn beside their combined bounds, and a link with no living anchor is removed).
+`target` has `kind` `page` (with `page`: a page id of this document), `document` (with `document`: the notebook's `id`,
+`path`: the last known path inside the storage folder, and an optional `page`) or `web` (with `url`, http or https only).
+A document is found by its `id` first, so a rename or a move inside the storage folder keeps the link working.
+
+Addresses (not stored in the notebook): `notescraft://open?notebook=<id>&path=<Folder/Name.notecraft>&page=<number>`. `notebook` and `path` are
+each optional, but one of them must be there; `path` must be a relative path to a document inside the storage folder, and `page` is a
+1-based page number. Anything else is ignored.
+Recordings: the optional `recordings` array of the notebook holds one object per recording: `id` (UUID),
+`title`, `fileName` (`<id>.aac`), `startedAt` and `duration` (seconds; `startedAt` is the default Codable date), and
+`marks`, a list of `{ "stroke": <stroke id>, "seconds": <time in the recording> }` sorted by time. The key is absent
+when a notebook has no recordings, so older files are unchanged. Ink gets no field: a stroke's moment is its mark.
+A stroke without a mark was on the page before its recording started. Marks of erased strokes are kept, so an undo
+brings back the moment. Audio is a mono AAC file in an ADTS stream (44.1 kHz, 48 kbit/s, about 22 MB an hour) in the
+package's `audio/` folder (for a PDF, in the package beside it), beside `assets/` and never in its dictionary: the assets are loaded and written with the
+document, the audio is not. An older build keeps the `audio/` folder when it saves (it only rewrites `assets/` and
+`manifest.json`), but it drops the `recordings` key, so its audio is found again as unlisted files and offered when the
+notebook opens. While a recording runs it is a journal and an audio file in the app's container
+(`Application Support/Recordings`); both move into the package when it stops, and the journal is removed after that.
 
 ## Readings kept on the device
 

@@ -33,7 +33,7 @@ Coordinates are PDF points everywhere in the model. Views convert through `ViewT
 3. The active pen stroke is drawn on the GPU (iOS): `MetalInkView` (a `CAMetalLayer` above the page) fills "cones" produced by `InkTessellator`, which mirrors `PageRenderer.smoothInkSegments`. Finished segments accumulate in a persistent texture, only the unstable tail plus predicted samples are drawn each frame, and rendering runs once per display frame (mid-frame from the `UIUpdateLink` action on iOS 18+, which also asks for low-latency Pencil event dispatch while inking; the `CADisplayLink` then does not draw ink, since a second draw in a frame blocks in `nextDrawable`). `MetalInkTests` keeps the GPU output within a small error of the CoreGraphics stroke so nothing changes at pen-up. The "Fast GPU ink" toggle switches back to the previous CoreGraphics path: the stroke is rendered incrementally into `inkOverlay`, a transparent subview of `DrawingView`, so a new sample never re-blits the page cache: finished segments are baked into `input.liveLayer`, only the tail plus predicted samples is redrawn each frame. macOS draws the live stroke in the view itself.
    On a page in tiles the Metal view covers only the part of the page that is on screen, at the page's tile density, and is placed when a stroke starts (`placeGPUInkWindow`): the drawable is a screen of pixels at any zoom, and the live ink is as sharp as the committed ink.
 4. On touch end the stroke is stored as `pendingStroke`, handed to `onStroke`, and drawn straight into the page cache or tiles once the model update arrives, so no full re-render is needed.
-5. A final copy (`FlatExport`) draws the source page, its annotations and the notebook's content into new pages; the normal export (`PDFEditor.export`) keeps annotations editable. Something new that can be put on a page must show in both.
+5. A final copy (`FlatExport`) draws the source page, its annotations and the notebook's content into new pages; the normal export (`PDFEditor.export`) keeps annotations editable. Something new that can be put on a page must show in both. What was read from a page goes into both as invisible text (`TextLayer`, made by `PageReader.layer`): only sure words, and `TextLayer.shown` drops what the page hides, so something new that can hide ink has to be known there (`Page.coveredStrokeIDs`).
 
 Rules that keep every stroke (`StrokeCapture` in Core, tested; UIKit side in `DrawingView`):
 - What Pencil has put on the paper stays there. A Pencil stroke whose touch is cancelled, overtaken by the next one before its end was reported, or whose page leaves the window is committed, not dropped. Only a finger's stroke, a selection under way and a Pencil swipe out of a bottom corner (Quick Note, screenshot) are given up.
@@ -117,6 +117,21 @@ Rules that hold the feature together:
 - Training data comes from normal notes, never from a screen that asks for samples and never from recording anything extra: *Export handwriting* (Settings ▸ Storage, `HandwritingExport.swift`, Core `HandwritingSamples`) writes the pen paths of chosen documents into one file, and `scripts/symbols` (`notebook_strokes.py`, `goodnotes_symbols.py`, `symbol_sheets.py`, then `train_symbols.py --mine`) cuts, labels and trains (docs/CALCULATOR.md, "Daten aus normalem Schreiben"). Such an export is somebody's notes: keep it, the sheets and `reader.json` out of the repository.
 - A calculation that cannot be read ends as `?` and is corrected by a finger tap on it (Pencil-only on) or Selection ▸ Edit calculation; the correction is kept as a sample. UI tests use `--ui-test-calculator-reading=<expression>` to give a reading and `--ui-test-no-recognizer` for none.
 
+## Recordings
+
+Sound recorded with the notes. The microphone is in the top bar (`RecordingButton`), the pill and the one-time line are `RecordingHost`/`RecordingPill` (RecordingViews.swift), the list with playback is `RecordingsSheet`. `RecordingController` (main actor) owns one recording from the first tap to the audio being in the package; `RecordingWriter` writes the buffers on its own queue; `RecordingPlayer` plays from the package. Core `Recording.swift` has the model (`Recording`, `StrokeMark`, `RecordingFiles`, `RecordingJournal`).
+
+Rules that hold the feature together:
+- Audio is never in `NotebookPackage.assets` and never in memory with the document. It is `audio/<id>.aac` beside `assets/`, and a save never touches it (`PackageStore.update` only rewrites `assets/` and the manifest). Files are moved into the package with coordination (`RecordingFiles.attach`), off the main actor.
+- The format is ADTS AAC (`.aac` through AVAudioFile). CAF or M4A keep their index until they are closed and read as empty after a crash; ADTS is readable mid-write (`RecordingWriterTests.unfinishedFileStillOpensWithTheAudioWritten`). Keep it that way.
+- While it runs, the recording is a journal and an audio file in `Application Support/Recordings`, rewritten as marks arrive. A leftover is offered when its notebook opens (`RecordingController.leftovers`); audio in `audio/` that no recording lists (an older build saved the notebook) is offered the same way (`RecordingFiles.unlisted`). Nothing is deleted without the question.
+- The microphone is only `MicrophoneSource`, and `makeRecordingSource()` returns the synthetic tone on the simulator and with `--ui-test-audio` (DEBUG). Never record a real room in a test or on a simulator.
+- Marks: each stroke committed while recording gets `recorder.noteStrokes` (Workspace `onStroke`) with the writer's clock (`RecordingWriter.seconds`, the audio given to the file). A stroke keeps its first mark; erased strokes keep theirs so an undo brings the moment back. A stroke without a mark is ink from before the recording and is always shown.
+- The recordings list is not in the undo history: undo and redo keep `notebook.recordings` as it is now (Workspace `undo`/`redo`). Change it only through `RecordingEdit.update`, which bumps the revision.
+- Every AVAudioSession call is in `AudioSessionControl` behind `#if os(iOS)`: the package also compiles `Sources/NoteCraft` for macOS (`swift test`).
+- The managed switch is `ManagedConfiguration.disableRecording` (`ManagedSettings.recordingDisabled`); sharing a recording is hidden by `exportDisabled`.
+- Playback over the page (`PlaybackViews.swift`): `PlaybackIndex` (Core) answers crossings by binary search; later ink is faded through `displayPage` (`playbackDimmed`), so the tile cache sees it like any page change. Only the crossings of the playhead change the set; the position is not observed by the canvas. Tap-on-stroke jump is not done yet (docs/GUIDE.md, "Recording sound").
+
 ## Search in handwriting
 
 The pages of open documents are read in the background and the words are searched; how, how well and why are in docs/HANDWRITING.md. Pieces: Core `Handwriting.swift` (words, `PageReading`, `Handwriting.fingerprint`, the matching) and `HandwritingStore.swift` (an actor, one file per document in the app's container); the app has `HandwritingReader.swift` (`HandwritingRecognizing`, Vision), `HandwritingIndex.swift` (when a page is read) and `HandwritingViews.swift`.
@@ -134,6 +149,15 @@ Rules that hold the feature together:
 ## Text formatting
 
 Core `TextFormatting.swift`: a text box keeps its plain `text` and adds optional `runs` (bold, italic, underline, strikethrough) and `paragraphs` (bullet, number, check box open or ticked). `replaceText(in:with:)` is the only way the text changes while formatting is kept: inserted text takes the style before it, a paragraph kind moves with its line and is dropped when its line start is removed; ranges widen to whole characters. `pressReturn(at:)` continues a list and ends it on an empty item. A plain box encodes exactly as before (docs/FORMAT.md). The app draws every text box through `TextBoxText.attributed(_:)` (`Sources/NoteCraft/TextBoxText.swift`): the page renderer uses it, and the inline editor, tiles and thumbnails must too. Not yet: the format bar, the shortcuts and the check-box tap (see docs/PARITY.md).
+## Search of the library
+
+`LibraryIndex` (app) keeps the text of every document of the storage folder in `LibraryTextStore` (Core `LibraryText.swift`: an actor, one file per document with the text and the same text folded for comparing). `LibraryListing.swift` lists the folder and reads a notebook's typed text without decoding its ink; `LibraryReader` adds the text of PDFs. `VaultController.search(library:)` puts it together with the hits in the handwriting (`LibraryHit.merged`), `LibraryHits.swift` shows them.
+
+- A document is known by its path and `LibraryStamp` (date and size). Whoever saves, moves or deletes a document reports nothing: `lookThroughLibrary` compares the folder again when the library is shown or the app comes to the front.
+- Nothing is downloaded (`LibraryListing.isHere`), nothing is read while somebody writes, in the background, on a hot device or in Low Power Mode.
+- What tape hides is left out, as everywhere. New kinds of text in a notebook have to be added to `NotebookText`.
+- A search must stay well under the time between two letters with 2000 documents (`twoThousandDocumentsAreSearchedBetweenTwoLetters`): look through the folded bytes, never decode.
+- UI tests: `--ui-test-documents` puts a PDF and a Markdown file into the fresh storage folder.
 
 ## Tape
 
@@ -148,12 +172,44 @@ Rules that hold the feature together:
 - A strip changes pixels only inside its bounds and is not part of a pencil run, so `PageDiff` reports its area also on a page with pencil ink.
 - Peeling and covering fade (`DrawingView.fadeToggledTape`): the old picture of the tiles is copied into a layer above them before they are drawn again, and fades out. It is a layer animation only; nothing is repainted per frame.
 
+## Sticky notes
+
+A sticky note is paper on a page that holds its own writing. Core `StickyNotes.swift` has the model (`StickyNote`, `Page.notes`, `Stroke.note`, `TextBox.note`), the hit tests (`openNote(at:)`, `noteMarker(at:)`, `owner(startingAt:)`), `moveNote`, `setNoteFolded`, `deleteNote`; `StickyNoteRendering.swift` draws the paper, the folded marker and the turned corner; `Workspace.tapNote` folds and opens; placing is `noteArmed` (Shapes palette, then one tap).
+
+Rules that hold the feature together:
+- Ownership is stored on what is written: pen ink whose first sample lies on an open note gets `note` when it is committed (`onStroke`), a text box gets it when it is committed (`owner(startingAt:)`). A note's writing lies above the page's own ink and under tape; `renderContent` draws it in the note pass, never in the page's ink run.
+- A folded note hides its writing everywhere the page is drawn: tiles, page cache, PDF (`PDFEditor` leaves folded children out of the annotations) and final copy. `PageDiff` redraws the paper and the writing of a changed note, in both places it was and is.
+- A note is in the file as optional keys only (FORMAT.md). An old build shows the writing without the paper; no key is written for a page without notes.
+- Selection: a tap on an open note's paper selects the note (`objectID`); `Editing.translate`, `transform` and `selectionBounds` take the writing of selected notes along (`writingOf`), delete removes it with the note (`Page.deleteNote`), the selection bar's note-paper menu (`StickyNotePaperMenu`, StickyNoteMenu.swift) holds the five paper colours and fold/open.
+- Covered items (`Page.coveredStrokeIDs`, `coveredTextIDs`): the writing of a folded note and page ink or text under an open note's paper. The eraser (`Editing.erase(…, covered:)`), scribble to erase, the lasso and taps work on `Page.uncoveredView` or skip them; the eraser keeps covered ink as it is.
+- Ink that meets a note is drawn again with the tiles (`goesUnderTape`), so the finished page matches a full redraw (`PageCacheWorker` test).
+- Duplicating a page gives its notes new ids (`renewingNoteIDs`); pasted ink and text are page ink.
+- Not built yet: search highlighting that skips covered text, touch-and-hold on a note, copy and paste of a note.
+
 ## Laser pointer, ruler, steadied highlighter
 
 - The laser pointer is a tool of the bar (`InkTool.laser`, a case no stroke or page ever holds). Its touches are followed by `DrawingView` (`laserBegan` / `laserMoved`, counted in `InkLog` like any touch) and drawn by `LaserPointerView` (LaserPointer.swift), a layer overlay on the window: `CAShapeLayer`s whose path changes per touch and whose fade is a Core Animation opacity animation. `invalidateInk` returns at once for the laser and nothing is onStroke-ed, so no page is marked changed and no tile repainted. The trails fade one second after the last stroke lifts (`pauseBeforeFade`), and a new stroke within that pause keeps them.
 - The ruler is `RulerController` / `RulerView` / `RulerTouchObserver` (RulerOverlay.swift) over the window of the document, one per window, not part of any page and not stored: `RulerHost` in the workspace shows it and takes it away with the document, `RulerController.of(window)` finds it for the canvas. Its geometry and rules are Core `Ruler.swift` (units, the stops at 0/45/90, `RulerEdge.project`). Only a finger that starts on it moves it (`covers(windowPoint:)` keeps that finger from inking), `PalmGuard.rulerIsHeld` stops the paper from scrolling under it, and Pencil never reaches it: the observer ignores Pencil and any touch while Pencil is down or a hand. A stroke that starts within 18 pt of a long edge is projected onto that edge in `accept` (`input.snapLine`), in `rawInk` and in the predicted tail, so the live ink and the stored ink are the same line.
 - The highlighter goes through `InkSmoother` like the pen (`InkTool.isSteadied`), and is drawn as one path of midpoint curves (`PageRenderer.smoothedPath`) under its transparency layer, so an overlap inside one stroke is not darker.
 - `PenTip.varyWithSpeed` (nil by default, false for a steady fountain pen) is stored in the fountain stroke's `tip`; `FountainInk` reads it, so live GPU ink, CoreGraphics and PDF export all follow it.
+
+## Outline, links, open quickly and addresses
+
+- The outline is the optional `outline` key of the notebook, the links the optional `links` key of a page (`docs/FORMAT.md`).
+  Both are decoded one element at a time (`LenientDecoding.swift`): an unknown or damaged element is dropped alone.
+  Rules for moving, duplicating and deleting pages live in `Outline.swift`, `Links.swift`
+  (`Notebook.insertPageCopy`, `keepOutlineAndLinksConsistent(editedPage:)`); the consistency pass runs after every edit,
+  so anything that removes a page is covered. Keep it cheap: anchors are pruned only on the edited page, and only
+  page ids and link targets are looked at elsewhere. Do not add per-stroke work to it.
+- A link is anchored to object ids; its marker geometry is computed once per page and notebook revision
+  (`LinkRectCache`) and only moved by zoom and scroll. A link without a living anchor is removed.
+- Documents are found by the notebook `id` first and the last known path second (`QuickFind.resolve`); a path read from a
+  file is always run through `NotescraftAddress.contained`, so it cannot lead out of the storage folder.
+- Open Quickly and the index are in `QuickFind.swift` (core, pure, tested) and `OpenQuickly.swift`. Ranking runs off the
+  main actor for every change of the query.
+- `notescraft://` addresses are parsed by `NotescraftAddress` and are untrusted. They open only in the window in front
+  (`AddressLinks.open`), wait for unlocking while the app is locked, and never import a file.
+- Texts for all of this are in the block "Outline, links, open quickly and addresses" in `scripts/l10n/translations.txt`.
 
 ## Localization
 

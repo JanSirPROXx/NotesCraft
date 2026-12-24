@@ -124,8 +124,13 @@ private final class DecodedImages: @unchecked Sendable {
     }
     for image in page.images {
       if let cull, !cull.intersects(CGRect(x: image.frame.x - image.frame.width, y: image.frame.y - image.frame.height, width: image.frame.width * 3, height: image.frame.height * 3)) { continue }
-      guard let data = assets[image.filename], let bitmap = decodedImage(image.filename, data)
+      guard let data = assets[image.filename], let whole = decodedImage(image.filename, data)
       else { continue }
+      // A crop shows part of the picture; the file itself is never changed.
+      let bitmap = image.crop.flatMap { part -> CGImage? in
+        let p = PictureCrop.pixels(part, width: whole.width, height: whole.height)
+        return whole.cropping(to: CGRect(x: p.x, y: p.y, width: p.width, height: p.height))
+      } ?? whole
       let r = image.frame
       c.saveGState()
       c.translateBy(x: r.x + r.width / 2, y: r.y + r.height / 2)
@@ -135,12 +140,55 @@ private final class DecodedImages: @unchecked Sendable {
         bitmap, in: CGRect(x: -r.width / 2, y: -r.height / 2, width: r.width, height: r.height))
       c.restoreGState()
     }
-    // Pencil strokes that follow each other are drawn together; anything else in between has to
-    // land on top of them, so it ends the run.
+    // Ink of a sticky note is drawn with the note, above the page's own ink.
+    let noteIDs = Set(page.notes?.map(\.id) ?? [])
+    func isOnNote(_ s: Stroke) -> Bool { s.note.map(noteIDs.contains) == true }
+    ink(
+      page.strokes.filter({ $0.tool == .highlighter && !isOnNote($0) })
+        + page.strokes.filter({ $0.tool != .highlighter && !isOnNote($0) }),
+      cull: cull, in: c)
+    for text in page.texts where text.note.map(noteIDs.contains) != true {
+      drawText(text, in: c)
+    }
+    // A sticky note is paper with its own writing on it, above the page; a folded one is a marker.
+    // Grouped once per page, so a page without notes costs nothing here.
+    if let notes = page.notes, !notes.isEmpty {
+      var writing: [UUID: [Stroke]] = [:]
+      for s in page.strokes {
+        if let owner = s.note, noteIDs.contains(owner) { writing[owner, default: []].append(s) }
+      }
+      var textsOf: [UUID: [TextBox]] = [:]
+      for text in page.texts {
+        if let owner = text.note, noteIDs.contains(owner) { textsOf[owner, default: []].append(text) }
+      }
+      for note in notes {
+        if let cull, !cull.intersects(noteArea(note)) { continue }
+        if note.isFolded {
+          drawFoldedNote(note, in: c)
+          continue
+        }
+        drawPaper(of: note, in: c)
+        let own = writing[note.id] ?? []
+        ink(own.filter({ $0.tool == .highlighter }) + own.filter({ $0.tool != .highlighter }), cull: cull, in: c)
+        for text in textsOf[note.id] ?? [] { drawText(text, in: c) }
+      }
+    }
+    // Tape is the top of the page whenever it was laid: it hides what is under it.
+    for s in page.strokes where s.isTape {
+      if let cull {
+        let b = s.bounds
+        guard cull.intersects(CGRect(x: b.x, y: b.y, width: b.width, height: b.height)) else {
+          continue
+        }
+      }
+      tape(s, in: c)
+    }
+  }
+
+  // Ink in the order it was written, with pencil runs grouped; tape is drawn last by the caller.
+  nonisolated static func ink(_ strokes: [Stroke], cull: CGRect?, in c: CGContext) {
     var pencilRun: [Stroke] = []
-    for s in page.strokes.filter({ $0.tool == .highlighter })
-      + page.strokes.filter({ $0.tool != .highlighter })
-    {
+    for s in strokes {
       // Tape goes on last, over the text boxes too.
       if s.isTape { continue }
       if let cull {
@@ -159,44 +207,35 @@ private final class DecodedImages: @unchecked Sendable {
       stroke(s, in: c)
     }
     if !pencilRun.isEmpty { pencilStrokes(pencilRun, in: c) }
-    for text in page.texts {
-      let r = text.layoutBounds
-      c.saveGState()
-      c.translateBy(x: r.x + r.width / 2, y: r.y + r.height / 2)
-      c.rotate(by: text.rotation ?? 0)
-      c.translateBy(x: -r.x - r.width / 2, y: -r.y - r.height / 2)
-      let rect = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
-      if let background = text.background {
-        c.setFillColor(color(background, alpha: 0.2))
-        c.fill(rect)
-      }
-      if text.border == true {
-        c.setStrokeColor(color(text.color))
-        c.setLineWidth(0.7)
-        c.stroke(rect.insetBy(dx: -4, dy: -4))
-      }
-      #if os(macOS)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: true)
-        TextBoxText.attributed(text).draw(in: rect)
-        NSGraphicsContext.restoreGraphicsState()
-      #else
-        UIGraphicsPushContext(c)
-        TextBoxText.attributed(text).draw(in: rect)
-        UIGraphicsPopContext()
-      #endif
-      c.restoreGState()
+  }
+
+  nonisolated static func drawText(_ text: TextBox, in c: CGContext) {
+    let r = text.layoutBounds
+    c.saveGState()
+    c.translateBy(x: r.x + r.width / 2, y: r.y + r.height / 2)
+    c.rotate(by: text.rotation ?? 0)
+    c.translateBy(x: -r.x - r.width / 2, y: -r.y - r.height / 2)
+    let rect = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
+    if let background = text.background {
+      c.setFillColor(color(background, alpha: 0.2))
+      c.fill(rect)
     }
-    // Tape is the top of the page whenever it was laid: it hides what is under it.
-    for s in page.strokes where s.isTape {
-      if let cull {
-        let b = s.bounds
-        guard cull.intersects(CGRect(x: b.x, y: b.y, width: b.width, height: b.height)) else {
-          continue
-        }
-      }
-      tape(s, in: c)
+    if text.border == true {
+      c.setStrokeColor(color(text.color))
+      c.setLineWidth(0.7)
+      c.stroke(rect.insetBy(dx: -4, dy: -4))
     }
+    #if os(macOS)
+      NSGraphicsContext.saveGraphicsState()
+      NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: true)
+      TextBoxText.attributed(text).draw(in: rect)
+      NSGraphicsContext.restoreGraphicsState()
+    #else
+      UIGraphicsPushContext(c)
+      TextBoxText.attributed(text).draw(in: rect)
+      UIGraphicsPopContext()
+    #endif
+    c.restoreGState()
   }
 
   nonisolated static func paper(_ paper: Paper, in c: CGContext, bounds: CGRect? = nil) {
@@ -587,7 +626,7 @@ private final class DecodedImages: @unchecked Sendable {
     c.restoreGState()
   }
   nonisolated static func export(
-    _ package: NotebookPackage, includePDFAnnotations: Bool = true,
+    _ package: NotebookPackage, includePDFAnnotations: Bool = true, text: TextLayer = .none,
     afterPage: ((ExportProgress) throws -> Void)? = nil
   ) throws -> Data {
     let data = NSMutableData()
@@ -620,6 +659,7 @@ private final class DecodedImages: @unchecked Sendable {
         includePDFAnnotations: includePDFAnnotations,
         paperBounds: package.notebook.kind == .whiteboard
           ? CGRect(x: area.x, y: area.y, width: area.width, height: area.height) : nil)
+      if let lines = text[page.id] { TextLayer.draw(lines, in: c) }
       c.restoreGState()
       c.endPDFPage()
       try afterPage?(ExportProgress(completed: number + 1, total: total))
@@ -630,6 +670,7 @@ private final class DecodedImages: @unchecked Sendable {
   nonisolated static func contentBounds(_ page: Page) -> Rect {
     let rectangles =
       page.strokes.map(\.bounds) + page.images.map(\.bounds) + page.texts.map(\.bounds)
+      + (page.notes ?? []).map(\.shown)
     guard !rectangles.isEmpty else { return Rect(x: 0, y: 0, width: 800, height: 600) }
     let x = (rectangles.map(\.x).min() ?? 0) - 40
     let y = (rectangles.map(\.y).min() ?? 0) - 40

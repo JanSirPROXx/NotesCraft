@@ -432,6 +432,23 @@ import UniformTypeIdentifiers
   #expect(DocumentSearch.find(package, query: "not present").isEmpty)
 }
 
+@MainActor @Test func whatIsShownOfAPDFPageStartsWithAWholeWord() throws {
+  var background = Page(paper: Paper(pattern: .blank))
+  var line = TextBox(
+    origin: Point(40, 100), text: "Introduction Chapter four explains that every cell needs photosynthesis")
+  line.size = 11
+  line.boxWidth = 500
+  background.texts = [line]
+  let data = try PageRenderer.export(NotebookPackage(notebook: Notebook(pages: [background])))
+  var imported = Page(paper: Paper(pattern: .blank))
+  imported.backgroundPDF = "source.pdf"
+  let package = NotebookPackage(notebook: Notebook(pages: [imported]), assets: ["source.pdf": data])
+  let snippet = try #require(DocumentSearch.find(package, query: "photosynthesis").first?.snippet)
+  let first = try #require(snippet.split(separator: " ").first)
+  #expect("Introduction Chapter four explains that every cell needs photosynthesis".split(separator: " ").contains(first))
+  #expect(snippet.contains("photosynthesis"))
+}
+
 @MainActor @Test func whiteboardGridContinuesBeyondThePageAndAtNegativeCoordinates() throws {
   for pattern in [PaperPattern.graph, .fineGraph, .squared, .dotted, .ruled] {
     let c = try #require(

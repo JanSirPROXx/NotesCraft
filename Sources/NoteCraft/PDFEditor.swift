@@ -73,6 +73,9 @@ import SwiftUI
       return updated
     }
     let root = PDFOutline()
+    for node in NotebookPDFOutline.nodes(package, in: result) {
+      root.insertChild(node, at: root.numberOfChildren)
+    }
     func clone(_ outline: PDFOutline, source: PDFDocument, name: String, depth: Int) -> PDFOutline?
     {
       guard depth < 64 else { return nil }
@@ -113,15 +116,16 @@ import SwiftUI
   // how a cancelled task ends it). Nothing else changes with it: a save passes none.
   // A final copy (`flattened`) draws everything into the page content and keeps no annotations or
   // widgets: see `FlatExport`. A whiteboard is drawn into content already, so it is the same.
+  // `text` is what was read from the pages (see `TextLayer`); an autosave passes none.
   nonisolated static func export(
-    _ package: NotebookPackage, flattened: Bool = false,
+    _ package: NotebookPackage, flattened: Bool = false, text: TextLayer = .none,
     afterPage: ((ExportProgress) throws -> Void)? = nil
   ) throws -> Data {
     if package.notebook.kind == .whiteboard {
-      return try PageRenderer.export(package, afterPage: afterPage)
+      return try PageRenderer.export(package, text: text, afterPage: afterPage)
     }
     if flattened {
-      return try FlatExport.export(package, afterPage: afterPage)
+      return try FlatExport.export(package, text: text, afterPage: afterPage)
     }
     let result = PDFDocument()
     var originals: [String: PDFDocument] = [:]
@@ -134,6 +138,8 @@ import SwiftUI
         if pageMap[name]?[number] == nil { pageMap[name, default: [:]][number] = index }
       }
     }
+    // Links between pages of the notebook: the destinations exist once every page is in the document.
+    var pageLinks: [(PDFAnnotation, Int)] = []
     func build(_ index: Int, _ page: Page) throws {
       let source: PDFPage
       if let name = page.backgroundPDF {
@@ -211,13 +217,16 @@ import SwiftUI
         annotation.add(path)
         source.addAnnotation(annotation)
       }
+      // A folded sticky note is only its marker: what is written on it stays out of the PDF.
+      let folded = Set((page.notes ?? []).filter(\.isFolded).map(\.id))
+      func isFolded(_ owner: UUID?) -> Bool { owner.map(folded.contains) == true }
       for stroke in page.strokes.filter({ $0.tool == .highlighter })
-        + page.strokes.filter({ $0.tool != .highlighter }) where !stroke.isTape
+        + page.strokes.filter({ $0.tool != .highlighter }) where !stroke.isTape && !isFolded(stroke.note)
       {
         addInk(stroke, alpha: stroke.tool == .highlighter ? 0.3 : 1)
       }
-      for text in page.texts where abs(text.rotation ?? 0) < 0.0001 {
-        let box = text.bounds
+      for typed in page.texts where abs(typed.rotation ?? 0) < 0.0001 && !isFolded(typed.note) {
+        let box = typed.bounds
         let corners = [
           point(Point(box.x, box.y)), point(Point(box.x + box.width, box.y + box.height)),
         ]
@@ -225,43 +234,72 @@ import SwiftUI
           x: min(corners[0].x, corners[1].x), y: min(corners[0].y, corners[1].y),
           width: abs(corners[1].x - corners[0].x), height: abs(corners[1].y - corners[0].y))
         let annotation = PDFAnnotation(bounds: rect, forType: .freeText, withProperties: nil)
-        annotation.contents = text.text
+        annotation.contents = typed.text
         #if os(macOS)
           annotation.font =
-            text.fontName.flatMap { NSFont(name: $0, size: text.size) }
-            ?? NSFont.systemFont(ofSize: text.size)
-          annotation.fontColor = NSColor(cgColor: PageRenderer.color(text.color))
+            typed.fontName.flatMap { NSFont(name: $0, size: typed.size) }
+            ?? NSFont.systemFont(ofSize: typed.size)
+          annotation.fontColor = NSColor(cgColor: PageRenderer.color(typed.color))
           annotation.color =
-            text.background.flatMap { NSColor(cgColor: PageRenderer.color($0, alpha: 0.2)) }
+            typed.background.flatMap { NSColor(cgColor: PageRenderer.color($0, alpha: 0.2)) }
             ?? .clear
         #else
           annotation.font =
-            text.fontName.flatMap { UIFont(name: $0, size: text.size) }
-            ?? UIFont.systemFont(ofSize: text.size)
-          annotation.fontColor = UIColor(cgColor: PageRenderer.color(text.color))
+            typed.fontName.flatMap { UIFont(name: $0, size: typed.size) }
+            ?? UIFont.systemFont(ofSize: typed.size)
+          annotation.fontColor = UIColor(cgColor: PageRenderer.color(typed.color))
           annotation.color =
-            text.background.map { UIColor(cgColor: PageRenderer.color($0, alpha: 0.2)) } ?? .clear
+            typed.background.map { UIColor(cgColor: PageRenderer.color($0, alpha: 0.2)) } ?? .clear
         #endif
         annotation.alignment =
-          text.alignment == "center" ? .center : text.alignment == "right" ? .right : .left
+          typed.alignment == "center" ? .center : typed.alignment == "right" ? .right : .left
         let border = PDFBorder()
-        border.lineWidth = text.border == true ? 1 : 0
+        border.lineWidth = typed.border == true ? 1 : 0
         annotation.border = border
+        source.addAnnotation(annotation)
+      }
+      // Links on selections: web addresses go straight in, links to a page of the notebook once every page
+      // is there (see `pageLinks` below). A link to another notebook has no place in a PDF and is left out.
+      let linkRects = PageLinkGeometry.rects(of: page)
+      for link in page.links ?? [] {
+        guard let box = linkRects[link.id] else { continue }
+        let corners = [point(Point(box.x, box.y)), point(Point(box.x + box.width, box.y + box.height))]
+        let rect = CGRect(
+          x: min(corners[0].x, corners[1].x), y: min(corners[0].y, corners[1].y),
+          width: abs(corners[1].x - corners[0].x), height: abs(corners[1].y - corners[0].y))
+        let annotation = PDFAnnotation(bounds: rect, forType: .link, withProperties: nil)
+        let border = PDFBorder()
+        border.lineWidth = 0
+        annotation.border = border
+        switch link.target.kind {
+        case .web:
+          guard let text = link.target.url, let url = LinkTarget.webURL(from: text) else { continue }
+          annotation.action = PDFActionURL(url: url)
+        case .page:
+          guard let id = link.target.page,
+            let target = package.notebook.pages.firstIndex(where: { $0.id == id })
+          else { continue }
+          pageLinks.append((annotation, target))
+        case .document:
+          continue
+        }
         source.addAnnotation(annotation)
       }
       // Tape goes on last, over the text: what is covered in the notebook is covered in the PDF,
       // and a strip that is peeled back is a tint.
       for strip in page.strokes where strip.isTape { addInk(strip, alpha: strip.isCover ? 1 : 0.2) }
       // Arbitrarily rotated text, images and fills need a vector appearance; keep interactive source annotations.
+      // Sticky notes are paper, drawn with the raster layer below the writing, which stays editable.
       if !page.images.isEmpty || page.strokes.contains(where: { $0.fillColor != nil })
         || page.texts.contains(where: { abs($0.rotation ?? 0) >= 0.0001 })
+        || !(page.notes ?? []).isEmpty || text[page.id] != nil
       {
         var visual = page
         visual.strokes = page.strokes.filter { $0.fillColor != nil }
         visual.texts = page.texts.filter { abs($0.rotation ?? 0) >= 0.0001 }
         let layer = NotebookPackage(notebook: Notebook(pages: [visual]), assets: package.assets)
         if let rendered = PDFDocument(
-          data: try PageRenderer.export(layer, includePDFAnnotations: false))?.page(at: 0)
+          data: try PageRenderer.export(layer, includePDFAnnotations: false, text: text))?.page(at: 0)
         {
           for annotation in source.annotations { rendered.addAnnotation(annotation) }
           result.insert(rendered, at: index)
@@ -279,6 +317,11 @@ import SwiftUI
       // keeps them from piling up over a notebook of hundreds.
       try autoreleasepool { try build(index, page) }
       try afterPage?(ExportProgress(completed: index + 1, total: total))
+    }
+    for (annotation, target) in pageLinks {
+      guard let page = result.page(at: target) else { continue }
+      annotation.action = PDFActionGoTo(
+        destination: PDFDestination(page: page, at: CGPoint(x: 0, y: page.bounds(for: .mediaBox).height)))
     }
     for link in links {
       guard let page = result.page(at: link.output),
