@@ -170,6 +170,7 @@ struct Workspace: View {
     nonmutating set { InkClipboard.shared.strokes = newValue }
   }
   @State private var textSheet = false
+  @State private var cropTarget: PictureCropTarget?
   @State private var text = ""
   @State private var textSize = 20.0
   @State private var textFont = "System"
@@ -556,6 +557,7 @@ struct Workspace: View {
     }
     .sheet(isPresented: $signatureManager) { SignatureManagerSheet() }
     .sheet(isPresented: $textSheet) { textEditor }
+    .sheet(item: $cropTarget) { target in cropSheet(for: target.id) }
     .sheet(isPresented: $calculatorIntro, onDismiss: { calculatorIntroSeen = true }) {
       CalculatorIntroView(color: InkColor(hex: calculatorColorHex) ?? .blue) {
         calculatorIntro = false
@@ -1836,6 +1838,13 @@ struct Workspace: View {
             ColorPalette(color: selectionColorBinding).presentationCompactAdaptation(.popover)
           }
         }
+        if selection.count == 1, let picture = p.images.first(where: { selection.contains($0.id) }) {
+          Button {
+            cropTarget = PictureCropTarget(id: picture.id)
+          } label: {
+            Symbol("crop").hitTarget(width: 44, height: 44)
+          }.accessibilityLabel(tr("Crop picture"))
+        }
         Button {
           deleteSelection()
         } label: {
@@ -1998,6 +2007,30 @@ struct Workspace: View {
       MagnifyGesture().onChanged { value in
         zoom = min(5, max(1, zoomBase * value.magnification))
       }.onEnded { _ in zoomBase = zoom })
+  }
+  // The crop sheet of a picture: the whole picture with its crop handles; Done writes the crop.
+  @ViewBuilder private func cropSheet(for id: UUID) -> some View {
+    NavigationStack {
+      if let image = page.images.first(where: { $0.id == id }),
+        let data = document.package.assets[image.filename],
+        let picture = PageRenderer.decodedImage(image.filename, data)
+      {
+        PictureCropSheet(
+          picture: picture, initial: image.crop ?? Rect(x: 0, y: 0, width: 1, height: 1),
+          onDone: { part in
+            edit { package in
+              if let i = package.notebook.pages[activePage].images.firstIndex(where: { $0.id == id }) {
+                package.notebook.pages[activePage].images[i].crop(to: part)
+              }
+            }
+            cropTarget = nil
+          },
+          onCancel: { cropTarget = nil })
+      } else {
+        Text("This picture could not be opened.").padding()
+      }
+    }
+    .themedSheet()
   }
   private var textEditor: some View {
     VStack(alignment: .leading, spacing: 18) {
