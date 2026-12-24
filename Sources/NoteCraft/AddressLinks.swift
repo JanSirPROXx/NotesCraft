@@ -10,8 +10,11 @@ import SwiftUI
 // opens the notebook in the window in front. Addresses are untrusted: only a document inside the storage folder
 // opens, nothing happens while the app is locked, and a missing document says so calmly.
 @MainActor enum AddressLinks {
-  // An address that came while the app was locked. It is opened once the app is unlocked, not dropped.
-  private static var pending: URL?
+  // An address that cannot be opened yet: the app is starting and no folder is open, no window is in front, or the
+  // app is locked. It waits for those, for at most `waitingTime`, then it is dropped so a stale address never fires.
+  private static var pending: (url: URL, expires: Date)?
+  static let waitingTime: TimeInterval = 30
+  static var hasPending: Bool { pending != nil }
 
   // The entry a document is opened with: its real kind (a whiteboard, a PDF, Markdown), read from the file.
   static func entry(for url: URL) -> VaultEntry {
@@ -21,15 +24,41 @@ import SwiftUI
         ?? Date())
   }
 
-  // Every window receives an address; only the one in front acts on it, once.
-  static func open(_ url: URL, receivedBy vault: VaultController, shared: VaultShared = .app) {
-    guard shared.front === vault else { return }
-    guard NotescraftAddress.parse(url) != nil else { return }
-    if AppLock.shared.policy.locked {
-      pending = url
+  // Every window receives an address; only the one in front acts on it, once. While nothing can act on it yet, it
+  // is kept (see `pending`) and `resume` opens it when the folder is open, the window is in front and the app is
+  // unlocked.
+  static func open(
+    _ url: URL, receivedBy vault: VaultController, shared: VaultShared = .app, now: Date = Date()
+  ) {
+    guard let target = NotescraftAddress.parse(url) else { return }
+    let ready = shared.front === vault && vault.root != nil && !AppLock.shared.policy.locked
+    guard ready, let root = vault.root else {
+      // Another window in front takes it from there; otherwise this window keeps it for a moment.
+      if shared.front == nil || shared.front === vault {
+        pending = (url, now.addingTimeInterval(waitingTime))
+      }
       return
     }
-    guard let target = NotescraftAddress.parse(url), let root = vault.root else { return }
+    route(target, root: root, vault: vault)
+  }
+
+  // Called when the folder opens, the window comes to the front or the app is unlocked: a waiting address is taken
+  // up once, by the window in front, and dropped when it has waited too long.
+  static func resume(
+    receivedBy vault: VaultController, shared: VaultShared = .app, now: Date = Date()
+  ) {
+    guard let waiting = pending else { return }
+    guard now < waiting.expires else {
+      pending = nil
+      return
+    }
+    guard shared.front === vault, let root = vault.root, !AppLock.shared.policy.locked else { return }
+    pending = nil
+    guard let target = NotescraftAddress.parse(waiting.url) else { return }
+    route(target, root: root, vault: vault)
+  }
+
+  private static func route(_ target: NotescraftAddress.Target, root: URL, vault: VaultController) {
     Task {
       let found: URL? = await Task.detached(priority: .userInitiated) {
         if let notebook = target.notebook {
@@ -50,13 +79,6 @@ import SwiftUI
         session.currentPageIndex = min(max(0, page - 1), last)
       }
     }
-  }
-
-  // Called when the app is unlocked: an address that waited for it is opened now.
-  static func resume(receivedBy vault: VaultController, shared: VaultShared = .app) {
-    guard !AppLock.shared.policy.locked, let url = pending else { return }
-    pending = nil
-    open(url, receivedBy: vault, shared: shared)
   }
 
   // The address of a page of an open notebook, on the clipboard. The path is only put in when the notebook is in
