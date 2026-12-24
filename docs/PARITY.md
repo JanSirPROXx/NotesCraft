@@ -64,8 +64,9 @@ has not been established.
 - Advanced PDF forms: certificate signatures, shared-field behavior and scripted
   calculations. Destination geometry in rotated PDFs with generated appearance pages
   and large-document rendering/import/export profiling.
-- Provider-specific conflict recovery and a single PDF/sidecar save transaction (what could not be saved is
-  kept as a recovery copy and offered at the next start).
+- Provider-specific conflict recovery (what could not be saved is kept as a recovery copy and offered at the
+  next start). A PDF and the package beside it are two files; a save that is cut off between them loses
+  nothing: the package is written first and knows the PDF before and after.
 - Audio recording is there: playback dims later ink and follows it, and a tap on a stroke jumps to its moment. Not checked with a real
   microphone or in the background. PDF documents can be recorded over too. Broader editing parity such as richer text
   formatting, study sets and more template/cover customization.

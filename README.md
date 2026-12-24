@@ -25,6 +25,15 @@ No account, no ads, no tracking.
   <img src="docs/screenshots/readme/mac-notes.jpg" width="100%" alt="NotesCraft on the Mac">
 </p>
 
+## More than paper
+
+- **Lectures:** record while you write. On playback the ink follows the sound, and a tap on a word jumps to the moment you wrote it.
+- **Studying:** cover answers with tape and let *Study* ask you the strips that are due today.
+- **Finding things:** search looks into every document of your folder, typed, printed and handwritten. An outline, links between pages and *Open Quickly* do the rest.
+- **On the page:** sticky notes that fold away, pictures you can crop and turn, stickers, a ruler, a laser pointer and a timer.
+
+Handwriting is read on your device and stays there.
+
 ## For work
 
 Photos and scans on a page, your own form templates, PDF forms with a drawn signature, and a final copy nobody can edit by accident. If a save fails, your writing is kept and offered again. An app lock with Face ID and settings for device management are described in [NotesCraft for organisations](docs/ENTERPRISE.md).

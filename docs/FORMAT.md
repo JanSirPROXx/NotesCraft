@@ -31,10 +31,12 @@ notebooks. Optional `viewport` retains whiteboard scale and offset. Whiteboard c
 
 For an annotated PDF, the adjacent hidden `.filename.pdf.notecraft` package contains the
 original PDF background plus editable objects. Its `assets/source.sha256` stores the digest
-of the last saved PDF. The session trusts the sidecar only when that digest matches the
-current PDF; otherwise it imports the externally modified PDF afresh. The original file
-contains standard PDF annotations for use in other applications. PDF and sidecar writes
-are individually atomic, with no multi-file transaction guarantee.
+of the PDF it belongs to. A save writes the sidecar first and the PDF after it; the sidecar
+then also keeps the digest of the PDF that is replaced (`assets/source.sha256.previous`), so
+a save that is cut off between the two files loses nothing: the session trusts the sidecar
+when either digest matches the current PDF, and writes the PDF again when it was the older
+one. Otherwise it imports the externally modified PDF afresh. The original file contains
+standard PDF annotations for use in other applications.
 
 Text rotation is stored in radians around the layout box center; absent values mean zero.
 Named elements live in the app support directory as `Elements.json`, independently of vaults.
