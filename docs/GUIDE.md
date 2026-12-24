@@ -254,8 +254,8 @@ is not affiliated with or endorsed by Goodnotes.
   scrubbing, 10 s back and forward, speeds 0.5x to 2x, close). The ink that is not written yet is faded, and with
   **Follow the ink** on (the default, switched on again by play) the page shows the stroke at the playhead. Turning
   to another page by hand switches following off. Playback cannot start while a recording runs.
-  The recording goes on while the app is in the background (background audio is declared); a locked iPad keeps
-  recording the same way. Leaving a notebook does not stop its recording; closing the notebook or its window does.
+  The app declares background audio, so a recording is meant to go on in the background; this is not yet checked
+  on a device. Leaving a notebook does not stop its recording; closing the notebook or its window does.
 - If the app stopped or the iPad ran out of battery during a recording, the next time the notebook opens it asks
   whether to keep the audio that was made. Nothing is deleted without that question.
 - Undo does not touch recordings. A duplicate of a notebook keeps its recordings; a copy made with Save a copy
