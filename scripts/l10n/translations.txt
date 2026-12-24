@@ -826,3 +826,4 @@ Check list ‖ Checkliste ‖ Liste de contrôle ‖ Lista de verificación ‖ 
 Check box ‖ Kästchen ‖ Case à cocher ‖ Casilla ‖ Casella
 %@ (earlier notes) ‖ %@ (frühere Notizen) ‖ %@ (notes précédentes) ‖ %@ (notas anteriores) ‖ %@ (note precedenti)
 Another app changed “%@”. What you had written on it before is kept in “%@”. ‖ Eine andere App hat „%@“ geändert. Was du vorher darauf geschrieben hast, liegt in „%@“. ‖ Une autre app a modifié « %@ ». Ce que vous y aviez écrit avant se trouve dans « %@ ». ‖ Otra app ha cambiado «%@». Lo que habías escrito antes está en «%@». ‖ Un’altra app ha modificato «%@». Quello che ci avevi scritto prima è in «%@».
+Copy or save as ‖ Kopieren oder sichern als ‖ Copier ou enregistrer sous ‖ Copiar o guardar como ‖ Copia o salva come

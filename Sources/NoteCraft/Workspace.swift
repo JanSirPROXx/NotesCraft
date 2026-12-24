@@ -742,6 +742,8 @@ struct Workspace: View {
       selection.formIntersection(ids)
     }
   }
+  // What a notebook can do, short enough to fit an 11-inch iPad without scrolling: what goes onto the page and
+  // what makes something else of the notebook are menus of their own.
   private func documentMenu(_ key: ToolBarKey) -> some View {
     Menu {
       Button("Rename notebook", systemImage: Icon.name("pencil")) {
@@ -759,38 +761,47 @@ struct Workspace: View {
           AddressLinks.copyLink(to: session, root: vault?.root, page: activePage + 1)
         }
       }.disabled(vault?.active == nil)
+      Divider()
+      Button("Study", systemImage: Icon.name("rectangle.on.rectangle.angled")) { studySheet = true }
+        .accessibilityIdentifier("studyMenu")
       if !key.whiteboard {
         Button("Ink Replay", systemImage: Icon.name("play.rectangle")) {
           replaySource = ReplaySource(page: page, assets: document.package.assets)
         }
         .accessibilityIdentifier("inkReplayMenu")
       }
-      Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
-        pdfForms = true
-      }.disabled(!key.pdfPage)
       Button("Timer", systemImage: Icon.name("timer")) { NoteTimer.shared.show() }
         .accessibilityIdentifier("timerMenu")
-      Button("Add signature", systemImage: Icon.name("signature")) { addSignature() }
-        .accessibilityIdentifier("addSignatureMenu")
-      Button("Manage signature", systemImage: Icon.name("pencil.tip")) { signatureManager = true }
+      Divider()
+      insertMenu(key)
+      Button("Add page", systemImage: Icon.name("plus")) { templateSheet = true }
+      Button("Paper background", systemImage: Icon.name("square.grid.3x3")) { paperSheet = true }
+        .disabled(key.pdfPage)
+      if key.pdfPage {
+        Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
+          pdfForms = true
+        }
+      }
+      Divider()
       if key.exportAllowed {
         Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
           .accessibilityIdentifier("exportMenu")
-        Button("Copy page as text", systemImage: Icon.name("doc.on.doc")) { copyAsText(.page(activePage)) }
-          .accessibilityIdentifier("copyPageTextMenu")
-        if vault?.root != nil {
-          Button("Save notebook as Markdown", systemImage: Icon.name("doc.text")) {
-            saveAsMarkdown()
-          }
-          .accessibilityIdentifier("saveMarkdownMenu")
-        }
       }
-      Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
-        saveTemplateSheet = true
-      }.disabled(vault == nil)
-      Button("Study", systemImage: Icon.name("rectangle.on.rectangle.angled")) { studySheet = true }
-        .accessibilityIdentifier("studyMenu")
-      Divider()
+      saveAsMenu(key)
+      Button("Settings", systemImage: Icon.name("gearshape")) { appSettings = true }
+      Button("Delete current page", role: .destructive) {
+        if notebook.pages.count > 1 {
+          edit { $0.notebook.pages.remove(at: activePage) }
+          activePage = min(activePage, notebook.pages.count - 1)
+        }
+      }.disabled(key.singlePage)
+    } label: {
+      Symbol("ellipsis").font(.theme(20)).hitTarget()
+    }
+    .accessibilityLabel("More")
+  }
+  private func insertMenu(_ key: ToolBarKey) -> some View {
+    Menu {
       Button("Import PDF", systemImage: Icon.name("doc")) {
         importType = .pdf
         presentImporter()
@@ -803,23 +814,34 @@ struct Workspace: View {
         Button("Scan documents", systemImage: Icon.name("doc.viewfinder")) { scanner = true }.disabled(
           !VNDocumentCameraViewController.isSupported)
       #endif
-      Button("Paper background", systemImage: Icon.name("square.grid.3x3")) { paperSheet = true }
-        .disabled(key.pdfPage)
-      Button("Add page", systemImage: Icon.name("plus")) { templateSheet = true }
       Button("Paste ink", systemImage: Icon.name("doc.on.clipboard")) { paste() }.disabled(
         !key.canPaste)
       Divider()
-      Button("Settings", systemImage: Icon.name("gearshape")) { appSettings = true }
-      Button("Delete current page", role: .destructive) {
-        if notebook.pages.count > 1 {
-          edit { $0.notebook.pages.remove(at: activePage) }
-          activePage = min(activePage, notebook.pages.count - 1)
-        }
-      }.disabled(key.singlePage)
+      Button("Add signature", systemImage: Icon.name("signature")) { addSignature() }
+        .accessibilityIdentifier("addSignatureMenu")
+      Button("Manage signature", systemImage: Icon.name("pencil.tip")) { signatureManager = true }
     } label: {
-      Symbol("ellipsis").font(.theme(20)).hitTarget()
-    }
-    .accessibilityLabel("More")
+      Label("Insert", systemImage: Icon.name("plus.square.on.square"))
+    }.accessibilityIdentifier("insertMenu")
+  }
+  private func saveAsMenu(_ key: ToolBarKey) -> some View {
+    Menu {
+      if key.exportAllowed {
+        Button("Copy page as text", systemImage: Icon.name("doc.on.doc")) { copyAsText(.page(activePage)) }
+          .accessibilityIdentifier("copyPageTextMenu")
+        if vault?.root != nil {
+          Button("Save notebook as Markdown", systemImage: Icon.name("doc.text")) {
+            saveAsMarkdown()
+          }
+          .accessibilityIdentifier("saveMarkdownMenu")
+        }
+      }
+      Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
+        saveTemplateSheet = true
+      }.disabled(vault == nil)
+    } label: {
+      Label("Copy or save as", systemImage: Icon.name("doc.on.doc"))
+    }.accessibilityIdentifier("saveAsMenu")
   }
   private func documentActions(bookmarked: Bool) -> some View {
     HStack(spacing: 0) {

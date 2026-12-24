@@ -30,6 +30,7 @@ final class WorkFeaturesUITests: XCTestCase {
       turns += 1
     }
     more.tap()
+    openSubmenu(app, for: item)
     let button = app.buttons[item].firstMatch
     XCTAssertTrue(button.waitForExistence(timeout: 5), item)
     var swipes = 0
