@@ -169,6 +169,20 @@ Rules that hold the feature together:
 - A strip changes pixels only inside its bounds and is not part of a pencil run, so `PageDiff` reports its area also on a page with pencil ink.
 - Peeling and covering fade (`DrawingView.fadeToggledTape`): the old picture of the tiles is copied into a layer above them before they are drawn again, and fades out. It is a layer animation only; nothing is repainted per frame.
 
+## Sticky notes
+
+A sticky note is paper on a page that holds its own writing. Core `StickyNotes.swift` has the model (`StickyNote`, `Page.notes`, `Stroke.note`, `TextBox.note`), the hit tests (`openNote(at:)`, `noteMarker(at:)`, `owner(startingAt:)`), `moveNote`, `setNoteFolded`, `deleteNote`; `StickyNoteRendering.swift` draws the paper, the folded marker and the turned corner; `Workspace.tapNote` folds and opens; placing is `noteArmed` (Shapes palette, then one tap).
+
+Rules that hold the feature together:
+- Ownership is stored on what is written: pen ink whose first sample lies on an open note gets `note` when it is committed (`onStroke`), a text box gets it when it is committed (`owner(startingAt:)`). A note's writing lies above the page's own ink and under tape; `renderContent` draws it in the note pass, never in the page's ink run.
+- A folded note hides its writing everywhere the page is drawn: tiles, page cache, PDF (`PDFEditor` leaves folded children out of the annotations) and final copy. `PageDiff` redraws the paper and the writing of a changed note, in both places it was and is.
+- A note is in the file as optional keys only (FORMAT.md). An old build shows the writing without the paper; no key is written for a page without notes.
+- Selection: a tap on an open note's paper selects the note (`objectID`); `Editing.translate`, `transform` and `selectionBounds` take the writing of selected notes along (`writingOf`), delete removes it with the note (`Page.deleteNote`), the selection bar's note-paper menu (`StickyNotePaperMenu`, StickyNoteMenu.swift) holds the five paper colours and fold/open.
+- Covered items (`Page.coveredStrokeIDs`, `coveredTextIDs`): the writing of a folded note and page ink or text under an open note's paper. The eraser (`Editing.erase(…, covered:)`), scribble to erase, the lasso and taps work on `Page.uncoveredView` or skip them; the eraser keeps covered ink as it is.
+- Ink that meets a note is drawn again with the tiles (`goesUnderTape`), so the finished page matches a full redraw (`PageCacheWorker` test).
+- Duplicating a page gives its notes new ids (`renewingNoteIDs`); pasted ink and text are page ink.
+- Not built yet: search highlighting that skips covered text, touch-and-hold on a note, copy and paste of a note.
+
 ## Laser pointer, ruler, steadied highlighter
 
 - The laser pointer is a tool of the bar (`InkTool.laser`, a case no stroke or page ever holds). Its touches are followed by `DrawingView` (`laserBegan` / `laserMoved`, counted in `InkLog` like any touch) and drawn by `LaserPointerView` (LaserPointer.swift), a layer overlay on the window: `CAShapeLayer`s whose path changes per touch and whose fade is a Core Animation opacity animation. `invalidateInk` returns at once for the laser and nothing is onStroke-ed, so no page is marked changed and no tile repainted. The trails fade one second after the last stroke lifts (`pauseBeforeFade`), and a new stroke within that pause keeps them.

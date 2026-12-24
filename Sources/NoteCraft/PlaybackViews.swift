@@ -146,7 +146,7 @@ struct PlaybackBar: View {
       }
       PlaybackControls(player: player, title: nil)
     }
-    .padding(10)
+    .padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 10)
     .background(Color.theme(.background).opacity(0.97), in: RoundedRectangle(cornerRadius: 14))
     .shadow(radius: 6, y: 2)
     .foregroundStyle(Color.theme(.textPrimary))

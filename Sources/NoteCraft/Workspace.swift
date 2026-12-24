@@ -86,6 +86,9 @@ struct Workspace: View {
   // The shape the shapes tool inserts; nil keeps freehand drawing that snaps to exact shapes.
   @State private var shapePreset: ShapeChoice?
   @State private var shapesPalette = false
+  // Set by "Sticky note" in the shapes palette: the next tap on the page puts a note there.
+  @State private var noteArmed = false
+  @State private var notePaperPopover = false
   // The ruler that lies over this document (`RulerHost`).
   @State private var rulerShown = false
   @State private var hexColor = "#1F2B3D"
@@ -789,7 +792,7 @@ struct Workspace: View {
   private func placeSignature(_ signature: Signature) {
     let strokes = SignatureInk.placed(
       signature, in: SignatureInk.placementBox(for: signature, on: page.dimensions))
-    edit { $0.notebook.pages[activePage].strokes += strokes }
+    edit { $0.notebook.pages[activePage].write(strokes) }
     // The handles of a selection only work with a tool that moves things.
     tool = .lasso
     selection = Set(strokes.map(\.id))
@@ -1025,7 +1028,9 @@ struct Workspace: View {
           }
           .accessibilityLabel(tr("Shape: \(key.shapePreset?.title ?? tr("Freehand"))"))
           .popover(isPresented: $shapesPalette) {
-            ShapePalette(selection: $shapePreset) { shapesPalette = false }
+            ShapePalette(selection: $shapePreset, onNote: { shapesPalette = false; noteArmed = true }) {
+              shapesPalette = false
+            }
               .presentationCompactAdaptation(.popover)
           }
           Button {
@@ -1349,11 +1354,15 @@ struct Workspace: View {
             // captured: two quick scribbles would otherwise both start from the same old page
             // and the second would bring back what the first had erased.
             let current = package.notebook.pages[index].strokes
-            if let scribble, let outcome = InkGestures.scratchOutcome(scribble, strokes: current) {
+            let hiddenIDs = package.notebook.pages[index].coveredStrokeIDs
+            if let scribble,
+              let outcome = InkGestures.scratchOutcome(scribble, strokes: current, locked: hiddenIDs)
+            {
               package.notebook.pages[index].strokes = outcome.strokes
               certainty = outcome.certainty
             } else {
-              package.notebook.pages[index].strokes.append(s)
+              // Ink that starts on an open sticky note is written on it: it moves and folds with it.
+              package.notebook.pages[index].write([s])
             }
           }
           // Whatever is written while a recording runs is marked with the moment it was written.
@@ -1370,14 +1379,15 @@ struct Workspace: View {
             edit { package in
               package.notebook.pages[index].strokes = Editing.erase(
                 strokes: package.notebook.pages[index].strokes, along: points,
-                radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly)
+                radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly,
+                covered: package.notebook.pages[index].coveredStrokeIDs)
             }
             if autoDeselect { tool = previousTool == .eraser ? .pen : previousTool }
           } else if let tapped = points.first, tapExtent(points) < 10 / viewScale {
             selectObject(at: tapped, on: p, viewScale: viewScale)
           } else {
             selection = InkGestures.lassoSelection(
-              page: p, polygon: points,
+              page: p.uncoveredView, polygon: points,
               bounds: boardHeight == nil
                 ? Rect(x: 0, y: 0, width: p.dimensions.x, height: p.dimensions.y)
                 : PageRenderer.contentBounds(p),
@@ -1395,6 +1405,15 @@ struct Workspace: View {
           }
           guard reach(index) else { return }
           insertPoint = point
+          if noteArmed {
+            noteArmed = false
+            edit {
+              $0.notebook.pages[index].addNote(
+                StickyNote.at(point, on: boardHeight == nil ? p.dimensions : nil))
+            }
+            return
+          }
+          if tapNote(at: point, pageIndex: index, page: p, tolerance: 8 / viewScale) { return }
           // Reading is when tape is used: a tap peels a strip back, anywhere else it follows a link.
           if tool == .readOnly, !toggleTape(at: point, pageIndex: index, tolerance: 8 / viewScale) {
             followLink(at: point, on: p)
@@ -1833,16 +1852,42 @@ struct Workspace: View {
         } label: {
           Symbol("doc.on.doc").hitTarget(width: 44, height: 44)
         }.accessibilityLabel("Copy selection")
-        Button {
-          selectionPalette.toggle()
-        } label: {
-          Circle().fill(selectionColor.swiftUI).frame(width: 22, height: 22)
-            .overlay(Circle().stroke(Color.theme(.quickBarText).opacity(0.7), lineWidth: 1.5))
-            .hitTarget(width: 44, height: 44)
-        }
-        .accessibilityLabel("Change color")
-        .popover(isPresented: $selectionPalette) {
-          ColorPalette(color: selectionColorBinding).presentationCompactAdaptation(.popover)
+        if selectionIsOnlyNotes(p) {
+          // A note's paper has its own few colours, and folding it, in one menu.
+          Button {
+            notePaperPopover.toggle()
+          } label: {
+            Symbol("note.text").hitTarget(width: 44, height: 44)
+          }
+          .accessibilityLabel(tr("Note paper"))
+          .popover(isPresented: $notePaperPopover) {
+            StickyNotePaperMenu(
+              notes: selection.compactMap { p.note(id: $0) },
+              onColor: { color in
+                edit { package in
+                  for id in selection { package.notebook.pages[activePage].setNoteColor(id, color) }
+                }
+              },
+              onFold: { folded in
+                edit { package in
+                  for id in selection { package.notebook.pages[activePage].setNoteFolded(id, folded) }
+                }
+              }
+            )
+            .presentationCompactAdaptation(.popover)
+          }
+        } else {
+          Button {
+            selectionPalette.toggle()
+          } label: {
+            Circle().fill(selectionColor.swiftUI).frame(width: 22, height: 22)
+              .overlay(Circle().stroke(Color.theme(.quickBarText).opacity(0.7), lineWidth: 1.5))
+              .hitTarget(width: 44, height: 44)
+          }
+          .accessibilityLabel("Change color")
+          .popover(isPresented: $selectionPalette) {
+            ColorPalette(color: selectionColorBinding).presentationCompactAdaptation(.popover)
+          }
         }
         Button {
           deleteSelection()
@@ -1921,7 +1966,7 @@ struct Workspace: View {
     guard hint.revision == document.package.notebook.revision else { return }
     undo()
     guard notebook.pages.indices.contains(hint.page) else { return }
-    edit { $0.notebook.pages[hint.page].strokes.append(hint.stroke) }
+    edit { $0.notebook.pages[hint.page].write([hint.stroke]) }
   }
   private func updateSearch(keepingResults: Bool = false) {
     let read = vault?.active.flatMap { vault?.handwriting?.pages(of: $0) } ?? [:]
@@ -2060,8 +2105,10 @@ struct Workspace: View {
             {
               box.id = id
               box.rotation = p.notebook.pages[activePage].texts[i].rotation
+              box.note = p.notebook.pages[activePage].texts[i].note
               p.notebook.pages[activePage].texts[i] = box
             } else {
+              box.note = p.notebook.pages[activePage].owner(startingAt: box.origin)
               p.notebook.pages[activePage].texts.append(box)
             }
           }
@@ -2096,6 +2143,21 @@ struct Workspace: View {
         document.package.notebook.pages[index] = cleaned
       }
     }
+  }
+  // A tap on a folded note's marker opens it; a tap on the turned corner of an open note folds it.
+  // Anything else is left to the tool. Writing on a note is the pen's, not a tap's.
+  private func tapNote(at point: Point, pageIndex: Int, page: Page, tolerance: Double) -> Bool {
+    if let note = page.noteMarker(at: point, tolerance: tolerance) {
+      edit { $0.notebook.pages[pageIndex].setNoteFolded(note.id, false) }
+      return true
+    }
+    if let note = page.openNote(at: point),
+      point.x >= note.frame.x + note.frame.width - 44, point.y <= note.frame.y + 44
+    {
+      edit { $0.notebook.pages[pageIndex].setNoteFolded(note.id, true) }
+      return true
+    }
+    return false
   }
   // Peels the strip of tape under a tap back, or covers it again. False when there is none.
   @discardableResult
@@ -2182,8 +2244,14 @@ struct Workspace: View {
     activePage = min(activePage, notebook.pages.count - 1)
     selection = []
   }
+  // Only notes selected: the colour button becomes the note's paper menu.
+  private func selectionIsOnlyNotes(_ p: Page) -> Bool {
+    !selection.isEmpty && selection.allSatisfy { p.note(id: $0) != nil }
+  }
   private func deleteSelection() {
     edit { p in
+      // A note goes with the writing on it.
+      for id in selection { p.notebook.pages[activePage].deleteNote(id) }
       p.notebook.pages[activePage].strokes.removeAll { selection.contains($0.id) }
       p.notebook.pages[activePage].images.removeAll { selection.contains($0.id) }
       p.notebook.pages[activePage].texts.removeAll { selection.contains($0.id) }
@@ -2235,6 +2303,7 @@ struct Workspace: View {
       page.strokes.filter { selection.contains($0.id) }.map(\.bounds)
       + page.images.filter { selection.contains($0.id) }.map(\.bounds)
       + page.texts.filter { selection.contains($0.id) }.map(\.bounds)
+      + (page.notes ?? []).filter { selection.contains($0.id) }.map(\.frame)
     let x = bounds.map(\.x).min() ?? 0
     let y = bounds.map(\.y).min() ?? 0
     return Rect(
@@ -2259,9 +2328,11 @@ struct Workspace: View {
     }
     edit { p in
       p.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
+      // What was written on a note is pasted as the page's own: the note it was on stays where it was.
       p.notebook.pages[activePage].strokes += clipboard.map {
         var s = $0
         s.id = UUID()
+        s.note = nil
         s.samples = s.samples.map {
           var sample = $0
           sample.point.x += dx
@@ -2284,6 +2355,7 @@ struct Workspace: View {
       p.notebook.pages[activePage].texts += clipboardTexts.map {
         var text = $0
         text.id = UUID()
+        text.note = nil
         text.origin.x += dx
         text.origin.y += dy
         pasted.insert(text.id)
@@ -2299,7 +2371,7 @@ struct Workspace: View {
   }
   // Tapping with the lasso (or a finger) selects the object under the tap, like GoodNotes.
   private func selectObject(at point: Point, on p: Page, viewScale: Double) {
-    if let id = InkGestures.objectID(at: point, page: p, tolerance: 12 / viewScale) {
+    if let id = InkGestures.objectID(at: point, page: p.uncoveredView, tolerance: 12 / viewScale) {
       selection = [id]
     } else {
       selection = []
@@ -2313,7 +2385,7 @@ struct Workspace: View {
     switch choice {
     case .vector(let kind):
       let object = Stroke.sticker(kind, at: point)
-      edit { $0.notebook.pages[activePage].strokes.append(object) }
+      edit { $0.notebook.pages[activePage].write([object]) }
       selection = [object.id]
     case .emoji(let symbol):
       var box = TextBox(origin: point, text: symbol)
@@ -2420,7 +2492,10 @@ struct Workspace: View {
       box.size = draft.size
       box.color = draft.color
       box.boxWidth = draft.width
-      edit { $0.notebook.pages[activePage].texts.append(box) }
+      edit { package in
+        box.note = package.notebook.pages[activePage].owner(startingAt: box.origin)
+        package.notebook.pages[activePage].texts.append(box)
+      }
       selectAfterTyping(box.id)
     }
   }

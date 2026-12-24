@@ -15,7 +15,7 @@ public enum PageDiff {
     if old == new { return .none }
     guard old.paper == new.paper, old.backgroundPDF == new.backgroundPDF,
       old.backgroundPage == new.backgroundPage, old.backgroundSize == new.backgroundSize,
-      old.texts == new.texts
+      old.texts.filter({ $0.note == nil }) == new.texts.filter({ $0.note == nil })
     else { return .everything }
     var area: Rect?
     func add(_ rect: Rect, pad: Double) {
@@ -40,6 +40,20 @@ public enum PageDiff {
     for stroke in strokes { add(stroke.bounds, pad: stroke.width * 2 + 2) }
     guard let images = changed(old.images, new.images, id: \.id) else { return .everything }
     for image in images { add(image.bounds, pad: 2) }
+    // A note's paper, and what is on it (folding hides it), is redrawn where it was and where it is.
+    guard let notes = changed(old.notes ?? [], new.notes ?? [], id: \.id) else { return .everything }
+    for note in notes {
+      add(note.frame, pad: 12)
+      for stroke in old.strokes + new.strokes where stroke.note == note.id {
+        add(stroke.bounds, pad: stroke.width * 2 + 2)
+      }
+    }
+    // Text on a note is drawn with the note, so an edit of it only redraws its own area.
+    guard
+      let noteTexts = changed(
+        old.texts.filter { $0.note != nil }, new.texts.filter { $0.note != nil }, id: \.id)
+    else { return .everything }
+    for text in noteTexts { add(text.bounds, pad: 2) }
     return area.map { .area($0) } ?? .none
   }
 

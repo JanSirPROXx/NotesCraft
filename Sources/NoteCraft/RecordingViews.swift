@@ -397,7 +397,8 @@ struct RecordingsSheet: View {
     if missing { return tr("The audio is missing from this notebook.") }
     let length = PlaybackControls.clock(recording.duration)
     let date = recording.startedAt.formatted(date: .abbreviated, time: .shortened)
-    return "\(date) · \(length)"
+    // The title of a recording nobody renamed is its date already.
+    return recording.title.contains(date) ? length : "\(date) · \(length)"
   }
 
   private func commitRename() {

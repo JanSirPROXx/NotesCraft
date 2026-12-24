@@ -70,6 +70,8 @@ data. The app lock hides the notes on the screen; it does not encrypt them.
 Marketplace on or off, its address, whether export is offered, the app lock, and whether sound can be recorded. The device gives these
 values to NotesCraft, which reads them on the device and does not send them anywhere. See docs/ENTERPRISE.md.
 
+Sticky notes are part of the notebook file, like the ink and typed text on the page. They are not sent anywhere and nothing about them is kept outside the document.
+
 ## Marketplace
 
 The Marketplace offers free themes, stickers, page templates and planners. When you open it, the app
