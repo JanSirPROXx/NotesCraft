@@ -39,6 +39,11 @@ original `.md` file, preserving wiki links as text. Markdown preview uses Apple'
 renderer, rather than Obsidian-specific plugins. Opening an image creates a separate
 editable notebook, preserving the image file.
 
+On an iPad and a Mac the app can have several windows, next to each other in Split View and Stage Manager.
+Choose Open in New Window in a document's actions menu, or New Window (⌘N on the Mac). Each window has its own
+tabs, folder and page. The same document can be open in two windows at different pages: what is written in one
+is in the other at once, with one undo history. Windows come back with what they showed.
+
 By default only Apple Pencil draws; one finger scrolls notebooks or pans whiteboards.
 Fingers still operate everything else: tap tools and objects, and drag an existing lasso selection (or its resize/rotate handles). Finger drawing can be enabled explicitly in Settings. The first Pencil contact
 restores Pencil-only ink; fingers then navigate. Pencil owns its active stroke, other contacts cannot replace it,
