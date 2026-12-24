@@ -91,7 +91,7 @@ struct WorkspaceTab: Identifiable, Equatable {
       !FileManager.default.fileExists(atPath: sidecarURL.path)
     else { return }
     var package = document.package
-    package.assets["source.sha256"] = digest
+    package.setPDF(digest)
     do {
       try await packages.save(package, to: sidecarURL, createOnly: true)
       diskSidecarRevision = package.notebook.revision
@@ -123,6 +123,8 @@ struct WorkspaceTab: Identifiable, Equatable {
   var entries: [VaultEntry] = []
   var sessions: [VaultSession] = []
   var activeID: UUID?
+  // The way back from a followed link (the Back pill).
+  var linkReturn: LinkReturn?
   var error: String?
   var busy = false
   var showLibrary = true
@@ -464,7 +466,7 @@ struct WorkspaceTab: Identifiable, Equatable {
           "." + entry.url.lastPathComponent + ".notecraft")
         let cached = try? await packages.read(from: sidecar)
         // The PDF digest prevents a stale editable sidecar from masking edits made by another application.
-        let useCache = cached?.assets["source.sha256"] == snapshot.stamp.digest
+        let useCache = cached?.belongs(toPDF: snapshot.stamp.digest) == true
         let package: NotebookPackage
         if useCache, let cached {
           package = cached
@@ -526,6 +528,8 @@ struct WorkspaceTab: Identifiable, Equatable {
       }
       show(session)
       readHandwriting(of: session)
+      // The app ended before the PDF itself was written: this save writes it.
+      if let digest = session.stamp?.digest, session.document.package.isNewer(thanPDF: digest) { changed(session) }
     } catch PackageError.lockedPDF {
       lockedPDF = entry
     } catch { self.error = error.localizedDescription }
@@ -555,13 +559,13 @@ struct WorkspaceTab: Identifiable, Equatable {
       // Existing annotation data remains recoverable by importing it into a notebook.
       let sidecar = await files.sidecar(for: session.url)
       if let previous = try? await packages.read(from: sidecar),
-        previous.assets["source.sha256"] == session.stamp?.digest
+        let digest = session.stamp?.digest, previous.belongs(toPDF: digest)
       {
         package = previous
       }
       package.notebook.id = UUID()
       package.notebook.title = session.title
-      package.assets.removeValue(forKey: "source.sha256")
+      package.setPDF(nil)
       try await packages.save(package, to: destination, createOnly: true)
       await refresh()
       busy = false
@@ -609,6 +613,7 @@ struct WorkspaceTab: Identifiable, Equatable {
     session.saving = true
     session.status = tr("Saving…")
     let generation = session.generation
+    let recordings = session.recorder.awaitingSave
     if session.entryKind != .markdown {
       // Applied to the live document too, so the broken reference stops resurfacing.
       var repaired = session.document.package
@@ -622,18 +627,22 @@ struct WorkspaceTab: Identifiable, Equatable {
           Data(session.markdown.utf8), to: session.url, expected: session.stamp)
       case .pdf:
         let pdf = try await DocumentRenderWorker.shared.exportPDF(snapshot, yielding: background)
-        session.stamp = try await files.write(pdf, to: session.url, expected: session.stamp)
+        // The package first, and it names both PDFs: the one that is there and the one that comes now. If the
+        // app ends in between, it still belongs to its PDF; the other way round it would be taken for the
+        // package of an older one, and the notes, the tape, the typed text and the recordings would be gone.
         if let sidecar = session.sidecarURL {
           var editable = snapshot
-          editable.assets["source.sha256"] = session.stamp!.digest
+          editable.setPDF(await files.stamp(of: pdf).digest, replacing: session.stamp?.digest)
           try await packages.save(
             editable, to: sidecar, expectedRevision: session.diskSidecarRevision)
           session.diskSidecarRevision = editable.notebook.revision
         }
+        session.stamp = try await files.write(pdf, to: session.url, expected: session.stamp)
       default:
         try await packages.save(snapshot, to: session.url, expectedRevision: session.savedRevision)
       }
       session.lastFailure = nil
+      session.recorder.saved(recordings)
       RecoveryCopies.shared.saved(session)
       session.savedRevision = snapshot.notebook.revision
       session.lastSavedGeneration = generation
@@ -805,6 +814,13 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
     return await LibraryHit.merged(typed, written: written, query: query, titles: titles, modified: modified)
   }
+  // Opens a document at a page of it. When the document does not open, or has no such page, nothing is turned.
+  func open(_ entry: VaultEntry, at place: ([Page]) -> Int?) async {
+    await open(entry)
+    guard let session = sessions.first(where: { $0.url.vaultPath == entry.url.vaultPath }) else { return }
+    let pages = session.document.package.notebook.pages
+    if let index = place(pages), pages.indices.contains(index) { rememberPage(session, index: index) }
+  }
   // Opens what a search of the library found: the document, at the page, with the word marked.
   func open(_ hit: LibraryHit, at page: LibraryHit.Page?, query: String) async {
     guard let root else { return }
@@ -876,6 +892,26 @@ struct WorkspaceTab: Identifiable, Equatable {
               let t = Double(i) / 23
               return Sample(point: Point(90 + Double(letter) * 34 + 26 * t, 200 + 16 * sin(t * 6.28)))
             }, width: 2)
+        }
+      }
+      // Two pages of ink, each with a strip of tape under the line: two cards for the study flow.
+      if !whiteboard && CommandLine.arguments.contains("--ui-test-study") {
+        notebook.pages = (0..<2).map { _ in Page(paper: paper) }
+        for index in notebook.pages.indices {
+          var strokes = (0..<6).map { word in
+            Stroke(
+              samples: (0..<20).map { i in
+                let t = Double(i) / 19
+                return Sample(point: Point(90 + Double(word) * 60 + 40 * t, 200 + 12 * sin(t * 6.28)))
+              }, width: 2)
+          }
+          if let strip = Stroke.tape(
+            along: [Point(80, 260), Point(480, 260)], color: .yellow, width: 40, pattern: .stripes,
+            straight: true)
+          {
+            strokes.append(strip)
+          }
+          notebook.pages[index].strokes = strokes
         }
       }
       // A short word with a ring drawn around it, for the Circle to Lasso flow.

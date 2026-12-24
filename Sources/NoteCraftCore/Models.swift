@@ -338,8 +338,12 @@ public struct TextBox: Codable, Equatable, Identifiable, Sendable {
 public struct PageAsset: Codable, Equatable, Identifiable, Sendable {
   public var id = UUID()
   public var filename: String
+  // The visible part of the picture, on the page (unrotated). See `PictureCrop` for the crop.
   public var frame: Rect
   public var rotation: Double = 0
+  // The part of the whole picture that is shown, as fractions of it (0...1). Nil is the whole
+  // picture; absent in older files.
+  public var crop: Rect?
   public var bounds: Rect {
     let width = abs(frame.width * cos(rotation)) + abs(frame.height * sin(rotation))
     let height = abs(frame.width * sin(rotation)) + abs(frame.height * cos(rotation))
@@ -371,6 +375,8 @@ public struct Page: Codable, Equatable, Identifiable, Sendable {
   public var backgroundPage: Int?
   public var backgroundSize: Point?
   public var bookmarked = false
+  // Optional (absent = none): links on objects of this page, see `Links.swift`.
+  public var links: [PageLink]?
   // Sticky notes on the page (`StickyNote`); nil when there are none, so older pages are unchanged.
   public var notes: [StickyNote]?
   public var dimensions: Point { backgroundSize ?? paper.dimensions }
@@ -384,6 +390,8 @@ public struct Notebook: Codable, Equatable, Sendable {
   public var title: String
   public var pages: [Page]
   public var revision: UInt64 = 0
+  // Optional (absent = no outline): the table of contents, see `Outline.swift`.
+  public var outline: [OutlineEntry]?
   // Sound recordings (docs/FORMAT.md). Optional, so a notebook without any writes the same manifest as before.
   public var recordings: [Recording]?
   public init(title: String = coreText("Untitled notebook"), pages: [Page] = [Page()]) {

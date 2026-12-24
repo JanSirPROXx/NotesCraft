@@ -43,6 +43,35 @@ private func recording(_ marks: [(UUID, Double)]) -> Recording {
   #expect(Set(marks.map(\.stroke)).contains(left.id) && Set(marks.map(\.stroke)).contains(right.id))
 }
 
+// With the pieces the eraser really makes: they begin where it cut, not at a sample of the stroke.
+@Test func piecesTheEraserLeavesKeepTheirMoment() {
+  let written = Stroke(
+    samples: (0...20).map { Sample(point: Point(Double($0) * 10, 50)) }, width: 2)
+  let line = Stroke(samples: [Sample(point: Point(0, 100)), Sample(point: Point(200, 100))], width: 2)
+  let before = Stroke(samples: [Sample(point: Point(0, 150)), Sample(point: Point(200, 150))], width: 2)
+  var notebook = Notebook(title: "t")
+  let old = [written, line, before]
+  notebook.recordings = [recording([(written.id, 30), (line.id, 60)])]
+  let new = Editing.erase(
+    strokes: old, along: [Point(63, 40), Point(63, 160)], radius: 8, mode: .precision, highlighterOnly: false)
+  // Once more through the piece in the middle of the long line, which has no sample of its stroke at all.
+  let again = Editing.erase(strokes: new, along: [Point(133, 90), Point(133, 110)], radius: 8, mode: .precision, highlighterOnly: false)
+  #expect(new.count == 6)
+  #expect(again.count == 7)
+  notebook.carryMarks(from: old, to: new)
+  notebook.carryMarks(from: new, to: again)
+  let times = notebook.recordings?.first?.markTable ?? [:]
+  for piece in again {
+    switch piece.samples[0].point.y {
+    case 50: #expect(times[piece.id] == 30)
+    case 100: #expect(times[piece.id] == 60)
+    default: #expect(times[piece.id] == nil, "ink from before the recording is there from the start")
+    }
+  }
+  let marks = notebook.recordings?.first?.marks.map(\.seconds) ?? []
+  #expect(marks == marks.sorted())
+}
+
 @Test func carryMarksDoesNothingWithoutRecordingsOrWhenNothingIsCut() {
   let stroke = Stroke(samples: [Sample(point: Point(0, 0)), Sample(point: Point(1, 0))], width: 1)
   var notebook = Notebook(title: "t")

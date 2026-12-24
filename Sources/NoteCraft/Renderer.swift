@@ -134,8 +134,13 @@ private final class DecodedImages: @unchecked Sendable {
     }
     for image in page.images {
       if let cull, !cull.intersects(CGRect(x: image.frame.x - image.frame.width, y: image.frame.y - image.frame.height, width: image.frame.width * 3, height: image.frame.height * 3)) { continue }
-      guard let data = assets[image.filename], let bitmap = decodedImage(image.filename, data)
+      guard let data = assets[image.filename], let whole = decodedImage(image.filename, data)
       else { continue }
+      // A crop shows part of the picture; the file itself is never changed.
+      let bitmap = image.crop.flatMap { part -> CGImage? in
+        let p = PictureCrop.pixels(part, width: whole.width, height: whole.height)
+        return whole.cropping(to: CGRect(x: p.x, y: p.y, width: p.width, height: p.height))
+      } ?? whole
       let r = image.frame
       c.saveGState()
       c.translateBy(x: r.x + r.width / 2, y: r.y + r.height / 2)
@@ -711,11 +716,12 @@ private final class DecodedImages: @unchecked Sendable {
       page, assets: package.assets, bounds: area, width: max(1, Int(area.width * scale)),
       height: max(1, Int(area.height * scale)), infinitePaper: package.notebook.kind == .whiteboard)
   }
-  nonisolated static func screenshot(_ page: Page, assets: [String: Data], bounds: Rect) throws
-    -> Data
-  {
-    let width = min(4096, max(1, Int(bounds.width * 2)))
-    let height = min(4096, max(1, Int(bounds.height * 2)))
+  // `scale` is pixels per point of the page: a picture that is shown larger asks for more.
+  nonisolated static func screenshot(
+    _ page: Page, assets: [String: Data], bounds: Rect, scale: Double = 2
+  ) throws -> Data {
+    let width = min(4096, max(1, Int(bounds.width * scale)))
+    let height = min(4096, max(1, Int(bounds.height * scale)))
     return try bitmap(page, assets: assets, bounds: bounds, width: width, height: height)
   }
   private nonisolated static func bitmap(

@@ -71,24 +71,71 @@ extension Notebook {
   /// piece does not show from the start of the recording. Only the strokes the edit removed are looked at.
   public mutating func carryMarks(from old: [Stroke], to new: [Stroke]) {
     guard let recordings, !recordings.isEmpty else { return }
+    let cut = StrokePieces(from: old, to: new)
+    guard !cut.isEmpty else { return }
+    self.recordings = recordings.map {
+      var recording = $0
+      recording.carryMarks(cut)
+      return recording
+    }
+  }
+}
+
+extension Recording {
+  /// The pieces take over the marks of the strokes they were cut from. Returns the pieces that got one.
+  @discardableResult public mutating func carryMarks(_ cut: StrokePieces) -> [UUID] {
+    let times = markTable
+    return cut.origins(among: { times[$0] != nil }).map { piece, stroke in
+      append(stroke: piece, at: times[stroke] ?? 0)
+      return piece
+    }
+  }
+}
+
+/// What an edit cut: the strokes that are gone and the ones that are new.
+public struct StrokePieces: Sendable {
+  private let removed: [Stroke]
+  private let pieces: [Stroke]
+
+  public init(from old: [Stroke], to new: [Stroke]) {
     let oldIDs = Set(old.map(\.id))
     let newIDs = Set(new.map(\.id))
-    let created = new.filter { !oldIDs.contains($0.id) }
-    guard !created.isEmpty else { return }
+    pieces = new.filter { !oldIDs.contains($0.id) }
+    removed = pieces.isEmpty ? [] : old.filter { !newIDs.contains($0.id) }
+  }
+
+  public var isEmpty: Bool { pieces.isEmpty || removed.isEmpty }
+
+  /// Each piece with the stroke it was cut from. A piece begins and ends where the eraser cut, between two
+  /// samples; it shares the samples in between with its stroke. One that lies between two samples has none of
+  /// them, and belongs to the stroke it lies on.
+  func origins(among counts: (UUID) -> Bool) -> [(piece: UUID, stroke: UUID)] {
+    let removed = removed.filter { counts($0.id) }
+    guard !removed.isEmpty else { return [] }
     var origin: [Point: UUID] = [:]
-    for stroke in old where !newIDs.contains(stroke.id) {
+    for stroke in removed {
       for sample in stroke.samples { origin[sample.point] = stroke.id }
     }
-    guard !origin.isEmpty else { return }
-    var updated = recordings
-    for piece in created {
-      guard let first = piece.samples.first, let from = origin[first.point] else { continue }
-      for index in updated.indices {
-        guard let seconds = updated[index].second(of: from) else { continue }
-        updated[index].append(stroke: piece.id, at: seconds)
-      }
+    return pieces.compactMap { piece in
+      if let shared = piece.samples.lazy.compactMap({ origin[$0.point] }).first { return (piece.id, shared) }
+      guard let point = piece.samples.first?.point,
+        let on = removed.first(where: { $0.passes(through: point) })
+      else { return nil }
+      return (piece.id, on.id)
     }
-    self.recordings = updated
+  }
+}
+
+extension Stroke {
+  fileprivate func passes(through point: Point) -> Bool {
+    guard bounds.inset(by: -1).contains(point) else { return false }
+    return zip(samples, samples.dropFirst()).contains { a, b in
+      let dx = b.point.x - a.point.x, dy = b.point.y - a.point.y
+      let length = dx * dx + dy * dy
+      guard length > 0 else { return false }
+      let t = min(1, max(0, ((point.x - a.point.x) * dx + (point.y - a.point.y) * dy) / length))
+      return point.distance(to: Point(a.point.x + dx * t, a.point.y + dy * t)) < 0.001
+    }
   }
 }
 
