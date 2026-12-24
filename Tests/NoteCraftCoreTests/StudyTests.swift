@@ -240,3 +240,18 @@ struct StudySittingTests {
     #expect(!sitting.finished)
   }
 }
+
+// Numbers no answer leads to (a damaged file) are brought into range: the card can be answered.
+@Test func aCardWithAbsurdNumbersCanBeAnswered() {
+  let now = Date(timeIntervalSince1970: 1_790_000_000)
+  for card in [
+    CardState(easiness: 1e300, repetitions: .max, interval: .max, due: now),
+    CardState(easiness: -5, repetitions: .min, interval: .min, due: now),
+  ] {
+    for answer in StudyAnswer.allCases {
+      let next = card.answered(answer, at: now)
+      #expect(next.due > now && next.interval >= 0 && next.interval <= 36_500)
+      #expect(next.answered(.easy, at: next.due).due > next.due)
+    }
+  }
+}

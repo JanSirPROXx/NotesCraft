@@ -51,7 +51,7 @@ public struct CardState: Codable, Equatable, Sendable {
   // The state after `answer`, given at `now`. A wrong answer leaves the easiness alone (SM-2 starts the
   // repetitions again without changing the E-Factor); a right one changes it by the published formula.
   public func answered(_ answer: StudyAnswer, at now: Date, calendar: Calendar = .current) -> CardState {
-    var next = self
+    var next = sane
     if answer == .again {
       next.repetitions = 0
       next.interval = 1
@@ -59,13 +59,26 @@ public struct CardState: Codable, Equatable, Sendable {
       return next
     }
     let q = Double(answer.quality)
-    next.easiness = max(Self.minimumEasiness, easiness + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
-    let days = Self.days(
-      for: answer, repetitions: repetitions, previous: interval, easiness: next.easiness)
-    next.repetitions = repetitions + 1
+    let known = next
+    next.easiness = max(Self.minimumEasiness, known.easiness + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
+    let days = min(
+      Self.longest,
+      Self.days(for: answer, repetitions: known.repetitions, previous: known.interval, easiness: next.easiness))
+    next.repetitions = known.repetitions + 1
     next.interval = days
     next.due = Self.dueDate(afterDays: days, from: now, calendar: calendar)
     return next
+  }
+
+  // A hundred years. Numbers beyond what answers can lead to come from a damaged file; they are brought back into
+  // range, so that the card can be answered.
+  static let longest = 36_500
+  private var sane: CardState {
+    var state = self
+    state.easiness = easiness.isFinite ? min(max(easiness, Self.minimumEasiness), 100) : 2.5
+    state.repetitions = min(max(repetitions, 0), 100_000)
+    state.interval = min(max(interval, 0), Self.longest)
+    return state
   }
 
   // Days until the card comes back after a right answer. SM-2 gives 1 day, then 6, then previous * EF for
