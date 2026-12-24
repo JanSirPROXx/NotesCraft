@@ -149,18 +149,27 @@ private final class DecodedImages: @unchecked Sendable {
       drawText(text, in: c)
     }
     // A sticky note is paper with its own writing on it, above the page; a folded one is a marker.
-    for note in page.notes ?? [] {
-      if let cull, !cull.intersects(noteArea(note)) { continue }
-      if note.isFolded {
-        drawFoldedNote(note, in: c)
-        continue
+    // Grouped once per page, so a page without notes costs nothing here.
+    if let notes = page.notes, !notes.isEmpty {
+      var writing: [UUID: [Stroke]] = [:]
+      for s in page.strokes {
+        if let owner = s.note, noteIDs.contains(owner) { writing[owner, default: []].append(s) }
       }
-      drawPaper(of: note, in: c)
-      let writing = page.strokes.filter { $0.note == note.id }
-      ink(
-        writing.filter({ $0.tool == .highlighter }) + writing.filter({ $0.tool != .highlighter }),
-        cull: cull, in: c)
-      for text in page.texts where text.note == note.id { drawText(text, in: c) }
+      var textsOf: [UUID: [TextBox]] = [:]
+      for text in page.texts {
+        if let owner = text.note, noteIDs.contains(owner) { textsOf[owner, default: []].append(text) }
+      }
+      for note in notes {
+        if let cull, !cull.intersects(noteArea(note)) { continue }
+        if note.isFolded {
+          drawFoldedNote(note, in: c)
+          continue
+        }
+        drawPaper(of: note, in: c)
+        let own = writing[note.id] ?? []
+        ink(own.filter({ $0.tool == .highlighter }) + own.filter({ $0.tool != .highlighter }), cull: cull, in: c)
+        for text in textsOf[note.id] ?? [] { drawText(text, in: c) }
+      }
     }
     // Tape is the top of the page whenever it was laid: it hides what is under it.
     for s in page.strokes where s.isTape {

@@ -153,23 +153,28 @@ public enum Editing {
   public static func sweepSpacing(radius: Double) -> Double {
     max(radius / 2, min(2, radius * 2))
   }
+  // `covered` is ink that cannot be seen (under a note, see `Page.coveredStrokeIDs`): the eraser
+  // never takes it, and it stays where it is in the result.
   public static func erase(
     strokes: [Stroke], along points: [Point], radius: Double, mode: EraserMode,
-    highlighterOnly: Bool
+    highlighterOnly: Bool, covered: Set<UUID> = []
   ) -> [Stroke] {
-    var session = EraseSession(strokes: strokes)
+    let hidden = covered.isEmpty ? [] : strokes.filter { covered.contains($0.id) }
+    var session = EraseSession(strokes: covered.isEmpty ? strokes : strokes.filter { !covered.contains($0.id) })
     _ = session.erase(
       along: sweep(points, spacing: sweepSpacing(radius: radius)), radius: radius, mode: mode,
       highlighterOnly: highlighterOnly)
-    return session.strokes
+    return hidden + session.strokes
   }
   public static func erase(
-    strokes: [Stroke], at point: Point, radius: Double, mode: EraserMode, highlighterOnly: Bool
+    strokes: [Stroke], at point: Point, radius: Double, mode: EraserMode, highlighterOnly: Bool,
+    covered: Set<UUID> = []
   ) -> [Stroke] {
     // The eraser takes what can be seen: a covered strip of tape goes as a whole, what it hides
     // stays, and a strip that is peeled back is left alone (see `EraseSession`).
     let covers = strokes.filter(\.isCover)
     return strokes.flatMap { stroke -> [Stroke] in
+      if covered.contains(stroke.id) { return [stroke] }
       if highlighterOnly && stroke.tool != .highlighter { return [stroke] }
       if stroke.isTape { return stroke.isCover && stroke.tapeCovers(point) ? [] : [stroke] }
       return erase(stroke, at: point, radius: radius, mode: mode, covers: covers)
@@ -380,6 +385,7 @@ public enum InkGestures {
       page.strokes.filter { ids.contains($0.id) }.map(\.bounds)
       + page.images.filter { ids.contains($0.id) }.map(\.bounds)
       + page.texts.filter { ids.contains($0.id) }.map(\.bounds)
+      + (page.notes ?? []).filter { ids.contains($0.id) }.map(\.frame)
     guard let first = bounds.first else { return false }
     let minX = bounds.reduce(first.x) { min($0, $1.x) } - 8
     let minY = bounds.reduce(first.y) { min($0, $1.y) } - 8
@@ -390,6 +396,11 @@ public enum InkGestures {
 
   public static func translate(_ page: Page, ids: Set<UUID>, by delta: Point) -> Page {
     var result = page
+    let ids = ids.union(writingOf(notes: ids, in: page))
+    for i in (result.notes ?? []).indices where ids.contains((result.notes ?? [])[i].id) {
+      result.notes?[i].frame.x += delta.x
+      result.notes?[i].frame.y += delta.y
+    }
     for i in result.strokes.indices where ids.contains(result.strokes[i].id) {
       result.strokes[i].samples = result.strokes[i].samples.map {
         var sample = $0
@@ -471,6 +482,7 @@ extension InkGestures {
       page.strokes.filter { ids.contains($0.id) }.map(\.bounds)
       + page.images.filter { ids.contains($0.id) }.map(\.bounds)
       + page.texts.filter { ids.contains($0.id) }.map(\.bounds)
+      + (page.notes ?? []).filter { ids.contains($0.id) }.map(\.frame)
     guard let first = bounds.first else { return nil }
     let x = bounds.reduce(first.x) { min($0, $1.x) }
     let y = bounds.reduce(first.y) { min($0, $1.y) }
@@ -489,6 +501,17 @@ extension InkGestures {
     var result = page
     let sx = transform.scale * transform.stretch.x
     let sy = transform.scale * transform.stretch.y
+    // A note moves, turns and stretches with what is written on it.
+    let ids = ids.union(writingOf(notes: ids, in: page))
+    for i in (result.notes ?? []).indices where ids.contains((result.notes ?? [])[i].id) {
+      guard let original = page.notes?[i] else { continue }
+      let f = original.frame
+      let center = transform.apply(Point(f.x + f.width / 2, f.y + f.height / 2))
+      let width = f.width * sx
+      let height = f.height * sy
+      result.notes?[i].frame = Rect(
+        x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
+    }
     for i in result.strokes.indices where ids.contains(result.strokes[i].id) {
       if var spec = result.strokes[i].shape {
         // Shape objects are rebuilt from their spec so edges stay exact; line weight is kept.
@@ -554,6 +577,12 @@ extension InkGestures {
         width: image.frame.width, height: image.frame.height, rotation: image.rotation,
         stretchesVertically: true)
     }
+    if let note = page.note(id: id) {
+      let f = note.frame
+      return ObjectFrame(
+        center: Point(f.x + f.width / 2, f.y + f.height / 2), width: f.width, height: f.height,
+        rotation: 0, stretchesVertically: true)
+    }
     if let text = page.texts.first(where: { $0.id == id }) {
       let r = text.layoutBounds
       return ObjectFrame(
@@ -595,7 +624,20 @@ extension InkGestures {
       }
     }
     if !shapesOnly, let image = page.images.last(where: { $0.contains(point) }) { return image.id }
+    // The paper of an open note is the note itself, when nothing written on it is under the tap.
+    if !shapesOnly, let note = page.openNote(at: point) { return note.id }
     return nil
+  }
+
+  // The writing and text boxes of the notes in `ids`: they move, turn and stretch with the note.
+  static func writingOf(notes ids: Set<UUID>, in page: Page) -> Set<UUID> {
+    var members = Set<UUID>()
+    for id in ids where page.note(id: id) != nil {
+      let contents = page.contents(of: id)
+      members.formUnion(contents.strokes.map(\.id))
+      members.formUnion(contents.texts.map(\.id))
+    }
+    return members
   }
 }
 

@@ -122,3 +122,72 @@ extension Rect {
     Rect(x: x + amount, y: y + amount, width: width - 2 * amount, height: height - 2 * amount)
   }
 }
+
+// What cannot be seen on a page with notes, so no gesture may act on it: the writing of a folded
+// note, and page ink or text that lies under the paper of an open note (the paper covers it, as
+// it covers the page where it is drawn). Eraser, scribble to erase, lasso and taps leave these alone.
+extension Page {
+  public var coveredStrokeIDs: Set<UUID> {
+    guard let notes, !notes.isEmpty else { return [] }
+    let folded = Set(notes.filter(\.isFolded).map(\.id))
+    let open = notes.filter { !$0.isFolded }
+    var ids = Set<UUID>()
+    for stroke in strokes where !stroke.isTape {
+      if let owner = stroke.note {
+        if folded.contains(owner) { ids.insert(stroke.id) }
+        continue
+      }
+      // Page ink is covered when most of it lies under an open note's paper.
+      guard !stroke.samples.isEmpty else { continue }
+      let box = stroke.bounds
+      for note in open where note.frame.intersects(box) {
+        let under = stroke.samples.filter { note.frame.contains($0.point) }.count
+        if under * 2 > stroke.samples.count {
+          ids.insert(stroke.id)
+          break
+        }
+      }
+    }
+    return ids
+  }
+
+  public var coveredTextIDs: Set<UUID> {
+    guard let notes, !notes.isEmpty else { return [] }
+    let folded = Set(notes.filter(\.isFolded).map(\.id))
+    let open = notes.filter { !$0.isFolded }
+    return Set(
+      texts.filter { text in
+        if let owner = text.note { return folded.contains(owner) }
+        return open.contains { $0.frame.contains(text.origin) }
+      }.map(\.id))
+  }
+
+  // The page as a gesture may see it: covered items removed.
+  public var uncoveredView: Page {
+    let hiddenStrokes = coveredStrokeIDs
+    let hiddenTexts = coveredTextIDs
+    guard !hiddenStrokes.isEmpty || !hiddenTexts.isEmpty else { return self }
+    var page = self
+    page.strokes.removeAll { hiddenStrokes.contains($0.id) }
+    page.texts.removeAll { hiddenTexts.contains($0.id) }
+    return page
+  }
+
+  // The same page with new ids for its notes, and its writing pointed at them: a duplicate must not
+  // share a note with the page it came from.
+  public func renewingNoteIDs() -> Page {
+    guard let notes, !notes.isEmpty else { return self }
+    var page = self
+    var map: [UUID: UUID] = [:]
+    page.notes = notes.map {
+      var note = $0
+      let fresh = UUID()
+      map[$0.id] = fresh
+      note.id = fresh
+      return note
+    }
+    for i in page.strokes.indices { if let owner = page.strokes[i].note { page.strokes[i].note = map[owner] } }
+    for i in page.texts.indices { if let owner = page.texts[i].note { page.texts[i].note = map[owner] } }
+    return page
+  }
+}

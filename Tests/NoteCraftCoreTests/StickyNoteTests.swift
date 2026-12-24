@@ -145,3 +145,79 @@ private func pageWithNote() -> (Page, StickyNote, Stroke, Stroke, TextBox) {
   #expect(area.intersects(text.bounds))
   #expect(!area.intersects(Rect(x: 400, y: 400, width: 10, height: 10)))
 }
+
+@Test func whatIsUnderAnOpenNoteOrInAFoldedOneCannotBeSeenByGestures() {
+  var (page, note, owned, outside, text) = pageWithNote()
+  // Page ink under the paper is covered; the note's own writing and the page ink beside it are not.
+  let under = ink(at: Point(150, 160))
+  page.strokes.append(under)
+  #expect(page.coveredStrokeIDs.contains(under.id))
+  #expect(!page.coveredStrokeIDs.contains(owned.id))
+  #expect(!page.coveredStrokeIDs.contains(outside.id))
+  #expect(page.coveredTextIDs.isEmpty)
+  page.setNoteFolded(note.id, true)
+  #expect(page.coveredStrokeIDs.contains(owned.id))
+  #expect(page.coveredTextIDs.contains(text.id))
+  let view = page.uncoveredView
+  #expect(!view.strokes.contains { $0.id == owned.id })
+  #expect(view.strokes.contains { $0.id == outside.id })
+  page.setNoteFolded(note.id, false)
+  #expect(page.coveredStrokeIDs.contains(under.id))
+  #expect(!page.coveredStrokeIDs.contains(owned.id))
+}
+
+@Test func theEraserLeavesCoveredInkAlone() {
+  var (page, _, owned, _, _) = pageWithNote()
+  let under = ink(at: Point(150, 160))
+  page.strokes.append(under)
+  let covered = page.coveredStrokeIDs
+  let erased = Editing.erase(
+    strokes: page.strokes, at: Point(120, 130), radius: 20, mode: .stroke, highlighterOnly: false,
+    covered: covered)
+  #expect(erased.first { $0.id == under.id } == under)
+  let swept = Editing.erase(
+    strokes: page.strokes, along: [Point(100, 165), Point(220, 165)], radius: 12, mode: .stroke,
+    highlighterOnly: false, covered: covered)
+  #expect(swept.first { $0.id == under.id } == under)
+  #expect(swept.first { $0.id == owned.id } == owned)
+}
+
+@Test func anErasedPieceOfANoteStrokeKeepsItsNote() {
+  let (page, note, owned, _, _) = pageWithNote()
+  var long = owned
+  long.samples = (0..<40).map { Sample(point: Point(110 + Double($0) * 4, 130)) }
+  var pages = page
+  pages.strokes = [long]
+  let erased = Editing.erase(
+    strokes: pages.strokes, at: Point(150, 130), radius: 6, mode: .precision, highlighterOnly: false)
+  #expect(erased.count >= 2)
+  #expect(erased.allSatisfy { $0.note == note.id })
+}
+
+@Test func aNoteIsSelectedByItsPaperAndMovedStretchedWithWhatIsOnIt() {
+  let (page, note, owned, outside, text) = pageWithNote()
+  #expect(InkGestures.objectID(at: Point(290, 290), page: page, tolerance: 2) == note.id)
+  #expect(InkGestures.objectFrame(page: page, ids: [note.id])?.width == 200)
+  let moved = InkGestures.translate(page, ids: [note.id], by: Point(10, 0))
+  #expect(moved.note(id: note.id)?.frame.x == 110)
+  #expect(moved.strokes.first { $0.id == owned.id }?.samples.first?.point.x == 130)
+  #expect(moved.strokes.first { $0.id == outside.id } == outside)
+  #expect(moved.texts.first { $0.id == text.id }?.origin.x == 140)
+  let stretched = InkGestures.transform(
+    page, ids: [note.id],
+    by: SelectionTransform(center: Point(160, 180), scale: 1, angle: 0, translation: Point(0, 0), stretch: Point(2, 1), axis: 0))
+  #expect(stretched.note(id: note.id)?.frame.width == 400)
+  #expect(stretched.note(id: note.id)?.frame.height == 200)
+}
+
+@Test func aDuplicatedPageHasNewNotesThatItsWritingPointsTo() {
+  let (page, note, owned, _, text) = pageWithNote()
+  let copy = InkGestures.duplicatePage(page)
+  let newNote = copy.notes?.first?.id
+  #expect(newNote != nil)
+  #expect(newNote != note.id)
+  #expect(copy.strokes.first { $0.note != nil }?.note == newNote)
+  #expect(copy.texts.first?.note == newNote)
+  _ = owned
+  _ = text
+}

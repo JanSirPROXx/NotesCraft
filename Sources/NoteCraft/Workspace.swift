@@ -1299,8 +1299,11 @@ struct Workspace: View {
             // captured: two quick scribbles would otherwise both start from the same old page
             // and the second would bring back what the first had erased.
             let current = package.notebook.pages[index].strokes
-            if let scribble, let outcome = InkGestures.scratchOutcome(scribble, strokes: current) {
-              package.notebook.pages[index].strokes = outcome.strokes
+            let hiddenIDs = package.notebook.pages[index].coveredStrokeIDs
+            let visible = current.filter { !hiddenIDs.contains($0.id) }
+            if let scribble, let outcome = InkGestures.scratchOutcome(scribble, strokes: visible) {
+              package.notebook.pages[index].strokes =
+                current.filter { hiddenIDs.contains($0.id) } + outcome.strokes
               certainty = outcome.certainty
             } else {
               package.notebook.pages[index].strokes.append(ownedStroke)
@@ -1318,14 +1321,15 @@ struct Workspace: View {
             edit { package in
               package.notebook.pages[index].strokes = Editing.erase(
                 strokes: package.notebook.pages[index].strokes, along: points,
-                radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly)
+                radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly,
+                covered: package.notebook.pages[index].coveredStrokeIDs)
             }
             if autoDeselect { tool = previousTool == .eraser ? .pen : previousTool }
           } else if let tapped = points.first, tapExtent(points) < 10 / viewScale {
             selectObject(at: tapped, on: p, viewScale: viewScale)
           } else {
             selection = InkGestures.lassoSelection(
-              page: p, polygon: points,
+              page: p.uncoveredView, polygon: points,
               bounds: boardHeight == nil
                 ? Rect(x: 0, y: 0, width: p.dimensions.x, height: p.dimensions.y)
                 : PageRenderer.contentBounds(p),
@@ -2132,6 +2136,8 @@ struct Workspace: View {
   }
   private func deleteSelection() {
     edit { p in
+      // A note goes with the writing on it.
+      for id in selection { p.notebook.pages[activePage].deleteNote(id) }
       p.notebook.pages[activePage].strokes.removeAll { selection.contains($0.id) }
       p.notebook.pages[activePage].images.removeAll { selection.contains($0.id) }
       p.notebook.pages[activePage].texts.removeAll { selection.contains($0.id) }
@@ -2154,6 +2160,7 @@ struct Workspace: View {
       page.strokes.filter { selection.contains($0.id) }.map(\.bounds)
       + page.images.filter { selection.contains($0.id) }.map(\.bounds)
       + page.texts.filter { selection.contains($0.id) }.map(\.bounds)
+      + (page.notes ?? []).filter { selection.contains($0.id) }.map(\.frame)
     let x = bounds.map(\.x).min() ?? 0
     let y = bounds.map(\.y).min() ?? 0
     return Rect(
@@ -2218,7 +2225,14 @@ struct Workspace: View {
   }
   // Tapping with the lasso (or a finger) selects the object under the tap, like GoodNotes.
   private func selectObject(at point: Point, on p: Page, viewScale: Double) {
-    if let id = InkGestures.objectID(at: point, page: p, tolerance: 12 / viewScale) {
+    if let id = InkGestures.objectID(at: point, page: p.uncoveredView, tolerance: 12 / viewScale) {
+      // A second tap on a selected note changes its paper colour (the next one of `StickyNote.colors`).
+      if selection == [id], let note = p.note(id: id) {
+        let colors = StickyNote.colors
+        let next = colors.firstIndex(of: note.color).map { colors[($0 + 1) % colors.count] } ?? colors[0]
+        edit { $0.notebook.pages[activePage].setNoteColor(id, next) }
+        return
+      }
       selection = [id]
     } else {
       selection = []
