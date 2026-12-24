@@ -90,9 +90,10 @@ extension InkGestures {
 
   // What a scribble does to the page: the strokes that remain, or nil when the gesture should
   // stay ink (not a scribble, nothing under it, or too ambiguous to take ink away).
-  // `locked` is ink that cannot be seen (under a note): a scribble never takes it.
+  // `locked` is ink that cannot be seen (under a note): a scribble never takes it. It is only worked out for
+  // a gesture that is a scribble, because this is asked after every stroke of the pen.
   public static func scratchOutcome(
-    _ points: [Point], strokes: [Stroke], locked: Set<UUID> = []
+    _ points: [Point], strokes: [Stroke], locked: @autoclosure () -> Set<UUID> = []
   ) -> ScratchOutcome? {
     guard let scribble = scribble(points), scribble.path.count >= 3 else { return nil }
     var zone = ScratchZone(scribble.path)
@@ -103,6 +104,7 @@ extension InkGestures {
     var covered: [Rect] = []
     // What a covered strip of tape hides cannot be seen, so a scribble is not meant for it.
     let covers = strokes.filter(\.isCover)
+    let locked = locked()
     for stroke in strokes where !locked.contains(stroke.id) {
       let verdict = zone.verdict(for: stroke)
       if case .keep = verdict { continue }

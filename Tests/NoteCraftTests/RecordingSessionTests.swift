@@ -71,6 +71,56 @@ private func scratch() throws -> URL {
     #expect(RecordingJournal.pending(in: journal).count == 1, "the recording waits in the journal")
   }
 
+  // The sound of a PDF is in the package beside it, which a PDF that was never written on does not have yet.
+  @Test func aRecordingOverAPDFIsKeptBesideItAndFollowsADuplicate() async throws {
+    let root = try scratch()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let storage = root.appendingPathComponent("Storage", isDirectory: true)
+    try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
+    var page = Page(paper: Paper(pattern: .blank))
+    page.texts = [TextBox(origin: Point(40, 100), text: "Slides of the lecture")]
+    let file = storage.appendingPathComponent("Slides.pdf")
+    let slides = try PageRenderer.export(NotebookPackage(notebook: Notebook(title: "Slides", pages: [page])))
+    try slides.write(to: file)
+    let vault = VaultController(preferences: try #require(UserDefaults(suiteName: UUID().uuidString)))
+    await vault.choose(storage)
+    await vault.open(try #require(vault.entries.first))
+    let session = try #require(vault.active)
+    let package = try #require(session.packageURL)
+    #expect(!FileManager.default.fileExists(atPath: package.path))
+
+    let controller = makeController(root.appendingPathComponent("journal")) { session.packageURL }
+    controller.preparePackage = session.recorder.preparePackage
+    controller.onFinished = { recording in
+      session.document.package.notebook.recordings = [recording]
+      session.document.package.notebook.revision += 1
+      vault.changed(session)
+    }
+    await controller.start(notebookID: session.document.package.notebook.id, package: package, title: "Lecture")
+    #expect(controller.state == .recording, "failure: \(String(describing: controller.failure))")
+    #expect(FileManager.default.fileExists(atPath: package.path), "made before the sound needs it")
+    #expect(try Data(contentsOf: file) == slides, "the PDF itself is left alone")
+    try await Task.sleep(for: .milliseconds(300))
+    await controller.stop()
+    let recording = try #require(session.document.package.notebook.recordings?.first)
+    #expect(RecordingFiles.exists(recording.fileName, in: package))
+    await vault.save(session)
+    #expect(session.lastFailure == nil && !session.dirty)
+    #expect(RecordingFiles.exists(recording.fileName, in: package), "a save leaves the sound alone")
+
+    let id = session.document.package.notebook.id
+    await vault.closeTab(session.id)
+    await vault.duplicate(try #require(vault.entries.first))
+    for entry in vault.entries {
+      await vault.open(entry)
+      let opened = try #require(vault.active)
+      #expect(opened.document.package.notebook.id == id)
+      #expect(opened.document.package.notebook.recordings?.first?.title == "Lecture")
+      #expect(RecordingFiles.exists(recording.fileName, in: try #require(opened.packageURL)))
+    }
+    #expect(vault.entries.count == 2)
+  }
+
   // A notebook moved to the trash while it records: the recording ends and its journal is kept.
   @Test func movingTheNotebookToTheTrashEndsTheRecordingAndKeepsItsJournal() async throws {
     let root = try scratch()

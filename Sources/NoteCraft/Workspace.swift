@@ -46,8 +46,8 @@ struct Workspace: View {
   @State private var calculator = CalculatorCoordinator()
   // Sound recording of this notebook (RecordingController); the recordings themselves are in the manifest.
   let recorder: RecordingController
-  // PDF documents have no recording yet: their notes live in a sidecar that does not hold audio.
-  var recordable: Bool = true
+  // The package that holds the sound: the notebook, or the one beside a PDF.
+  let recordingPackage: URL?
   @State private var player = RecordingPlayer()
   @State private var tracker = PlaybackTracker()
   // The strokes the playhead has not reached yet: drawn faded while a recording plays.
@@ -145,6 +145,7 @@ struct Workspace: View {
   @State private var replaySource: ReplaySource?
   @State private var exportChoice = ExportChoice.page
   @State private var exportFinalCopy = false
+  @AppStorage("exportSearchable") private var exportSearchable = true
   @State private var exportJob = ExportJob()
   // What a finished export hands over once its sheet is gone: a file picker presented while the
   // sheet is still on its way out is dropped, so it waits for `onDismiss`.
@@ -159,6 +160,10 @@ struct Workspace: View {
   private var clipboardTexts: [TextBox] {
     get { InkClipboard.shared.texts }
     nonmutating set { InkClipboard.shared.texts = newValue }
+  }
+  private var clipboardNotes: [StickyNote] {
+    get { InkClipboard.shared.notes }
+    nonmutating set { InkClipboard.shared.notes = newValue }
   }
   @State private var errorMessage: String?
   @State private var selection: Set<UUID> = []
@@ -179,6 +184,7 @@ struct Workspace: View {
     nonmutating set { InkClipboard.shared.strokes = newValue }
   }
   @State private var textSheet = false
+  @State private var cropTarget: PictureCropTarget?
   @State private var text = ""
   @State private var textSize = 20.0
   @State private var textFont = "System"
@@ -391,16 +397,22 @@ struct Workspace: View {
         }
       }
       .overlay(alignment: .bottom) { scribbleHintBar }
+      .overlay(alignment: .topTrailing) { TimerPill().padding(.top, 64).padding(.trailing, 14) }
       if importing { ProgressView("Importing…").padding(8) }
     }
     .background(Color.theme(.background)).foregroundStyle(Color.theme(.textPrimary)).tint(accent)
     .frame(minHeight: 500)
-    .modifier(RecordingHost(recorder: recorder, document: $document, fileURL: fileURL))
+    .modifier(RecordingHost(recorder: recorder, document: $document, package: recordingPackage))
     .modifier(
       PlaybackHost(
         player: player, tracker: tracker, recordingIDs: (notebook.recordings ?? []).map(\.id),
         dimmed: $playbackDimmed,
-        pageOf: { [notebook] id in notebook.pages.firstIndex { $0.strokes.contains { $0.id == id } } },
+        // Almost always the page in front, so that one is looked at first.
+        pageOf: { [notebook, activePage] id in
+          func holds(_ index: Int) -> Bool { notebook.pages[index].strokes.contains { $0.id == id } }
+          if notebook.pages.indices.contains(activePage), holds(activePage) { return activePage }
+          return notebook.pages.indices.first(where: holds)
+        },
         showPage: { index in if index != activePage { activePage = index } })
     )
     .alert(tr("Could not play this recording."), isPresented: $playbackFailed) {
@@ -435,7 +447,7 @@ struct Workspace: View {
     ToolBarKey(
       tools: toolbarLayout.visible, tool: tool, bookmarked: page.bookmarked,
       pdfPage: page.backgroundPDF != nil, whiteboard: notebook.kind == .whiteboard,
-      canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
+      canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty),
       singlePage: notebook.pages.count == 1, exportAllowed: !ManagedSettings.shared.exportDisabled)
   }
   private struct QuickBarKey: Equatable {
@@ -494,6 +506,17 @@ struct Workspace: View {
         {
           ScreenshotScenes.fill(&document.package.notebook, scene: scene)
         }
+        // UI tests of cropping: one picture on the first page.
+        if CommandLine.arguments.contains("--ui-test-picture"), page.images.isEmpty,
+          let data = DebugPicture.png()
+        {
+          let name = "debug-picture.png"
+          edit { package in
+            package.assets[name] = data
+            package.notebook.pages[activePage].images.append(
+              PageAsset(filename: name, frame: Rect(x: 120, y: 160, width: 300, height: 200)))
+          }
+        }
       #endif
       refreshTrailingPage()
       ensureBlankTrailingPage()
@@ -521,7 +544,9 @@ struct Workspace: View {
     .sheet(isPresented: $exportSheet, onDismiss: handOverExport) {
       ExportSheet(
         pageNumber: activePage + 1, pageCount: notebook.pages.count, choice: $exportChoice,
-        finalCopy: $exportFinalCopy, job: exportJob, onExport: startExport,
+        finalCopy: $exportFinalCopy,
+        searchable: vault?.handwriting?.isOn == true ? $exportSearchable : nil,
+        job: exportJob, onExport: startExport,
         onClose: { exportSheet = false })
     }
     .sheet(item: $convertRequest) { request in
@@ -579,6 +604,7 @@ struct Workspace: View {
     }
     .sheet(isPresented: $signatureManager) { SignatureManagerSheet() }
     .sheet(isPresented: $textSheet) { textEditor }
+    .sheet(item: $cropTarget) { target in cropSheet(for: target.id) }
     .sheet(isPresented: $calculatorIntro, onDismiss: { calculatorIntroSeen = true }) {
       CalculatorIntroView(color: InkColor(hex: calculatorColorHex) ?? .blue) {
         calculatorIntro = false
@@ -701,6 +727,8 @@ struct Workspace: View {
       Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
         pdfForms = true
       }.disabled(!key.pdfPage)
+      Button("Timer", systemImage: Icon.name("timer")) { NoteTimer.shared.show() }
+        .accessibilityIdentifier("timerMenu")
       Button("Add signature", systemImage: Icon.name("signature")) { addSignature() }
         .accessibilityIdentifier("addSignatureMenu")
       Button("Manage signature", systemImage: Icon.name("pencil.tip")) { signatureManager = true }
@@ -803,13 +831,23 @@ struct Workspace: View {
     do {
       let plan = try ExportPlan(scope: scope, notebook: notebook, flattened: exportFinalCopy)
       let title = notebook.title
-      exportJob.start(document.package, plan: plan) { result in
+      exportJob.start(document.package, plan: plan, read: exportReading()) { result in
         exportOutcome = result.map { ($0, plan.fileName(title: title)) }
         exportSheet = false
       }
     } catch {
       exportOutcome = .failure(error)
       exportSheet = false
+    }
+  }
+  // The reading of the handwriting and the scans that goes with an export, if it is wanted.
+  private func exportReading() -> ExportJob.Read? {
+    guard exportSearchable, let index = vault?.handwriting, index.isOn else { return nil }
+    let request = makeTranscriptRequest(.notebook, folder: nil)
+    let reader = index.reader
+    return { package, progress in
+      let kept = await TranscriptJob.keptReadings(request)
+      return try await PageReader.layer(of: package, kept: kept, reader: reader, progress: progress)
     }
   }
   private func handOverExport() {
@@ -947,8 +985,7 @@ struct Workspace: View {
       Divider().frame(height: 24)
       ForEach(toolbarLayout.visible, id: \.self) { item in toolButton(item) }
       RecordingButton(
-        recorder: recorder, document: $document, fileURL: fileURL, onPlay: startPlayback,
-        available: recordable)
+        recorder: recorder, document: $document, package: recordingPackage, onPlay: startPlayback)
       Spacer(minLength: 8)
     }.buttonStyle(.plain).frame(minWidth: max(0, room - 16)).padding(.leading, 16).frame(height: 44)
   }
@@ -1324,7 +1361,7 @@ struct Workspace: View {
   // cannot both be used, so the list says so and this refuses too.
   private func startPlayback(_ recording: Recording) {
     guard !recorder.isActive else { return }
-    player.load(recording, in: fileURL)
+    player.load(recording, in: recordingPackage)
     guard !player.failed else {
       playbackFailed = true
       return
@@ -1354,9 +1391,9 @@ struct Workspace: View {
             // captured: two quick scribbles would otherwise both start from the same old page
             // and the second would bring back what the first had erased.
             let current = package.notebook.pages[index].strokes
-            let hiddenIDs = package.notebook.pages[index].coveredStrokeIDs
             if let scribble,
-              let outcome = InkGestures.scratchOutcome(scribble, strokes: current, locked: hiddenIDs)
+              let outcome = InkGestures.scratchOutcome(
+                scribble, strokes: current, locked: package.notebook.pages[index].coveredStrokeIDs)
             {
               package.notebook.pages[index].strokes = outcome.strokes
               certainty = outcome.certainty
@@ -1469,7 +1506,7 @@ struct Workspace: View {
         },
         onLongPress: { point in
           // A bar with nothing to paste only gets in the way of the pen.
-          guard !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty) else {
+          guard !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty) else {
             return false
           }
           activePage = index
@@ -1627,7 +1664,7 @@ struct Workspace: View {
         index: index, width: w, viewScale: viewScale, interactive: index < notebook.pages.count,
         infinite: infinite, active: active, documentZoom: documentZoom,
         pasteSpot: pasteSpot.flatMap { $0.index == index ? $0.point : nil },
-        canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty),
+        canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty),
         inlineText: active ? inlineText : nil,
         popoverOpen: active && (selectionPalette || selectionMenuPresented)))
   }
@@ -1783,7 +1820,7 @@ struct Workspace: View {
         menuRow("Copy", "doc.on.doc") { copySelection() }
         menuRow(
           "Paste", "doc.on.clipboard",
-          disabled: clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty
+          disabled: clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty
         ) {
           paste()
           selectionMenuPresented = false
@@ -1889,6 +1926,13 @@ struct Workspace: View {
             ColorPalette(color: selectionColorBinding).presentationCompactAdaptation(.popover)
           }
         }
+        if selection.count == 1, let picture = p.images.first(where: { selection.contains($0.id) }) {
+          Button {
+            cropTarget = PictureCropTarget(id: picture.id)
+          } label: {
+            Symbol("crop").hitTarget(width: 44, height: 44)
+          }.accessibilityLabel(tr("Crop picture"))
+        }
         Button {
           deleteSelection()
         } label: {
@@ -1923,7 +1967,7 @@ struct Workspace: View {
       let offset = boardHeight == nil ? Point(0, 0) : boardViewport.offset
       let height = boardHeight ?? w * p.dimensions.y / p.dimensions.x
       let zoomed = boardHeight == nil ? max(1, documentZoom) : 1
-      let empty = clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty
+      let empty = clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty
       Button {
         paste(at: spot.point)
         pasteSpot = nil
@@ -2051,6 +2095,30 @@ struct Workspace: View {
       MagnifyGesture().onChanged { value in
         zoom = min(5, max(1, zoomBase * value.magnification))
       }.onEnded { _ in zoomBase = zoom })
+  }
+  // The crop sheet of a picture: the whole picture with its crop handles; Done writes the crop.
+  @ViewBuilder private func cropSheet(for id: UUID) -> some View {
+    NavigationStack {
+      if let image = page.images.first(where: { $0.id == id }),
+        let data = document.package.assets[image.filename],
+        let picture = PageRenderer.decodedImage(image.filename, data)
+      {
+        PictureCropSheet(
+          picture: picture, initial: image.crop ?? Rect(x: 0, y: 0, width: 1, height: 1),
+          onDone: { part in
+            edit { package in
+              if let i = package.notebook.pages[activePage].images.firstIndex(where: { $0.id == id }) {
+                package.notebook.pages[activePage].images[i].crop(to: part)
+              }
+            }
+            cropTarget = nil
+          },
+          onCancel: { cropTarget = nil })
+      } else {
+        Text("This picture could not be opened.").padding()
+      }
+    }
+    .themedSheet()
   }
   private var textEditor: some View {
     VStack(alignment: .leading, spacing: 18) {
@@ -2288,7 +2356,10 @@ struct Workspace: View {
       storage: vault?.activeStorageID?.uuidString, path: path, files: vault?.files ?? VaultFiles())
   }
   private func copySelection() {
-    clipboard = page.strokes.filter { selection.contains($0.id) }
+    // A selected note is copied with what is written on it.
+    let members = selection.union(InkGestures.writingOf(notes: selection, in: page))
+    clipboardNotes = (page.notes ?? []).filter { selection.contains($0.id) }
+    clipboard = page.strokes.filter { members.contains($0.id) }
     clipboardImages = page.images.filter { selection.contains($0.id) }
     // Images are only file names; the bytes must travel with them to survive a paste into
     // another notebook, whose package has never seen these assets.
@@ -2296,7 +2367,7 @@ struct Workspace: View {
       uniqueKeysWithValues: clipboardImages.compactMap { image in
         document.package.assets[image.filename].map { (image.filename, $0) }
       })
-    clipboardTexts = page.texts.filter { selection.contains($0.id) }
+    clipboardTexts = page.texts.filter { members.contains($0.id) }
   }
   private func selectionBounds() -> Rect {
     let bounds =
@@ -2313,54 +2384,12 @@ struct Workspace: View {
   // With a target the copy is centred there (long press); without one it lands slightly offset
   // from the original so a duplicate is visible.
   private func paste(at target: Point? = nil) {
+    let clip = PageClip(
+      strokes: clipboard, images: clipboardImages, texts: clipboardTexts, notes: clipboardNotes)
     var pasted: Set<UUID> = []
-    var dx = 20.0
-    var dy = 20.0
-    if let target {
-      let bounds =
-        clipboard.map(\.bounds) + clipboardImages.map(\.bounds) + clipboardTexts.map(\.bounds)
-      if let minX = bounds.map(\.x).min(), let minY = bounds.map(\.y).min() {
-        let maxX = bounds.map { $0.x + $0.width }.max() ?? minX
-        let maxY = bounds.map { $0.y + $0.height }.max() ?? minY
-        dx = target.x - (minX + maxX) / 2
-        dy = target.y - (minY + maxY) / 2
-      }
-    }
-    edit { p in
-      p.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
-      // What was written on a note is pasted as the page's own: the note it was on stays where it was.
-      p.notebook.pages[activePage].strokes += clipboard.map {
-        var s = $0
-        s.id = UUID()
-        s.note = nil
-        s.samples = s.samples.map {
-          var sample = $0
-          sample.point.x += dx
-          sample.point.y += dy
-          return sample
-        }
-        s.shape?.center.x += dx
-        s.shape?.center.y += dy
-        pasted.insert(s.id)
-        return s
-      }
-      p.notebook.pages[activePage].images += clipboardImages.map {
-        var image = $0
-        image.id = UUID()
-        image.frame.x += dx
-        image.frame.y += dy
-        pasted.insert(image.id)
-        return image
-      }
-      p.notebook.pages[activePage].texts += clipboardTexts.map {
-        var text = $0
-        text.id = UUID()
-        text.note = nil
-        text.origin.x += dx
-        text.origin.y += dy
-        pasted.insert(text.id)
-        return text
-      }
+    edit { package in
+      package.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
+      pasted = package.notebook.pages[activePage].paste(clip, at: target)
     }
     // The pasted copy is what the next drag should move.
     selection = pasted
@@ -2862,6 +2891,8 @@ private struct PaperBackgroundSheet: View {
   var strokes: [Stroke] = []
   var images: [PageAsset] = []
   var texts: [TextBox] = []
+  // Sticky notes copied with their writing (the writing is in `strokes` and `texts`).
+  var notes: [StickyNote] = []
   var assets: [String: Data] = [:]
 }
 

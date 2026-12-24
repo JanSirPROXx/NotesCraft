@@ -71,7 +71,33 @@ struct WorkspaceTab: Identifiable, Equatable {
     self.stamp = stamp
     self.savedRevision = package.notebook.revision
     // The place of the notebook now, not when the recording started: it may have been renamed or moved.
-    recorder.currentPackage = { [weak self] in self?.url }
+    recorder.currentPackage = { [weak self] in self?.packageURL }
+  }
+  // The package that holds the document's manifest and the sound of its recordings: the notebook itself, or
+  // the one beside a PDF. A text file has none.
+  var packageURL: URL? {
+    switch entryKind {
+    case .notebook, .whiteboard: url
+    case .pdf: sidecarURL
+    default: nil
+    }
+  }
+  // A PDF gets its package with the first save. A recording needs it before that: the sound goes there, and a
+  // recording that was cut off is found again by the notebook ID the package keeps.
+  func makePackageBesidePDF(with packages: PackageStore) async {
+    // A save that runs now writes the package itself, together with a newer PDF.
+    while saving { try? await Task.sleep(for: .milliseconds(50)) }
+    guard entryKind == .pdf, let sidecarURL, let digest = stamp?.digest,
+      !FileManager.default.fileExists(atPath: sidecarURL.path)
+    else { return }
+    var package = document.package
+    package.assets["source.sha256"] = digest
+    do {
+      try await packages.save(package, to: sidecarURL, createOnly: true)
+      diskSidecarRevision = package.notebook.revision
+    } catch {
+      // Without it the recording waits in the journal and is offered again.
+    }
   }
   var title: String {
     entryKind == .markdown
@@ -451,6 +477,9 @@ struct WorkspaceTab: Identifiable, Equatable {
           url: entry.url, kind: .pdf, package: namedPackage, stamp: snapshot.stamp)
         session.sidecarURL = sidecar
         session.diskSidecarRevision = cached?.notebook.revision
+        session.recorder.preparePackage = { [weak session, packages] in
+          await session?.makePackageBesidePDF(with: packages)
+        }
       case .markdown:
         let snapshot = try await files.read(entry.url)
         guard let text = String(data: snapshot.data, encoding: .utf8) else {
@@ -635,9 +664,9 @@ struct WorkspaceTab: Identifiable, Equatable {
       } else {
         try await packages.save(session.document.package, to: destination)
         // The copy keeps the audio of the recordings it lists.
-        let source = session.url
+        let source = session.packageURL
         try? await Task.detached(priority: .utility) {
-          try RecordingFiles.copyAll(from: source, to: destination)
+          if let source { try RecordingFiles.copyAll(from: source, to: destination) }
         }.value
       }
       session.saveTask?.cancel()

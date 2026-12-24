@@ -54,7 +54,7 @@ Recordings: the optional `recordings` array of the notebook holds one object per
 when a notebook has no recordings, so older files are unchanged. Ink gets no field: a stroke's moment is its mark.
 A stroke without a mark was on the page before its recording started. Marks of erased strokes are kept, so an undo
 brings back the moment. Audio is a mono AAC file in an ADTS stream (44.1 kHz, 48 kbit/s, about 22 MB an hour) in the
-package's `audio/` folder, beside `assets/` and never in its dictionary: the assets are loaded and written with the
+package's `audio/` folder (for a PDF, in the package beside it), beside `assets/` and never in its dictionary: the assets are loaded and written with the
 document, the audio is not. An older build keeps the `audio/` folder when it saves (it only rewrites `assets/` and
 `manifest.json`), but it drops the `recordings` key, so its audio is found again as unlisted files and offered when the
 notebook opens. While a recording runs it is a journal and an audio file in the app's container

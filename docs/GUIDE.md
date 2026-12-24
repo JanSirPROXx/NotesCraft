@@ -100,6 +100,12 @@ preview, stroke stabilization, custom colors, hex entry and three persistent thi
 presets. Erasure supports precision splits and whole strokes, with highlighter-only and
 auto-deselect options. Highlighter ink renders beneath pen ink and is steadied like pen ink; an overlap inside one highlighter stroke is not darker. The fountain pen's settings have a *Thickness by speed* switch (on by default). Closed shapes support fill.
 
+**Quick note** (New ▸ Quick note, or ⌥⌘N): a notebook named by its day, on the paper you chose last, open at once. In the
+Shortcuts app it is the action "New quick note", for the Home Screen, Siri or the Action button.
+
+**Timer** (⋯ menu): a countdown over the page. Tap the time to choose 5 to 90 minutes; it goes on while you change documents. It
+rings and turns coloured when it is over, but only while NotesCraft is in front, and it stays silent while a recording runs.
+
 **Laser pointer** (tool on the bar, red, green or blue): a glowing dot follows the Pencil (also when it hovers) and a trail follows the strokes. The trail fades about a second after the last stroke lifts, so quick strokes stay together until the pause. Nothing is saved, undone or exported, and the page is not changed; a finger draws it when Apple Pencil only is off.
 
 **Ruler** (the ruler button in the bar of the pen, highlighter and shapes): a translucent ruler over the window that stays where it is while the paper scrolls. One finger moves it, two fingers move and turn it, and it stops gently at 0, 45 and 90 degrees with a tick. Its scale is real centimetres (inches where the region uses them) at the zoom of the page under its middle. A pen, highlighter or pencil stroke that starts within a fingertip of one of its long edges runs exactly along that edge. The writing hand never moves the ruler and nothing does while Pencil is down. Turn it off with the same button in the Shapes bar.
@@ -107,7 +113,7 @@ Lasso filters select handwriting, images and text, with cut/copy/paste, deletion
 direct corner resize and rotation handles, cropped PNG export and a named reusable element
 library. Elements preserve handwriting, images and rotated text across notebooks and vaults. Text boxes support font,
 size, alignment, width, border and background; with the text tool, touch a box to select it and drag it to move it; its handles widen, scale and rotate it, a tap on the selected box edits it, and a tap beside it lets go. Images can
-be imported from Files or Photos, dropped as file URLs, moved, pinched and rotated. **Take photo** (the image tool, or the overflow menu) puts a picture from the camera on the page, under the last one, so a run of photos fills a page in order; a full page gets a new page. Every picture is reduced to 2400 pixels on its long side and stored without its metadata, location included.
+be imported from Files or Photos, dropped as file URLs, moved, pinched and rotated. **Take photo** (the image tool, or the overflow menu) puts a picture from the camera on the page, under the last one, so a run of photos fills a page in order; a full page gets a new page. Every picture is reduced to 2400 pixels on its long side and stored without its metadata, location included. **Crop** (in the selection bar, with one picture selected) shows the picture with eight handles: drag an edge or a corner, **Reset crop** brings back the whole picture, **Done** keeps the crop and undo takes it back in one step. A cropped-away part is only hidden: it stays in the notebook file, and a crop can be reset at any time. Pages, tiles, thumbnails, PDF and flat exports and the copy of a page show only the part that is kept.
 
 Tape is for learning by covering the answer. Pick the tape tool and draw a strip over a word, a
 formula or a whole line: it lies on top of everything on the page (ink, images, text boxes, a
@@ -184,6 +190,11 @@ undoable change; read-only fields are not edited. A signature field is signed wi
 once: it is kept on this device only, and goes into the field as ink. **Add signature** in the ⋯ menu puts it
 anywhere on a page, **Manage signature** replaces or deletes it. It is a drawing of your signature, not a
 certified electronic signature.
+**Searchable handwriting** in the export sheet (on unless you switch it off, and there only while "Find handwriting" is on in
+Settings) puts the words that were read from your writing and from scanned pages into the PDF, over the ink and invisible. Any PDF
+reader then finds, marks and copies them. Pages that were not read yet are read first, on the device. Only words that were read with
+certainty go in, and nothing that tape or a folded note hides. How much is found depends on how well your writing is read.
+
 **Final copy** in the export sheet makes ink, text, pictures, form values and signatures part of the
 pages, so a PDF reader can no longer move or change them. Links go with it; text stays searchable.
 Password-protected PDFs prompt for a password and create an unlocked working PDF copy,
@@ -297,6 +308,6 @@ is not affiliated with or endorsed by Goodnotes.
 - Undo does not touch recordings. A duplicate of a notebook keeps its recordings; a copy made with Save a copy
   keeps them too; Final copy and PDF export do not contain audio.
 - Managed by an organisation: `disableRecording` switches the microphone off (see [ENTERPRISE.md](ENTERPRISE.md)).
-
-Not there yet: a tap on a stroke does not jump to its moment in the recording. The moment each stroke was
-written is already stored (see [FORMAT.md](FORMAT.md)), so this is a gesture change, not a data change.
+- While a recording plays, a tap on a stroke that was written in it jumps to that moment.
+- The sound of a PDF is kept in the hidden package beside the file that also holds its editable notes. The PDF
+  itself stays an ordinary PDF: shared or opened elsewhere, it has no sound.

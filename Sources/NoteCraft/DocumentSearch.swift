@@ -73,6 +73,8 @@ struct DocumentSearchResult: Identifiable, Sendable {
         return covers.contains { $0.tapeCovers(middle) }
       }
       let texts = page.texts.filter { $0.text.localizedStandardContains(query) && !hidden($0.bounds) }
+      // Words on a folded note are found too (folding only tidies up); their highlight marks the
+      // marker, because the place where they were written is not drawn.
       var highlights = texts.map(\.bounds)
       var snippet = texts.first?.text
       if let name = page.backgroundPDF, let data = package.assets[name] {
@@ -132,6 +134,13 @@ struct DocumentSearchResult: Identifiable, Sendable {
         }
       }
       if let snippet {
+        let folded = (page.notes ?? []).filter(\.isFolded)
+        if !folded.isEmpty {
+          highlights = highlights.map { rect in
+            let centre = Point(rect.x + rect.width / 2, rect.y + rect.height / 2)
+            return folded.first { $0.frame.contains(centre) }?.marker ?? rect
+          }
+        }
         result.append(
           DocumentSearchResult(
             pageID: page.id, pageNumber: index + 1,

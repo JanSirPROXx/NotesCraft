@@ -713,7 +713,6 @@ The recording could not be saved ‖ Die Aufnahme konnte nicht gespeichert werde
 Could not play this recording. ‖ Diese Aufnahme kann nicht abgespielt werden. ‖ Impossible de lire cet enregistrement. ‖ No se puede reproducir esta grabación. ‖ Impossibile riprodurre questa registrazione.
 Follow the ink ‖ Der Tinte folgen ‖ Suivre l’encre ‖ Seguir la tinta ‖ Segui l’inchiostro
 Close playback ‖ Wiedergabe schließen ‖ Fermer la lecture ‖ Cerrar la reproducción ‖ Chiudi la riproduzione
-Recording is not available in PDF documents yet. ‖ Aufnahmen sind in PDF-Dokumenten noch nicht verfügbar. ‖ L’enregistrement n’est pas encore disponible dans les documents PDF. ‖ Las grabaciones todavía no están disponibles en los documentos PDF. ‖ La registrazione non è ancora disponibile nei documenti PDF.
 Open Settings ‖ Einstellungen öffnen ‖ Ouvrir les réglages ‖ Abrir Ajustes ‖ Apri Impostazioni
 Copied ‖ Kopiert ‖ Copié ‖ Copiado ‖ Copiato
 Search inside documents ‖ In Dokumenten suchen ‖ Rechercher dans les documents ‖ Buscar dentro de los documentos ‖ Cerca nei documenti
@@ -723,6 +722,24 @@ Documents ready for search: %lld of %lld ‖ Durchsuchbare Dokumente: %lld von %
 Not downloaded to this device: %lld ‖ Nicht auf dieses Gerät geladen: %lld ‖ Non téléchargés sur cet appareil : %lld ‖ No descargados en este dispositivo: %lld ‖ Non scaricati su questo dispositivo: %lld
 Could not be read: %lld ‖ Nicht lesbar: %lld ‖ Illisibles : %lld ‖ No se pudieron leer: %lld ‖ Non leggibili: %lld
 The library searches the text of all documents in your storage folder, and the handwriting of the notebooks you open. Both are read on this device, only while the pen is up. Nothing is sent anywhere or downloaded. Turning a switch off deletes what was read. ‖ Die Bibliothek durchsucht den Text aller Dokumente in deinem Speicherordner und die Handschrift der Notizbücher, die du öffnest. Beides wird auf diesem Gerät gelesen, nur während der Stift ruht. Es wird nichts verschickt und nichts heruntergeladen. Wenn du einen Schalter ausschaltest, wird das Gelesene gelöscht. ‖ La bibliothèque recherche dans le texte de tous les documents de votre dossier de stockage et dans l’écriture manuscrite des carnets que vous ouvrez. Les deux sont lus sur cet appareil, uniquement lorsque le stylet est levé. Rien n’est envoyé ni téléchargé. Désactiver un réglage supprime ce qui a été lu. ‖ La biblioteca busca en el texto de todos los documentos de tu carpeta de almacenamiento y en la escritura a mano de los cuadernos que abres. Ambos se leen en este dispositivo, solo mientras el lápiz está levantado. No se envía ni se descarga nada. Al desactivar una opción se borra lo leído. ‖ La libreria cerca nel testo di tutti i documenti della cartella di archiviazione e nella scrittura a mano dei quaderni che apri. Entrambi vengono letti su questo dispositivo, solo quando la penna è sollevata. Non viene inviato né scaricato nulla. Disattivando un’opzione si elimina ciò che è stato letto.
+
+# Searchable handwriting in an exported PDF (ExportSheet, TextLayer)
+Searchable handwriting ‖ Durchsuchbare Handschrift ‖ Écriture manuscrite recherchable ‖ Escritura a mano con búsqueda ‖ Scrittura a mano ricercabile
+Handwriting and scans can be searched and copied in the PDF. Only words that were read with certainty, and nothing that tape hides. ‖ Handschrift und Scans lassen sich im PDF durchsuchen und kopieren. Nur Wörter, die sicher gelesen wurden, und nichts, was Klebeband verdeckt. ‖ L’écriture et les scans peuvent être recherchés et copiés dans le PDF. Uniquement les mots lus avec certitude, et rien de ce que le ruban cache. ‖ La escritura a mano y los escaneos se pueden buscar y copiar en el PDF. Solo las palabras leídas con seguridad y nada de lo que tapa la cinta. ‖ La scrittura a mano e le scansioni si possono cercare e copiare nel PDF. Solo le parole lette con certezza e nulla di ciò che il nastro nasconde.
+
+# Quick note (QuickNote)
+Quick note ‖ Schnellnotiz ‖ Note rapide ‖ Nota rápida ‖ Nota rapida
+New quick note ‖ Neue Schnellnotiz ‖ Nouvelle note rapide ‖ Nueva nota rápida ‖ Nuova nota rapida
+Creates a notebook in the storage folder and opens it for writing. ‖ Erstellt ein Notizbuch im Speicherordner und öffnet es zum Schreiben. ‖ Crée un carnet dans le dossier de stockage et l’ouvre pour écrire. ‖ Crea un cuaderno en la carpeta de almacenamiento y lo abre para escribir. ‖ Crea un taccuino nella cartella di archiviazione e lo apre per scrivere.
+
+# Timer over the page (TimerPill)
+Timer ‖ Timer ‖ Minuteur ‖ Temporizador ‖ Timer
+Sets the time ‖ Stellt die Zeit ein ‖ Règle la durée ‖ Ajusta el tiempo ‖ Imposta il tempo
+Start timer ‖ Timer starten ‖ Démarrer le minuteur ‖ Iniciar el temporizador ‖ Avvia il timer
+Pause timer ‖ Timer pausieren ‖ Mettre le minuteur en pause ‖ Pausar el temporizador ‖ Metti in pausa il timer
+Reset timer ‖ Timer zurücksetzen ‖ Réinitialiser le minuteur ‖ Restablecer el temporizador ‖ Azzera il timer
+Close timer ‖ Timer schließen ‖ Fermer le minuteur ‖ Cerrar el temporizador ‖ Chiudi il timer
+%lld min ‖ %lld Min. ‖ %lld min ‖ %lld min ‖ %lld min
 
 # Sticky notes
 Sticky note ‖ Haftnotiz ‖ Note adhésive ‖ Nota adhesiva ‖ Nota adesiva
@@ -734,3 +751,13 @@ Green ‖ Grün ‖ Vert ‖ Verde ‖ Verde
 Orange ‖ Orange ‖ Orange ‖ Naranja ‖ Arancio
 Fold note ‖ Notiz falten ‖ Plier la note ‖ Doblar la nota ‖ Piega la nota
 Open note ‖ Notiz öffnen ‖ Ouvrir la note ‖ Abrir la nota ‖ Apri la nota
+
+# Cropping pictures
+Crop picture ‖ Bild zuschneiden ‖ Recadrer l’image ‖ Recortar imagen ‖ Ritaglia immagine
+Reset crop ‖ Zuschnitt zurücksetzen ‖ Rétablir le cadrage ‖ Restablecer el recorte ‖ Ripristina il ritaglio
+Crop left edge ‖ Linke Kante zuschneiden ‖ Recadrer le bord gauche ‖ Recortar el borde izquierdo ‖ Ritaglia il bordo sinistro
+Crop right edge ‖ Rechte Kante zuschneiden ‖ Recadrer le bord droit ‖ Recortar el borde derecho ‖ Ritaglia il bordo destro
+Crop top edge ‖ Obere Kante zuschneiden ‖ Recadrer le bord supérieur ‖ Recortar el borde superior ‖ Ritaglia il bordo superiore
+Crop bottom edge ‖ Untere Kante zuschneiden ‖ Recadrer le bord inférieur ‖ Recortar el borde inferior ‖ Ritaglia il bordo inferiore
+Crop corner ‖ Ecke zuschneiden ‖ Recadrer le coin ‖ Recortar la esquina ‖ Ritaglia l’angolo
+This picture could not be opened. ‖ Dieses Bild konnte nicht geöffnet werden. ‖ Cette image n’a pas pu être ouverte. ‖ No se pudo abrir esta imagen. ‖ Impossibile aprire questa immagine.

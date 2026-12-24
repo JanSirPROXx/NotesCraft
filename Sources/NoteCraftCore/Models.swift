@@ -338,8 +338,12 @@ public struct TextBox: Codable, Equatable, Identifiable, Sendable {
 public struct PageAsset: Codable, Equatable, Identifiable, Sendable {
   public var id = UUID()
   public var filename: String
+  // The visible part of the picture, on the page (unrotated). See `PictureCrop` for the crop.
   public var frame: Rect
   public var rotation: Double = 0
+  // The part of the whole picture that is shown, as fractions of it (0...1). Nil is the whole
+  // picture; absent in older files.
+  public var crop: Rect?
   public var bounds: Rect {
     let width = abs(frame.width * cos(rotation)) + abs(frame.height * sin(rotation))
     let height = abs(frame.width * sin(rotation)) + abs(frame.height * cos(rotation))

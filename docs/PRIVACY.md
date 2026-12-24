@@ -97,6 +97,10 @@ When you export a PDF or share a document, the data goes to the place you choose
 share sheet (for example Mail, Messages or another app). That is always an action you start, and
 NotesCraft does not send anything on its own.
 
+An exported PDF can hold the words that were read from your handwriting and from scanned pages as invisible text, so that it can be
+searched. The export sheet has a switch for it. Whoever gets the file can read these words. Words that tape or a folded note hides are
+left out, and so are words that were not read with certainty.
+
 **Export handwriting** (Settings, Storage) makes one file of the pen strokes in the documents you choose, meant for
 training the reading of handwriting. It leaves out titles, typed text, pictures and PDF pages, but whoever
 gets the file can read what you wrote by hand, signatures included. The app does not send it anywhere: it goes

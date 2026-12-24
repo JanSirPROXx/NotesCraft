@@ -33,9 +33,8 @@ enum RecordingEdit {
 struct RecordingButton: View {
   let recorder: RecordingController
   let document: Binding<NoteDocument>
-  let fileURL: URL?
+  let package: URL?
   let onPlay: (Recording) -> Void
-  var available: Bool = true
   @State private var listing = false
 
   var body: some View {
@@ -53,8 +52,7 @@ struct RecordingButton: View {
         .hitTarget(width: 44)
     }
     .buttonStyle(.plain)
-    .disabled(!available || fileURL == nil || ManagedSettings.shared.recordingDisabled)
-    .help(available ? "" : tr("Recording is not available in PDF documents yet."))
+    .disabled(package == nil || ManagedSettings.shared.recordingDisabled)
     .accessibilityLabel(recording ? tr("Recording") : tr("Record audio"))
     .accessibilityHint(recording ? tr("Shows the recordings of this notebook") : tr("Starts a recording in this notebook"))
     .accessibilityIdentifier("recordingButton")
@@ -63,7 +61,7 @@ struct RecordingButton: View {
     }
     .sheet(isPresented: $listing) {
       RecordingsSheet(
-        document: document, fileURL: fileURL, recorderActive: recorder.isActive, onPlay: onPlay)
+        document: document, package: package, recorderActive: recorder.isActive, onPlay: onPlay)
     }
   }
 
@@ -71,7 +69,7 @@ struct RecordingButton: View {
     let notebook = document.wrappedValue.package.notebook
     Task {
       await recorder.start(
-        notebookID: notebook.id, package: fileURL, title: RecordingTitle.new())
+        notebookID: notebook.id, package: package, title: RecordingTitle.new())
     }
   }
 }
@@ -81,7 +79,7 @@ struct RecordingButton: View {
 struct RecordingHost: ViewModifier {
   let recorder: RecordingController
   let document: Binding<NoteDocument>
-  let fileURL: URL?
+  let package: URL?
   @AppStorage(Preferences.recordingNoticeSeen) private var noticeSeen = false
   @State private var leftovers: [RecordingLeftover] = []
   @State private var askingToDelete = false
@@ -150,25 +148,25 @@ struct RecordingHost: ViewModifier {
   }
 
   private func findLeftovers() async {
-    guard let fileURL else { return }
+    guard let package else { return }
     let notebook = document.wrappedValue.package.notebook
     let journals = recorder.leftovers(for: notebook.id)
     let listed = notebook.recordings ?? []
     let unlisted = await Task.detached(priority: .utility) {
-      RecordingFiles.unlisted(in: fileURL, known: listed)
+      RecordingFiles.unlisted(in: package, known: listed)
     }.value
     leftovers = journals.map { RecordingLeftover.journal($0) } + unlisted.map { .file($0) }
   }
 
   private func keepLeftovers() async {
-    guard let fileURL else { return }
+    guard let package else { return }
     var kept: [Recording] = []
     for item in leftovers {
       switch item {
       case .journal(let journal):
-        if let recording = await recorder.keep(journal, in: fileURL) { kept.append(recording) }
+        if let recording = await recorder.keep(journal, in: package) { kept.append(recording) }
       case .file(let name):
-        let duration = await RecordingFileActions.duration(of: name, in: fileURL) ?? 0
+        let duration = await RecordingFileActions.duration(of: name, in: package) ?? 0
         kept.append(
           Recording(
             title: RecordingTitle.new(at: Date()), fileName: name, startedAt: Date(),
@@ -186,7 +184,7 @@ struct RecordingHost: ViewModifier {
       case .journal(let journal):
         recorder.discard(journal)
       case .file(let name):
-        if let fileURL { try? RecordingFiles.delete(name, in: fileURL) }
+        if let package { try? RecordingFiles.delete(name, in: package) }
       }
     }
     leftovers = []
@@ -292,7 +290,7 @@ struct LevelMeter: View {
 /// The list of the notebook's recordings: play (the controls open at the bottom), rename, share, delete.
 struct RecordingsSheet: View {
   let document: Binding<NoteDocument>
-  let fileURL: URL?
+  let package: URL?
   // While a recording runs, the notebook's recordings cannot be played (the session is in use).
   let recorderActive: Bool
   let onPlay: (Recording) -> Void
@@ -352,7 +350,7 @@ struct RecordingsSheet: View {
 
   @ViewBuilder
   private func row(_ recording: Recording) -> some View {
-    let missing = fileURL.map { !RecordingFiles.exists(recording.fileName, in: $0) } ?? true
+    let missing = package.map { !RecordingFiles.exists(recording.fileName, in: $0) } ?? true
     HStack(spacing: 12) {
       Button {
         onPlay(recording)
@@ -415,16 +413,16 @@ struct RecordingsSheet: View {
     guard let deleting else { return }
     self.deleting = nil
     RecordingEdit.update(document) { $0.removeAll { $0.id == deleting.id } }
-    if let fileURL {
+    if let package {
       let name = deleting.fileName
-      Task.detached(priority: .utility) { try? RecordingFiles.delete(name, in: fileURL) }
+      Task.detached(priority: .utility) { try? RecordingFiles.delete(name, in: package) }
     }
   }
 
   private func share(_ recording: Recording) {
-    guard let fileURL else { return }
+    guard let package else { return }
     Task {
-      if let url = try? await RecordingFileActions.shareCopy(of: recording, in: fileURL) {
+      if let url = try? await RecordingFileActions.shareCopy(of: recording, in: package) {
         sharing = ShareFile(url: url)
       }
     }

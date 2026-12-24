@@ -10,6 +10,8 @@ struct ExportSheet: View {
   @Binding var choice: ExportChoice
   // Off by default: a final copy has no fields, ink or annotations left to change.
   @Binding var finalCopy: Bool
+  // The words that were read go into the PDF; nil when reading is switched off.
+  var searchable: Binding<Bool>? = nil
   let job: ExportJob
   let onExport: () -> Void
   let onClose: () -> Void
@@ -44,6 +46,13 @@ struct ExportSheet: View {
       "Ink, text, images, form values and signatures become part of the pages, so a PDF reader can no longer move or change them."
     )
     .font(.theme(.caption)).foregroundStyle(.secondary)
+    if let searchable {
+      Toggle("Searchable handwriting", isOn: searchable).accessibilityIdentifier("exportSearchable")
+      Text(
+        "Handwriting and scans can be searched and copied in the PDF. Only words that were read with certainty, and nothing that tape hides."
+      )
+      .font(.theme(.caption)).foregroundStyle(.secondary)
+    }
     HStack {
       Button("Cancel") { onClose() }.accessibilityIdentifier("exportClose")
       Spacer()
@@ -54,6 +63,10 @@ struct ExportSheet: View {
 
   @ViewBuilder private var progress: some View {
     switch job.phase {
+    case .reading(let shown):
+      ProgressView(value: shown.fraction).accessibilityIdentifier("exportProgress")
+      Text("Reading page \(shown.current) of \(shown.total)")
+        .font(.theme(.callout)).foregroundStyle(.secondary)
     case .rendering(let shown) where !shown.isRendered:
       ProgressView(value: shown.fraction).accessibilityIdentifier("exportProgress")
       Text("Rendering page \(shown.current) of \(shown.total)")
