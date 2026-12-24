@@ -822,7 +822,7 @@ Underline ‖ Unterstreichen ‖ Souligné ‖ Subrayado ‖ Sottolineato
 Strikethrough ‖ Durchgestrichen ‖ Barré ‖ Tachado ‖ Barrato
 Bullet list ‖ Aufzählung ‖ Liste à puces ‖ Lista con viñetas ‖ Elenco puntato
 Numbered list ‖ Nummerierte Liste ‖ Liste numérotée ‖ Lista numerada ‖ Elenco numerato
-Check list ‖ Checkliste ‖ Liste de contrôle ‖ Lista de verificación ‖ Elenco di controllo
+Check list ‖ Checkliste ‖ Liste à cocher ‖ Lista de verificación ‖ Elenco di controllo
 Check box ‖ Kästchen ‖ Case à cocher ‖ Casilla ‖ Casella
 %@ (earlier notes) ‖ %@ (frühere Notizen) ‖ %@ (notes précédentes) ‖ %@ (notas anteriores) ‖ %@ (note precedenti)
 Another app changed “%@”. What you had written on it before is kept in “%@”. ‖ Eine andere App hat „%@“ geändert. Was du vorher darauf geschrieben hast, liegt in „%@“. ‖ Une autre app a modifié « %@ ». Ce que vous y aviez écrit avant se trouve dans « %@ ». ‖ Otra app ha cambiado «%@». Lo que habías escrito antes está en «%@». ‖ Un’altra app ha modificato «%@». Quello che ci avevi scritto prima è in «%@».

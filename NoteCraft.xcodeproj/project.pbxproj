@@ -14,6 +14,7 @@
 		04C8D9DB8819039E0F6F0AC0 /* ImageIntake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1425B29258B7BE14E1C467 /* ImageIntake.swift */; };
 		04FB42271C9162FDADC5A160 /* LaserAndRulerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0E2DB16DA970024DDAF20ED /* LaserAndRulerUITests.swift */; };
 		05C7F7FC215EA6BC32D17D03 /* ScreenshotTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F4C8BFD47E8EEBD9510B9FB /* ScreenshotTour.swift */; };
+		05D541987D61D80AA9C97648 /* ManifestStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEE98E2CE5C2365E7026671 /* ManifestStream.swift */; };
 		06D02634CE368FFF338AFBC4 /* AudioSessionControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 982881FBB7D982E458B93F2B /* AudioSessionControl.swift */; };
 		08EF4F34E7D8F3BFF939BE35 /* LaserPointer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE5D6E4D84CBC6E3BAB5C68 /* LaserPointer.swift */; };
 		09A3CCC7CD2B29965035D363 /* RepositoryCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A88AAE207F5544C088D5C /* RepositoryCatalogTests.swift */; };
@@ -53,6 +54,7 @@
 		2BBCBF5ABFB7A70C69FF84EB /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 491817940CCD75660ABADCE6 /* Catalog.swift */; };
 		2BCE82BF62B72A9FA7D27482 /* CountdownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DAF80994D458CEC63ADA781 /* CountdownTests.swift */; };
 		2CD76E33579B398189346B4F /* CalculatorIntro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5441C71EE12D185F91C863A9 /* CalculatorIntro.swift */; };
+		2E46CD1274054AE7332C6454 /* ManifestStreamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36221B6D3917209D5FC7BB9D /* ManifestStreamTests.swift */; };
 		2E56118CAF0505CF95D4D1F0 /* VaultActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082B492A0CAE47C877AA7C1E /* VaultActions.swift */; };
 		2E882E2EF3D2624D4E03DC1A /* Corpus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04E01E9DE97CE34C23E30CDC /* Corpus.swift */; };
 		2F8CD8EA4BCD64BD87624623 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224B6213A14759EFA003EB49 /* Renderer.swift */; };
@@ -411,6 +413,7 @@
 		33C87C22969CD792C129E061 /* Outline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outline.swift; sourceTree = "<group>"; };
 		34A8CA635E6F5A7108C915D3 /* VaultTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultTemplates.swift; sourceTree = "<group>"; };
 		34BAEC8A5DB5B723BA3382F9 /* StickyNoteMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickyNoteMenu.swift; sourceTree = "<group>"; };
+		36221B6D3917209D5FC7BB9D /* ManifestStreamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManifestStreamTests.swift; sourceTree = "<group>"; };
 		36CE09F34C96E40E32013003 /* VaultWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultWindows.swift; sourceTree = "<group>"; };
 		37688F633C31C5065A7AF0B7 /* Templates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Templates.swift; sourceTree = "<group>"; };
 		37B21641AEDCABD54630F887 /* PageTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTiles.swift; sourceTree = "<group>"; };
@@ -536,6 +539,7 @@
 		AACFE72A9A94AA88008450B8 /* StickyNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickyNotes.swift; sourceTree = "<group>"; };
 		ABB273F19C18B6124D82D232 /* VaultManagement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultManagement.swift; sourceTree = "<group>"; };
 		ACF49034729FED3ACF48742B /* CalculatorCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorCoordinator.swift; sourceTree = "<group>"; };
+		AEEE98E2CE5C2365E7026671 /* ManifestStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManifestStream.swift; sourceTree = "<group>"; };
 		B080ED6DED762153C4001A88 /* TextFormatUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFormatUITests.swift; sourceTree = "<group>"; };
 		B0E29D5CFE38AB19018FD578 /* QuickBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickBar.swift; sourceTree = "<group>"; };
 		B0E2A3A3CAFB1452BF74E66F /* PalmGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PalmGuard.swift; sourceTree = "<group>"; };
@@ -670,6 +674,7 @@
 				66EA6B21BEE5785513B1C742 /* Links.swift */,
 				03AD0D48B35A52903284AFB2 /* Localization.swift */,
 				BFB20302C68AE14699B4EC5D /* ManagedConfiguration.swift */,
+				AEEE98E2CE5C2365E7026671 /* ManifestStream.swift */,
 				AAC464B97F48428A387BD481 /* Models.swift */,
 				8DCDD31D6960C28D23C2FEFB /* NotebookLayout.swift */,
 				91302D8A19A04C89AED7E440 /* NotescraftAddress.swift */,
@@ -764,6 +769,7 @@
 				907A3C2D72335907F6C88AEF /* InkSmootherTests.swift */,
 				1D07303087B2B424C5F0CA02 /* LibraryTextTests.swift */,
 				66BB39E2BAC155D2AEB6FA06 /* ManagedConfigurationTests.swift */,
+				36221B6D3917209D5FC7BB9D /* ManifestStreamTests.swift */,
 				C2A1666ADCCF23A81FF51D61 /* NotebookLayoutTests.swift */,
 				48530B03B25B23B6281A494E /* NotescraftAddressTests.swift */,
 				37C867FEE07AC94D31162097 /* OutlineAndLinksTests.swift */,
@@ -1223,6 +1229,7 @@
 				FF9BF0BD274B62FC407A5997 /* InkSmootherTests.swift in Sources */,
 				483FB69B25FA38B01A80ACBB /* LibraryTextTests.swift in Sources */,
 				55AEAC7A777FCA8FDF366DCD /* ManagedConfigurationTests.swift in Sources */,
+				2E46CD1274054AE7332C6454 /* ManifestStreamTests.swift in Sources */,
 				8CB31283FCD7A7CC6075797F /* NotebookLayoutTests.swift in Sources */,
 				253C65897E23BA90CF2F3F6F /* NotescraftAddressTests.swift in Sources */,
 				C89B6ECE7BC5867C1CF732D8 /* OutlineAndLinksTests.swift in Sources */,
@@ -1301,6 +1308,7 @@
 				6C23BA53E7EFF6719309C28A /* Links.swift in Sources */,
 				D716CE2EB3D02AD1651603CE /* Localization.swift in Sources */,
 				F087E97D236F007A1BF23D0E /* ManagedConfiguration.swift in Sources */,
+				05D541987D61D80AA9C97648 /* ManifestStream.swift in Sources */,
 				1847B6051A23D921B4FC3E07 /* Models.swift in Sources */,
 				4042DA76170C95D31C0B3C11 /* NeuralSymbols.swift in Sources */,
 				4E999AB2836EE8A6925FA9C3 /* NotebookLayout.swift in Sources */,
