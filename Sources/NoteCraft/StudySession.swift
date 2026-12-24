@@ -65,11 +65,15 @@ import Observation
   ) async -> StudySession {
     let notebook = source.notebook
     var record =
-      await store.resolve(notebookID: notebook.id, path: source.path, exists: source.exists)
-      ?? StudyRecord(notebookID: notebook.id, path: source.path, title: notebook.title)
+      await store.resolve(
+        notebookID: notebook.id, path: source.path, storage: source.storage, isGone: source.isGone)
+      ?? StudyRecord(notebookID: notebook.id, path: source.path, title: notebook.title, storage: source.storage)
     let cards = cards(notebook, key: record.key)
     var failed = false
-    if record.update(path: source.path, title: notebook.title, cards: cards) {
+    let previous = record
+    record.storage = source.storage
+    let changed = record.update(path: source.path, title: notebook.title, cards: cards)
+    if changed || record != previous {
       do { try await store.save(record) } catch { failed = true }
     }
     let queue = cramming ? cards : StudyDeck.queue(record, cards: cards, at: now)
@@ -87,11 +91,14 @@ import Observation
   // storage folder `root`. A document that is missing or cannot be read (for example not downloaded from iCloud
   // Drive) is skipped without an error; its record stays as it is.
   static func makeAll(
-    root: URL, packages: PackageStore, store: StudyStore, cramming: Bool, now: Date = Date()
+    root: URL, packages: PackageStore, store: StudyStore, storage: String?, cramming: Bool,
+    now: Date = Date()
   ) async -> StudySession {
     var documents: [UUID: Document] = [:]
     var queue: [StudyCard] = []
-    for var record in await store.allRecords() {
+    for var record in await store.allRecords(storage: storage) {
+      // A trashed document is not studied; a document whose record has no cards due is not read.
+      guard !StudyPath.isTrashed(record.path) else { continue }
       guard cramming || record.dueCount(at: now) > 0 else { continue }
       guard let package = try? await packages.read(from: root.appendingPathComponent(record.path))
       else { continue }
@@ -100,6 +107,7 @@ import Observation
       if record.update(path: record.path, title: notebook.title, cards: cards) {
         try? await store.save(record)
       }
+      record.storage = storage
       let due = cramming ? cards : StudyDeck.queue(record, cards: cards, at: now)
       guard !due.isEmpty else { continue }
       documents[record.key] = Document(record: record, pages: notebook.pages, assets: package.assets)
@@ -254,13 +262,22 @@ struct StudySource: Sendable {
   let notebook: Notebook
   let assets: [String: Data]
   let path: String
-  // Whether a document is still at a path of the storage folder (see `StudyStore.resolve`).
-  let exists: @Sendable (String) -> Bool
+  // The id of the storage folder of the document.
+  let storage: String?
+  // Whether a record is of a document that is gone (see `StudyStore.resolve`).
+  let isGone: @Sendable (StudyRecord) -> Bool
 
-  // Checks paths in the storage folder `root`; without a folder nothing is taken over.
-  static func inFolder(_ root: URL?) -> @Sendable (String) -> Bool {
-    guard let root else { return { _ in true } }
-    return { path in FileManager.default.fileExists(atPath: root.appendingPathComponent(path).path) }
+  // Whether a record is gone: in this storage, when no file is at its path; in another storage, when that storage
+  // is not among `storages` any more (removed; added again it has a new id). Trashed records are never gone.
+  static func gone(root: URL?, storage: String?, storages: Set<String>) -> @Sendable (StudyRecord) -> Bool {
+    { record in
+      if StudyPath.isTrashed(record.path) { return false }
+      if record.storage == storage {
+        guard let root else { return false }
+        return !FileManager.default.fileExists(atPath: root.appendingPathComponent(record.path).path)
+      }
+      return !(record.storage.map { storages.contains($0) } ?? false)
+    }
   }
 }
 
@@ -276,6 +293,8 @@ struct StudySource: Sendable {
 
   @ObservationIgnored let store: StudyStore
   private(set) var dueByPath: [String: Int] = [:]
+  // The storage folder the library shows; its records are the ones counted and studied.
+  @ObservationIgnored private(set) var storage: String?
   // The number of due cards in all documents, for the library's "Study" entry.
   var dueTotal: Int { dueByPath.values.reduce(0, +) }
 
@@ -285,6 +304,13 @@ struct StudySource: Sendable {
 
   func refresh() {
     let store = store
-    Task { dueByPath = await store.dueCounts(at: Date()) }
+    let storage = storage
+    Task { dueByPath = await store.dueCounts(at: Date(), storage: storage) }
+  }
+
+  // Shows the counts of one storage folder (the one the library is in now).
+  func select(storage: String?) {
+    self.storage = storage
+    refresh()
   }
 }

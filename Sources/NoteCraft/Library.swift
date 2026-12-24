@@ -305,7 +305,7 @@ struct Library: View {
     }
     .task {
       await vault.refresh()
-      StudyIndex.shared.refresh()
+      StudyIndex.shared.select(storage: vault.activeStorageID?.uuidString)
     }
     .task(
       id: WrittenSearch(

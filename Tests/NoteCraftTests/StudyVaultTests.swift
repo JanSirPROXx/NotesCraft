@@ -4,9 +4,10 @@ import Testing
 
 @testable import NoteCraft
 
-// The study records against a real storage folder: a notebook on disk, read the way the app reads it.
+// The study records against real storage folders: notebooks on disk, read the way the app reads them, trashed,
+// restored and deleted with the Core trash.
 @Suite @MainActor struct StudyVaultTests {
-  private func temporaryFolder() -> URL {
+  private func folder() -> URL {
     let url = FileManager.default.temporaryDirectory
       .appendingPathComponent("study-vault-\(UUID().uuidString)", isDirectory: true)
     try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -14,96 +15,176 @@ import Testing
   }
 
   // One page with one strip of tape: one card.
-  private func notebook() -> Notebook {
+  private func notebook(id: UUID = UUID(), title: String = "Bio") -> Notebook {
     var page = Page()
     page.strokes = [
       Stroke.tape(
         along: [Point(80, 260), Point(480, 260)], color: .yellow, width: 40, pattern: .stripes,
         straight: true)!
     ]
-    return Notebook(title: "Maths", pages: [page])
+    var notebook = Notebook(title: title, pages: [page])
+    notebook.id = id
+    return notebook
   }
 
-  // Waits until the answers have been written (they are saved in the background).
-  private func waitForRecord(_ store: StudyStore, _ check: @Sendable ([StudyRecord]) -> Bool) async {
-    for _ in 0..<200 {
-      if check(await store.allRecords()) { return }
+  private func write(_ notebook: Notebook, to url: URL) async throws {
+    try await PackageStore().save(NotebookPackage(notebook: notebook), to: url)
+  }
+
+  // The source of the document at `url` as the app builds it: its path in `root`, its storage `storage`.
+  private func source(_ url: URL, root: URL, storage: String, storages: Set<String>) async throws -> StudySource {
+    let package = try await PackageStore().read(from: url)
+    return StudySource(
+      notebook: package.notebook, assets: package.assets,
+      path: StudyPath.relative(url, root: root), storage: storage,
+      isGone: StudySource.gone(root: root, storage: storage, storages: storages))
+  }
+
+  // Studies the document and gives its first card a "Good"; returns the card's strip.
+  private func studyAndAnswer(
+    _ url: URL, root: URL, storage: String, storages: Set<String>, store: StudyStore
+  ) async throws -> UUID {
+    let session = await StudySession.make(
+      try await source(url, root: root, storage: storage, storages: storages), cramming: false, store: store)
+    let card = try #require(session.current)
+    session.reveal()
+    session.answer(.good)
+    await waitForAnswer(store, storage: storage)
+    return card.strokeID
+  }
+
+  private func waitForAnswer(_ store: StudyStore, storage: String) async {
+    for _ in 0..<300 {
+      if await store.allRecords(storage: storage).contains(where: { !$0.states.isEmpty }) { return }
       try? await Task.sleep(nanoseconds: 10_000_000)
     }
   }
 
-  // Studies the document at `url` (relative to `root`) as the app does, and gives its first card a "Good".
-  private func studyAndAnswer(_ url: URL, root: URL, store: StudyStore) async throws -> UUID {
-    let package = try await PackageStore().read(from: url)
-    let source = StudySource(
-      notebook: package.notebook, assets: package.assets,
-      path: StudyPath.relative(url, root: root), exists: StudySource.inFolder(root))
-    let session = await StudySession.make(source, cramming: false, store: store)
-    let card = try #require(session.current)
-    session.reveal()
-    session.answer(.good)
-    await waitForRecord(store) { $0.contains { !$0.states.isEmpty } }
-    return card.strokeID
-  }
-
   @Test("A path is kept relative to the storage folder")
   func relativePath() {
-    let root = temporaryFolder()
+    let root = folder()
     let inside = root.appendingPathComponent("Maths/Algebra.notecraft")
     #expect(StudyPath.relative(inside, root: root) == "Maths/Algebra.notecraft")
-    #expect(StudyPath.relative(inside, root: nil) == inside.vaultPath)
   }
 
-  @Test("A copy of a notebook (same id, another file) starts with cards of its own")
-  func copyKeepsItsOwnProgress() async throws {
-    let root = temporaryFolder()
-    let storeFolder = temporaryFolder()
-    let store = StudyStore(root: storeFolder)
-    let original = root.appendingPathComponent("A.notecraft")
-    try await PackageStore().save(NotebookPackage(notebook: notebook()), to: original)
-    let stroke = try await studyAndAnswer(original, root: root, store: store)
+  // A: two storage folders each hold a "Bio.notecraft"; their progress stays apart.
+  @Test("Two storage folders with a document of the same name keep their own records")
+  func twoStorages() async throws {
+    let a = folder()
+    let b = folder()
+    let store = StudyStore(root: folder())
+    let id = UUID()
+    try await write(notebook(id: id), to: a.appendingPathComponent("Bio.notecraft"))
+    try await write(notebook(id: id), to: b.appendingPathComponent("Bio.notecraft"))
+    let storages: Set<String> = ["A", "B"]
 
-    let copy = root.appendingPathComponent("B.notecraft")
-    try FileManager.default.copyItem(at: original, to: copy)
-    // Opening the copy: its own record, nothing answered there, its card is due.
-    let package = try await PackageStore().read(from: copy)
-    let source = StudySource(
-      notebook: package.notebook, assets: package.assets,
-      path: StudyPath.relative(copy, root: root), exists: StudySource.inFolder(root))
-    _ = await StudySession.make(source, cramming: false, store: store)
+    let strip = try await studyAndAnswer(
+      a.appendingPathComponent("Bio.notecraft"), root: a, storage: "A", storages: storages, store: store)
 
-    let records = await store.allRecords()
-    #expect(records.count == 2)
-    let originalRecord = try #require(records.first { $0.path == "A.notecraft" })
-    let copyRecord = try #require(records.first { $0.path == "B.notecraft" })
-    #expect(originalRecord.state(of: stroke)?.interval == 1)
-    #expect(copyRecord.states.isEmpty)
-    #expect(copyRecord.key != originalRecord.key)
+    // Opening the same-named document of B finds nothing of A's: its own record, nothing answered.
+    let sessionB = await StudySession.make(
+      try await source(b.appendingPathComponent("Bio.notecraft"), root: b, storage: "B", storages: storages),
+      cramming: false, store: store)
+    #expect(sessionB.current != nil)
+    let records = await store.allRecords(storage: "A")
+    #expect(records.count == 1)
+    #expect(records.first?.state(of: strip)?.interval == 2)
+    #expect(await store.allRecords(storage: "B").first?.states.isEmpty == true)
+    #expect(await store.dueCounts(at: Date(), storage: "B")["Bio.notecraft"] == 1)
   }
 
-  @Test("A document that is moved keeps its progress, both when the app moves it and when it was moved outside")
-  func movedDocumentKeepsProgress() async throws {
-    let root = temporaryFolder()
-    let store = StudyStore(root: temporaryFolder())
-    let original = root.appendingPathComponent("A.notecraft")
-    try await PackageStore().save(NotebookPackage(notebook: notebook()), to: original)
-    let stroke = try await studyAndAnswer(original, root: root, store: store)
+  // B: trash, a new "Bio", restore under a free name: the restored document keeps its progress.
+  @Test("A trashed document keeps its progress for a restore, also when a new one has its name")
+  func trashAndRestore() async throws {
+    let root = folder()
+    let store = StudyStore(root: folder())
+    let storages: Set<String> = ["S"]
+    let url = root.appendingPathComponent("Bio.notecraft")
+    let oldID = UUID()
+    try await write(notebook(id: oldID), to: url)
+    let strip = try await studyAndAnswer(url, root: root, storage: "S", storages: storages, store: store)
 
-    // Moved by the app: the record follows at once.
-    let moved = root.appendingPathComponent("Moved.notecraft")
-    try FileManager.default.moveItem(at: original, to: moved)
-    await store.move(from: "A.notecraft", to: "Moved.notecraft")
-    // The card was answered and is not due, so there is no badge; the record is at the new path already.
-    #expect(await store.allRecords().first?.path == "Moved.notecraft")
-    #expect(await store.allRecords().first?.state(of: stroke)?.interval == 1)
+    // Trash it, as the app does: the records move to the trash path.
+    let files = VaultFiles()
+    let item = try await files.trash(url, in: root)
+    await store.move(
+      from: StudyPath.relative(url, root: root),
+      to: StudyPath.trashed(item.id, originalPath: item.originalPath), storage: "S")
 
-    // Moved outside the app (Files): the record is taken over by the notebook id, since its old path is gone.
-    let elsewhere = root.appendingPathComponent("Elsewhere.notecraft")
-    try FileManager.default.moveItem(at: moved, to: elsewhere)
-    let package = try await PackageStore().read(from: elsewhere)
-    let found = await store.resolve(
-      notebookID: package.notebook.id, path: "Elsewhere.notecraft",
-      exists: StudySource.inFolder(root))
-    #expect(found?.state(of: stroke)?.interval == 1)
+    // A new "Bio" with the same name: its own notebook, its own record, nothing of the old one.
+    let newURL = root.appendingPathComponent("Bio.notecraft")
+    try await write(notebook(id: UUID()), to: newURL)
+    _ = await StudySession.make(
+      try await source(newURL, root: root, storage: "S", storages: storages), cramming: false, store: store)
+    #expect(await store.allRecords(storage: "S").contains { $0.path == "Bio.notecraft" && $0.states.isEmpty })
+
+    // The restore needs the name free: the new one is renamed first (its record follows), then the old one comes back.
+    let renamed = root.appendingPathComponent("Bio 2.notecraft")
+    try FileManager.default.moveItem(at: newURL, to: renamed)
+    await store.move(from: "Bio.notecraft", to: "Bio 2.notecraft", storage: "S")
+    let restored = try await files.restore(item, in: root)
+    await store.move(
+      from: StudyPath.trashed(item.id, originalPath: item.originalPath),
+      to: StudyPath.relative(restored, root: root), storage: "S")
+    let back = await StudySession.make(
+      try await source(restored, root: root, storage: "S", storages: storages), cramming: false, store: store)
+    #expect(back.current == nil)  // the good answer is not due yet
+    let records = await store.allRecords(storage: "S")
+    let record = try #require(records.first { $0.path == "Bio.notecraft" })
+    #expect(record.state(of: strip)?.interval == 2)
+    #expect(record.notebookID == oldID)
+    #expect(records.first { $0.path == "Bio 2.notecraft" }?.states.isEmpty == true)
+  }
+
+  // C: trash, a new "Bio", the trash is emptied: only the trashed document's records go.
+  @Test("Emptying the trash removes the records of the trashed document, not those of a new one with its name")
+  func emptyTrash() async throws {
+    let root = folder()
+    let store = StudyStore(root: folder())
+    let storages: Set<String> = ["S"]
+    let url = root.appendingPathComponent("Bio.notecraft")
+    try await write(notebook(), to: url)
+    _ = try await studyAndAnswer(url, root: root, storage: "S", storages: storages, store: store)
+
+    let files = VaultFiles()
+    let item = try await files.trash(url, in: root)
+    await store.move(
+      from: StudyPath.relative(url, root: root),
+      to: StudyPath.trashed(item.id, originalPath: item.originalPath), storage: "S")
+
+    let newURL = root.appendingPathComponent("Bio.notecraft")
+    let newNotebook = notebook()
+    try await write(newNotebook, to: newURL)
+    _ = await StudySession.make(
+      try await source(newURL, root: root, storage: "S", storages: storages), cramming: false, store: store)
+
+    // Empty the trash: the trashed item's records go, the new "Bio" keeps its record.
+    try await files.permanentlyDelete(item, in: root)
+    await store.removeRecords(atPath: StudyPath.trashPrefix + item.id.uuidString, storage: "S")
+    let left = await store.allRecords(storage: "S")
+    #expect(left.count == 1)
+    #expect(left.first?.path == "Bio.notecraft")
+    #expect(left.first?.notebookID == newNotebook.id)
+  }
+
+  // The container's path changes (an update or a restored backup): the records are found by their relative paths.
+  @Test("Records written under one storage path are found under another")
+  func containerPathChanges() async throws {
+    let first = folder()
+    let second = folder()
+    let store = StudyStore(root: folder())
+    let id = UUID()
+    try await write(notebook(id: id), to: first.appendingPathComponent("Bio.notecraft"))
+    let strip = try await studyAndAnswer(
+      first.appendingPathComponent("Bio.notecraft"), root: first, storage: "S", storages: ["S"], store: store)
+
+    // The same storage, found in another container path: the same relative path and the same storage id.
+    try await write(notebook(id: id), to: second.appendingPathComponent("Bio.notecraft"))
+    let session = await StudySession.make(
+      try await source(second.appendingPathComponent("Bio.notecraft"), root: second, storage: "S", storages: ["S"]),
+      cramming: false, store: store)
+    #expect(await store.allRecords(storage: "S").count == 1)
+    #expect(await store.allRecords(storage: "S").first?.state(of: strip)?.interval == 2)
+    _ = session
   }
 }

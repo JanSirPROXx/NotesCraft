@@ -26,6 +26,8 @@ public struct StudyRecord: Codable, Equatable, Sendable {
   // Names the file of the record. Two documents can have the same notebook id (a copy made in the Files app
   // keeps it), so a record is found by its path first and the id only for a document that was moved.
   public var key: UUID
+  // The id of the storage folder the document was in when it was last seen (nil for older records).
+  public var storage: String?
   public var notebookID: UUID
   // Where the notebook is in the storage folder, for opening it from the study queue.
   public var path: String
@@ -37,9 +39,10 @@ public struct StudyRecord: Codable, Equatable, Sendable {
 
   public init(
     notebookID: UUID, path: String, title: String, strips: [UUID] = [], states: [UUID: CardState] = [:],
-    key: UUID = UUID()
+    key: UUID = UUID(), storage: String? = nil
   ) {
     self.key = key
+    self.storage = storage
     self.notebookID = notebookID
     self.path = path
     self.title = title

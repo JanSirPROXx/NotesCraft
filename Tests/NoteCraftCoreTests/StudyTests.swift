@@ -40,13 +40,13 @@ private func notebook(strips: [[Int]]) -> Notebook {
 
 @Suite("Spaced repetition (SM-2)")
 struct SpacedRepetitionTests {
-  @Test("The first good answer is due in a day, from the morning of it, the second in six")
+  @Test("The first good answer is due in two days, from the morning of it, the second in six")
   func firstIntervals() {
     let first = CardState(due: now).answered(.good, at: now, calendar: utc)
     #expect(first.repetitions == 1)
-    #expect(first.interval == 1)
-    // 2027-01-15 08:00 UTC is answered; the next day starts at 04:00 UTC.
-    #expect(first.due == utc.date(from: DateComponents(year: 2027, month: 1, day: 16, hour: 4))!)
+    #expect(first.interval == 2)
+    // 2027-01-15 08:00 UTC is answered; two days later the day starts at 04:00 UTC.
+    #expect(first.due == utc.date(from: DateComponents(year: 2027, month: 1, day: 17, hour: 4))!)
     let second = first.answered(.good, at: now, calendar: utc)
     #expect(second.interval == 6)
     #expect(second.repetitions == 2)
@@ -93,13 +93,13 @@ struct SpacedRepetitionTests {
     #expect(CardState.wait(for: .again, from: state, at: now) == CardState.relearning)
   }
 
-  @Test("The buttons of a first answer are 1, 1 and 4 days, spread by us")
+  @Test("The buttons of a first answer are 1, 2 and 4 days, spread by us")
   func firstSpread() {
     let good = CardState(due: now).answered(.good, at: now, calendar: utc)
     let easy = CardState(due: now).answered(.easy, at: now, calendar: utc)
     let hard = CardState(due: now).answered(.hard, at: now, calendar: utc)
     #expect(hard.interval == 1)
-    #expect(good.interval == 1)
+    #expect(good.interval == 2)
     #expect(easy.interval == 4)
   }
 
@@ -126,7 +126,8 @@ struct SpacedRepetitionTests {
     // 20:00 local on 2026-12-24.
     let evening = berlin.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 20))!
     let state = CardState(due: evening).answered(.good, at: evening, calendar: berlin)
-    let morning = berlin.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 4))!
+    // Good on a new card is two days: the morning of the 26th.
+    let morning = berlin.date(from: DateComponents(year: 2026, month: 12, day: 26, hour: 4))!
     #expect(state.due == morning)
     // Relearning stays a time of the clock.
     let again = CardState(due: evening).answered(.again, at: evening, calendar: berlin)
@@ -150,7 +151,7 @@ struct SpacedRepetitionTests {
     #expect(record.dueCount(at: now) == 3)
     record.answer(.good, card: cards[0].strokeID, at: now)
     #expect(record.dueCount(at: now) == 2)
-    #expect(record.state(of: cards[0].strokeID)?.interval == 1)
+    #expect(record.state(of: cards[0].strokeID)?.interval == 2)
     #expect(record.state(of: cards[1].strokeID) == nil)
   }
 

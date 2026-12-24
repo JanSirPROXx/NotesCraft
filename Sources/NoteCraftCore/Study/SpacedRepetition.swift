@@ -70,12 +70,16 @@ public struct CardState: Codable, Equatable, Sendable {
 
   // Days until the card comes back after a right answer. SM-2 gives 1 day, then 6, then previous * EF for
   // every answer, so Hard, Good and Easy would all be the same day for the first answers. The spread below
-  // is ours, not the paper's: the first answers are 1, 1 and 4 days, then 3, 6 and 8, and from the third
+  // is ours, not the paper's: the first answers are 1, 2 and 4 days, then 3, 6 and 8, and from the third
   // answer on Hard = max(previous + 1, previous * 1.2), Good = previous * EF, Easy = previous * EF * 1.3,
   // each at least one day longer than the one before it.
   static func days(for answer: StudyAnswer, repetitions: Int, previous: Int, easiness: Double) -> Int {
     if repetitions == 0 {
-      return answer == .easy ? 4 : 1
+      switch answer {
+      case .hard: return 1
+      case .good: return 2
+      default: return 4
+      }
     }
     if repetitions == 1 {
       switch answer {
