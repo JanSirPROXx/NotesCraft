@@ -1364,6 +1364,14 @@ struct Workspace: View {
           }
         },
         onTap: { point in
+          // During playback a tap on a stroke that was written in the recording jumps to its moment.
+          if tracker.recording != nil,
+            let stroke = InkGestures.objectID(at: point, page: p, tolerance: 10 / viewScale),
+            let seconds = tracker.moment(of: stroke)
+          {
+            player.seek(to: seconds)
+            return
+          }
           guard reach(index) else { return }
           insertPoint = point
           // Reading is when tape is used: a tap peels a strip back, anywhere else it follows a link.

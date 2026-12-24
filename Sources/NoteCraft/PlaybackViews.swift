@@ -14,6 +14,8 @@ import SwiftUI
   @ObservationIgnored private var index: PlaybackIndex?
   @ObservationIgnored private var last: Double = 0
   @ObservationIgnored private(set) var followedStroke: UUID?
+  // The moment of each stroke, built once when playback starts: a tap looks one up without scanning.
+  @ObservationIgnored private var moments: [UUID: Double] = [:]
 
   struct Change {
     var revealed: [UUID] = []
@@ -28,15 +30,20 @@ import SwiftUI
     let index = PlaybackIndex(recording: recording)
     self.recording = recording
     self.index = index
+    moments = Dictionary(recording.marks.map { ($0.stroke, $0.seconds) }, uniquingKeysWith: min)
     last = 0
     follow = true
     followedStroke = nil
     return index.written(after: 0)
   }
 
+  /// When the stroke was written, if the recording marks it.
+  func moment(of stroke: UUID) -> Double? { moments[stroke] }
+
   func end() {
     recording = nil
     index = nil
+    moments = [:]
     last = 0
     followedStroke = nil
   }

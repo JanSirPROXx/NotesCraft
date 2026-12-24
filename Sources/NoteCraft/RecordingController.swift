@@ -167,12 +167,6 @@ final class RecordingRegistry {
   func release(_ controller: RecordingController) {
     if active === controller { active = nil }
   }
-
-  /// Marks strokes of a notebook that a recording in any window is writing down.
-  func noteStrokes(notebookID: UUID, _ ids: [UUID]) {
-    guard let active, active.notebookID == notebookID else { return }
-    active.noteStrokes(ids)
-  }
 }
 
 /// Owns the recording of one open notebook, from the first tap on the microphone to the audio being in
