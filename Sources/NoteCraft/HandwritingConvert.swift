@@ -56,20 +56,22 @@ struct HandwritingConvertSheet: View {
   @State private var outcome: HandwritingConverter.Outcome?
   @State private var text = ""
   @State private var failed = false
+  @State private var copied = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text("Convert to text").font(.theme(.title2).bold())
       content
     }
-    .padding(28).frame(minWidth: 340, idealWidth: 480).themedSheet()
+    .padding(28).frame(maxWidth: 560, maxHeight: .infinity, alignment: .top).themedSheet()
+    .presentationDetents([.medium, .large])
     .task { await load() }
   }
 
   @ViewBuilder private var content: some View {
     if let outcome, !outcome.isEmpty {
       ReadingTextView(text: $text, lines: outcome.lines)
-        .frame(minHeight: 140, maxHeight: 320)
+        .frame(minHeight: 140, maxHeight: .infinity)
         .background(Color.theme(.surfaceRaised), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityIdentifier("convertText")
       Text("Underlined words were read unsure. Check them before you use the text.")
@@ -97,15 +99,19 @@ struct HandwritingConvertSheet: View {
       }
       .buttonStyle(.themedProminent).disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       .accessibilityIdentifier("convertReplace")
-      HStack {
+      HStack(spacing: 20) {
         Button("Insert next to it") { onInsert(text, outcome) }
           .accessibilityIdentifier("convertInsert")
-        Spacer()
+        Spacer(minLength: 0)
         if canCopy {
-          Button("Copy") { Pasteboard.copy(text) }.accessibilityIdentifier("convertCopy")
+          Button(copied ? "Copied" : "Copy") {
+            Pasteboard.copy(text)
+            copied = true
+          }.accessibilityIdentifier("convertCopy")
         }
         Button("Cancel") { onClose() }.accessibilityIdentifier("convertCancel")
       }
+      .frame(minHeight: 44).tint(Color.theme(.accent))
     }
   }
 
@@ -140,6 +146,7 @@ struct HandwritingConvertSheet: View {
       view.textContainerInset = UIEdgeInsets(top: 12, left: 10, bottom: 12, right: 10)
       view.delegate = context.coordinator
       view.attributedText = Self.attributed(lines)
+      view.typingAttributes = [.font: UIFont.preferredFont(forTextStyle: .body), .foregroundColor: UIColor.label]
       view.accessibilityLabel = tr("Text that was read")
       return view
     }
@@ -154,12 +161,13 @@ struct HandwritingConvertSheet: View {
 
     static func attributed(_ lines: [[HandwrittenWord]]) -> NSAttributedString {
       let font = UIFont.preferredFont(forTextStyle: .body)
+      let plain: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.label]
       let result = NSMutableAttributedString()
       for (lineIndex, line) in lines.enumerated() {
-        if lineIndex > 0 { result.append(NSAttributedString(string: "\n", attributes: [.font: font])) }
+        if lineIndex > 0 { result.append(NSAttributedString(string: "\n", attributes: plain)) }
         for (wordIndex, word) in line.enumerated() {
-          if wordIndex > 0 { result.append(NSAttributedString(string: " ", attributes: [.font: font])) }
-          var attributes: [NSAttributedString.Key: Any] = [.font: font]
+          if wordIndex > 0 { result.append(NSAttributedString(string: " ", attributes: plain)) }
+          var attributes = plain
           if !word.sure {
             attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDot.rawValue
             attributes[.underlineColor] = UIColor.systemOrange

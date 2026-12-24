@@ -45,7 +45,7 @@ final class HandwritingConvertUITests: XCTestCase {
 
     // A tap with the lasso on a stroke selects it; its menu offers the conversion.
     app.buttons["Lasso"].tap()
-    let stroke = canvas.coordinate(withNormalizedOffset: CGVector(dx: 105 / 595, dy: 206 / 842))
+    let stroke = canvas.coordinate(withNormalizedOffset: CGVector(dx: 105.0 / 595, dy: 206.0 / 842))
     stroke.tap()
     XCTAssertTrue(app.buttons["Selection actions"].waitForExistence(timeout: 5), app.debugDescription)
     app.buttons["Selection actions"].tap()
@@ -60,7 +60,10 @@ final class HandwritingConvertUITests: XCTestCase {
     keep("convert-sheet")
     app.buttons["Replace handwriting"].tap()
     XCTAssertTrue(app.textViews["convertText"].waitForNonExistence(timeout: 10), "the sheet closes")
-    XCTAssertEqual(canvas.value as? String, "7 strokes", "the selected writing is replaced, the rest stays")
+    let replaced = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier == 'drawingCanvas' AND value CONTAINS '7 strokes'")
+    ).firstMatch
+    XCTAssertTrue(replaced.waitForExistence(timeout: 5), "the selected writing is replaced, the rest stays")
     keep("convert-replaced")
   }
 }
