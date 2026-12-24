@@ -2769,6 +2769,34 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiudi"
+          }
+        }
+      }
+    },
     "Close %@": {
       "localizations": {
         "de": {
@@ -2909,6 +2937,90 @@
         }
       }
     },
+    "Convert to text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Text umwandeln"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convertir a texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convertir en texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converti in testo"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiato"
+          }
+        }
+      }
+    },
+    "Copied. Unsure words are in brackets, like [word?].": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert. Unsichere Wörter stehen in Klammern, etwa [Wort?]."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado. Las palabras dudosas van entre corchetes, como [palabra?]."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié. Les mots incertains sont entre crochets, comme [mot?]."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiato. Le parole incerte sono tra parentesi quadre, come [parola?]."
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "de": {
@@ -2937,6 +3049,62 @@
         }
       }
     },
+    "Copy as text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Text kopieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar como texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier en texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia come testo"
+          }
+        }
+      }
+    },
+    "Copy page as text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite als Text kopieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar página como texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier la page en texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia la pagina come testo"
+          }
+        }
+      }
+    },
     "Copy selection": {
       "localizations": {
         "de": {
@@ -2961,6 +3129,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copia selezione"
+          }
+        }
+      }
+    },
+    "Could not be read: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht lesbar: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Illisibles : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non leggibili: %lld"
           }
         }
       }
@@ -3797,7 +3993,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrements supprimés ?"
+            "value": "Supprimer les enregistrements ?"
           }
         },
         "it": {
@@ -4140,6 +4336,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Documenti"
+          }
+        }
+      }
+    },
+    "Documents ready for search: %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchsuchbare Dokumente: %lld von %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documentos listos para buscar: %lld de %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents prêts pour la recherche : %lld sur %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documenti pronti per la ricerca: %lld di %lld"
           }
         }
       }
@@ -5743,6 +5967,34 @@
         }
       }
     },
+    "Fold note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz falten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doblar la nota"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plier la note"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piega la nota"
+          }
+        }
+      }
+    },
     "Folder": {
       "localizations": {
         "de": {
@@ -6138,6 +6390,34 @@
         }
       }
     },
+    "Green": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grün"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verde"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vert"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verde"
+          }
+        }
+      }
+    },
     "Grid · 2.5 mm": {
       "localizations": {
         "de": {
@@ -6218,34 +6498,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrittura a mano"
-          }
-        }
-      }
-    },
-    "Handwriting is found in notebooks you have opened on this device.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Handschrift wird in Notizbüchern gefunden, die du auf diesem Gerät geöffnet hast."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La escritura a mano se encuentra en los cuadernos que has abierto en este dispositivo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’écriture manuscrite est trouvée dans les carnets que vous avez ouverts sur cet appareil."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La scrittura a mano viene trovata nei quaderni che hai aperto su questo dispositivo."
           }
         }
       }
@@ -6757,30 +7009,30 @@
         }
       }
     },
-    "In your handwriting": {
+    "In your documents": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In deiner Handschrift"
+            "value": "In deinen Dokumenten"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En tu escritura a mano"
+            "value": "En tus documentos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans votre écriture"
+            "value": "Dans vos documents"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nella tua scrittura a mano"
+            "value": "Nei tuoi documenti"
           }
         }
       }
@@ -7005,6 +7257,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inserisci immagine da"
+          }
+        }
+      }
+    },
+    "Insert next to it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daneben einfügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insertar al lado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insérer à côté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserisci accanto"
           }
         }
       }
@@ -8857,6 +9137,34 @@
         }
       }
     },
+    "Not downloaded to this device: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht auf dieses Gerät geladen: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No descargados en este dispositivo: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non téléchargés sur cet appareil : %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non scaricati su questo dispositivo: %lld"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "de": {
@@ -8881,6 +9189,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non ora"
+          }
+        }
+      }
+    },
+    "Note paper": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizpapier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papel de nota"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papier de note"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carta della nota"
           }
         }
       }
@@ -9056,34 +9392,6 @@
         }
       }
     },
-    "NotesCraft reads the handwriting of the notebooks you open, on this device and only while the pen is up. Nothing is sent anywhere. Turning this off deletes what was read.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NotesCraft liest die Handschrift der Notizbücher, die du öffnest, auf diesem Gerät und nur, während der Stift nicht schreibt. Nichts wird irgendwohin gesendet. Beim Ausschalten wird das Gelesene gelöscht."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NotesCraft lee la escritura de los cuadernos que abres, en este dispositivo y solo mientras el lápiz está levantado. No se envía nada. Al desactivarlo se borra lo que se ha leído."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NotesCraft lit l’écriture des carnets que vous ouvrez, sur cet appareil et uniquement lorsque le stylet est levé. Rien n’est envoyé. La désactivation supprime ce qui a été lu."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NotesCraft legge la scrittura dei quaderni che apri, su questo dispositivo e solo mentre la penna è sollevata. Non viene inviato nulla. Disattivando l’opzione viene eliminato ciò che è stato letto."
-          }
-        }
-      }
-    },
     "NotesCraft uses the language of this iPad unless you choose one here. What the system itself shows, such as the file picker, always follows the iPad.": {
       "localizations": {
         "de": {
@@ -9108,6 +9416,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "NotesCraft usa la lingua di questo iPad, a meno che tu non ne scelga una qui. Ciò che mostra il sistema stesso, come il selettore di file, segue sempre l’iPad."
+          }
+        }
+      }
+    },
+    "Nothing could be read in this selection. Write larger or more clearly, or select the writing again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In dieser Auswahl konnte nichts gelesen werden. Schreibe größer oder deutlicher, oder wähle die Schrift erneut aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer nada en esta selección. Escribe más grande o más claro, o vuelve a seleccionar la escritura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a pu être lu dans cette sélection. Écrivez plus grand ou plus net, ou resélectionnez l’écriture."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non si è potuto leggere nulla in questa selezione. Scrivi più grande o più chiaramente, oppure seleziona di nuovo la scrittura."
           }
         }
       }
@@ -9423,6 +9759,34 @@
         }
       }
     },
+    "Open note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la nota"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la note"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri la nota"
+          }
+        }
+      }
+    },
     "Open unlocked copy": {
       "localizations": {
         "de": {
@@ -9503,6 +9867,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opzione %lld"
+          }
+        }
+      }
+    },
+    "Orange": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naranja"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arancio"
           }
         }
       }
@@ -10434,6 +10826,34 @@
         }
       }
     },
+    "Pink": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rose"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosa"
+          }
+        }
+      }
+    },
     "Plain": {
       "localizations": {
         "de": {
@@ -11046,6 +11466,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lettura della scrittura, pagine rimanenti: %lld"
+          }
+        }
+      }
+    },
+    "Reading page %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite %lld von %lld wird gelesen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo la página %lld de %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de la page %lld sur %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lettura della pagina %lld di %lld"
+          }
+        }
+      }
+    },
+    "Reading the handwriting…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift wird gelesen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo la escritura a mano…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de l’écriture…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lettura della scrittura a mano…"
           }
         }
       }
@@ -11834,6 +12310,34 @@
         }
       }
     },
+    "Replace handwriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift ersetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar la escritura a mano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer l’écriture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sostituisci la scrittura a mano"
+          }
+        }
+      }
+    },
     "Replace signature": {
       "localizations": {
         "de": {
@@ -12478,6 +12982,34 @@
         }
       }
     },
+    "Save as Markdown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Markdown sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar como Markdown"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer en Markdown"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva come Markdown"
+          }
+        }
+      }
+    },
     "Save as element": {
       "localizations": {
         "de": {
@@ -12590,6 +13122,34 @@
         }
       }
     },
+    "Save notebook as Markdown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizbuch als Markdown sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar cuaderno como Markdown"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer le carnet en Markdown"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva il quaderno come Markdown"
+          }
+        }
+      }
+    },
     "Save the notebook before recording in it.": {
       "localizations": {
         "de": {
@@ -12642,6 +13202,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salvato"
+          }
+        }
+      }
+    },
+    "Saved as %@, next to the notebook.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als %@ neben dem Notizbuch gesichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado como %@, junto al cuaderno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré sous %@, à côté du carnet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvato come %@, accanto al quaderno."
           }
         }
       }
@@ -12922,6 +13510,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerca"
+          }
+        }
+      }
+    },
+    "Search inside documents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Dokumenten suchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar dentro de los documentos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans les documents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca nei documenti"
           }
         }
       }
@@ -13514,6 +14130,34 @@
         }
       }
     },
+    "Show all pages (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Seiten anzeigen (%lld)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar todas las páginas (%lld)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher toutes les pages (%lld)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra tutte le pagine (%lld)"
+          }
+        }
+      }
+    },
     "Show page number while scrolling": {
       "localizations": {
         "de": {
@@ -14074,6 +14718,62 @@
         }
       }
     },
+    "Sticky note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftnotiz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota adhesiva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note adhésive"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota adesiva"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompi"
+          }
+        }
+      }
+    },
     "Stop recording": {
       "localizations": {
         "de": {
@@ -14098,6 +14798,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Interrompi la registrazione"
+          }
+        }
+      }
+    },
+    "Stopped. Nothing was written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angehalten. Es wurde nichts geschrieben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido. No se escribió nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêté. Rien n’a été écrit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrotto. Non è stato scritto nulla."
           }
         }
       }
@@ -14914,6 +15642,34 @@
         }
       }
     },
+    "Text that was read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelesener Text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto leído"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte lu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testo letto"
+          }
+        }
+      }
+    },
     "That page is no longer in the notebook.": {
       "localizations": {
         "de": {
@@ -15470,6 +16226,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’icona «%@» deve essere «symbol:nome» o un percorso a un’immagine."
+          }
+        }
+      }
+    },
+    "The library searches the text of all documents in your storage folder, and the handwriting of the notebooks you open. Both are read on this device, only while the pen is up. Nothing is sent anywhere or downloaded. Turning a switch off deletes what was read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bibliothek durchsucht den Text aller Dokumente in deinem Speicherordner und die Handschrift der Notizbücher, die du öffnest. Beides wird auf diesem Gerät gelesen, nur während der Stift ruht. Es wird nichts verschickt und nichts heruntergeladen. Wenn du einen Schalter ausschaltest, wird das Gelesene gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La biblioteca busca en el texto de todos los documentos de tu carpeta de almacenamiento y en la escritura a mano de los cuadernos que abres. Ambos se leen en este dispositivo, solo mientras el lápiz está levantado. No se envía ni se descarga nada. Al desactivar una opción se borra lo leído."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La bibliothèque recherche dans le texte de tous les documents de votre dossier de stockage et dans l’écriture manuscrite des carnets que vous ouvrez. Les deux sont lus sur cet appareil, uniquement lorsque le stylet est levé. Rien n’est envoyé ni téléchargé. Désactiver un réglage supprime ce qui a été lu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La libreria cerca nel testo di tutti i documenti della cartella di archiviazione e nella scrittura a mano dei quaderni che apri. Entrambi vengono letti su questo dispositivo, solo quando la penna è sollevata. Non viene inviato né scaricato nulla. Disattivando un’opzione si elimina ciò che è stato letto."
           }
         }
       }
@@ -16734,6 +17518,34 @@
         }
       }
     },
+    "This could not be written. Check that the folder is still available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das konnte nicht geschrieben werden. Prüfe, ob der Ordner noch verfügbar ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo escribir. Comprueba que la carpeta sigue disponible."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’écrire. Vérifiez que le dossier est encore disponible."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile scrivere. Controlla che la cartella sia ancora disponibile."
+          }
+        }
+      }
+    },
     "This file type can be browsed, but is not editable in NotesCraft.": {
       "localizations": {
         "de": {
@@ -17570,6 +18382,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossibile cambiare archivio finché le modifiche aperte non sono salvate."
+          }
+        }
+      }
+    },
+    "Underlined words were read unsure. Check them before you use the text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterstrichene Wörter wurden unsicher gelesen. Prüfe sie, bevor du den Text verwendest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las palabras subrayadas se leyeron con dudas. Revísalas antes de usar el texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les mots soulignés ont été lus avec incertitude. Vérifiez-les avant d’utiliser le texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le parole sottolineate sono state lette con incertezza. Controllale prima di usare il testo."
           }
         }
       }
