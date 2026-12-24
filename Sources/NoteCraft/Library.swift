@@ -45,7 +45,8 @@ struct VaultRoot: View {
             onBack: { Task { await vault.library() } }, tabs: vault.tabs,
             onSelectTab: { id in Task { await vault.selectTab(id) } },
             onCloseTab: { id in Task { await vault.closeTab(id) } },
-            history: session.history, vault: vault, recorder: session.recorder
+            history: session.history, vault: vault, recorder: session.recorder,
+            recordable: session.entryKind != .pdf
           )
           .id(session.id)
         }

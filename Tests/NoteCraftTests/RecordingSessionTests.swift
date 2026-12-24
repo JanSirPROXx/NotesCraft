@@ -8,7 +8,7 @@ import Testing
 // notebook that is gone gets its recording kept in the journal, not a folder created in its place.
 @MainActor
 private func makeController(_ journal: URL, package: @escaping @MainActor () -> URL?) -> RecordingController {
-  let controller = RecordingController(journalDirectory: journal, makeSource: { SyntheticSource() })
+  let controller = RecordingController(journalDirectory: journal, registry: RecordingRegistry(), makeSource: { SyntheticSource() })
   controller.currentPackage = package
   return controller
 }
@@ -69,5 +69,24 @@ private func scratch() throws -> URL {
     #expect(controller.failure == .couldNotSave)
     #expect(!FileManager.default.fileExists(atPath: gone.path), "no folder is created in its place")
     #expect(RecordingJournal.pending(in: journal).count == 1, "the recording waits in the journal")
+  }
+
+  // A notebook moved to the trash while it records: the recording ends and its journal is kept.
+  @Test func movingTheNotebookToTheTrashEndsTheRecordingAndKeepsItsJournal() async throws {
+    let root = try scratch()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let journal = root.appendingPathComponent("journal", isDirectory: true)
+    let notebook = root.appendingPathComponent("Trashed.notescraft", isDirectory: true)
+    try FileManager.default.createDirectory(at: notebook, withIntermediateDirectories: true)
+    let controller = makeController(journal) { notebook }
+    await controller.start(notebookID: UUID(), package: notebook, title: "Trash test")
+    #expect(controller.state == .recording)
+    try await Task.sleep(for: .milliseconds(200))
+
+    await controller.suspendKeepingJournal()
+
+    #expect(controller.state == .idle)
+    #expect(controller.isActive == false)
+    #expect(RecordingJournal.pending(in: journal).count == 1)
   }
 }

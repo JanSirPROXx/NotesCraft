@@ -32,6 +32,7 @@ struct RecordingButton: View {
   let document: Binding<NoteDocument>
   let fileURL: URL?
   let onPlay: (Recording) -> Void
+  var available: Bool = true
   @State private var listing = false
 
   var body: some View {
@@ -49,7 +50,8 @@ struct RecordingButton: View {
         .hitTarget(width: 44)
     }
     .buttonStyle(.plain)
-    .disabled(fileURL == nil || ManagedSettings.shared.recordingDisabled)
+    .disabled(!available || fileURL == nil || ManagedSettings.shared.recordingDisabled)
+    .help(available ? "" : tr("Recording is not available in PDF documents yet."))
     .accessibilityLabel(recording ? tr("Recording") : tr("Record audio"))
     .accessibilityHint(recording ? tr("Shows the recordings of this notebook") : tr("Starts a recording in this notebook"))
     .accessibilityIdentifier("recordingButton")

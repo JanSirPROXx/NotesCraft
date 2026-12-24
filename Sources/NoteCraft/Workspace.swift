@@ -46,6 +46,8 @@ struct Workspace: View {
   @State private var calculator = CalculatorCoordinator()
   // Sound recording of this notebook (RecordingController); the recordings themselves are in the manifest.
   let recorder: RecordingController
+  // PDF documents have no recording yet: their notes live in a sidecar that does not hold audio.
+  var recordable: Bool = true
   @State private var player = RecordingPlayer()
   @State private var tracker = PlaybackTracker()
   // The strokes the playhead has not reached yet: drawn faded while a recording plays.
@@ -921,7 +923,8 @@ struct Workspace: View {
       Divider().frame(height: 24)
       ForEach(toolbarLayout.visible, id: \.self) { item in toolButton(item) }
       RecordingButton(
-        recorder: recorder, document: $document, fileURL: fileURL, onPlay: startPlayback)
+        recorder: recorder, document: $document, fileURL: fileURL, onPlay: startPlayback,
+        available: recordable)
       Spacer(minLength: 8)
     }.buttonStyle(.plain).frame(minWidth: max(0, room - 16)).padding(.leading, 16).frame(height: 44)
   }

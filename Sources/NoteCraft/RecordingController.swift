@@ -203,6 +203,8 @@ final class RecordingRegistry {
   @ObservationIgnored var onFinished: (@MainActor (Recording) -> Void)?
   @ObservationIgnored private let makeSource: @MainActor () -> any RecordingSource
   // Where the notebook is now (asked at the end, so a rename or move during the recording is followed).
+  // The app's one recording across windows (`.shared`); a test gives its own.
+  @ObservationIgnored let registry: RecordingRegistry
   @ObservationIgnored var currentPackage: @MainActor () -> URL? = { nil }
   @ObservationIgnored private let journalDirectory: URL
   @ObservationIgnored private var source: (any RecordingSource)?
@@ -220,9 +222,11 @@ final class RecordingRegistry {
 
   init(
     journalDirectory: URL = RecordingController.defaultJournalDirectory,
+    registry: RecordingRegistry = .shared,
     makeSource: @escaping @MainActor () -> any RecordingSource = { makeRecordingSource() }
   ) {
     self.journalDirectory = journalDirectory
+    self.registry = registry
     self.makeSource = makeSource
   }
 
@@ -247,7 +251,7 @@ final class RecordingRegistry {
       failure = .noNotebook
       return
     }
-    guard RecordingRegistry.shared.active == nil else {
+    guard registry.active == nil else {
       failure = .anotherRecording
       return
     }
@@ -256,7 +260,7 @@ final class RecordingRegistry {
       return
     }
     // Asked for the microphone while another window started one: that one wins.
-    guard state == .idle, RecordingRegistry.shared.claim(self) else {
+    guard state == .idle, registry.claim(self) else {
       failure = .anotherRecording
       return
     }
@@ -369,7 +373,7 @@ final class RecordingRegistry {
   /// A recording that did not reach its notebook (a crash, a flat battery, a failed save), except the
   /// one this app is running in any window. Offered when the notebook is opened.
   func leftovers(for notebookID: UUID) -> [RecordingJournal] {
-    let running = RecordingRegistry.shared.active?.recordingID
+    let running = registry.active?.recordingID
     return RecordingJournal.pending(in: journalDirectory).filter {
       $0.notebookID == notebookID && $0.recording.id != running
     }
@@ -432,7 +436,7 @@ final class RecordingRegistry {
   private func teardown() {
     if let interruption { NotificationCenter.default.removeObserver(interruption) }
     interruption = nil
-    RecordingRegistry.shared.release(self)
+    registry.release(self)
     writer = nil
     recording = nil
     notebookID = nil

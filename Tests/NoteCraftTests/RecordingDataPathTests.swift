@@ -26,7 +26,8 @@ import Testing
     try await store.save(NotebookPackage(notebook: Notebook(title: "Lecture")), to: url, createOnly: true)
 
     let controller = RecordingController(
-      journalDirectory: root.appendingPathComponent("journal"), makeSource: { SyntheticSource() })
+      journalDirectory: root.appendingPathComponent("journal"), registry: RecordingRegistry(),
+      makeSource: { SyntheticSource() })
     controller.currentPackage = { url }
     var finished: Recording?
     controller.onFinished = { finished = $0 }
