@@ -35,8 +35,9 @@ extension AppLockDelay {
 // class connects them to the scene, the settings and the device. The lock is a cover and nothing more:
 // it hides the content, and the app keeps saving underneath it, so nothing here pauses a save.
 //
-// The cover is a window of its own at the level of alerts. It is not a view of the document: a sheet
-// that is open, or the picture the system takes for the app switcher, is covered too.
+// The cover is a window of its own at the level of alerts, one in every window scene of the app. It is
+// not a view of the document: a sheet that is open, or the picture the system takes for the app
+// switcher, is covered too.
 @MainActor @Observable final class AppLock {
   static let shared = AppLock()
   static let enabledKey = "appLockEnabled"
@@ -54,8 +55,13 @@ extension AppLockDelay {
   @ObservationIgnored private let managed: ManagedSettings
   @ObservationIgnored private var authenticating = false
   #if os(iOS)
-    @ObservationIgnored private var cover: UIWindow?
-    @ObservationIgnored private weak var uncovered: UIWindow?
+    private struct Cover {
+      let window: UIWindow
+      weak var under: UIWindow?
+    }
+    @ObservationIgnored private var covers: [ObjectIdentifier: Cover] = [:]
+    // Scenes that are not in front, though the app may be, in another window.
+    @ObservationIgnored private var away: Set<ObjectIdentifier> = []
   #endif
 
   init(defaults: UserDefaults = .standard, managed: ManagedSettings = .shared) {
@@ -67,6 +73,9 @@ extension AppLockDelay {
     settings = current
     policy = AppLockPolicy(enabled: current.enabled && !Self.uiTesting, delay: current.delay)
     refreshAvailability()
+    #if os(iOS)
+      followScenes()
+    #endif
   }
 
   private static func settings(defaults: UserDefaults, managed: ManagedConfiguration) -> AppLockSettings {
@@ -165,26 +174,60 @@ extension AppLockDelay {
 
   private func applyCover() {
     #if os(iOS)
-      guard policy.covering else {
-        guard let cover else { return }
-        self.cover = nil
+      for case let scene as UIWindowScene in UIApplication.shared.connectedScenes { applyCover(to: scene) }
+    #endif
+  }
+
+  #if os(iOS)
+    private func applyCover(to scene: UIWindowScene) {
+      let id = ObjectIdentifier(scene)
+      guard policy.covers(windowInFront: !away.contains(id)) else {
+        guard let cover = covers.removeValue(forKey: id) else { return }
         // The keyboard goes back to what is under the cover.
-        if cover.isKeyWindow { uncovered?.makeKey() }
-        cover.isHidden = true
+        if cover.window.isKeyWindow { cover.under?.makeKey() }
+        cover.window.isHidden = true
         return
       }
-      guard cover == nil,
-        let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
-      else { return }
+      guard covers[id] == nil, scene.session.role == .windowApplication else { return }
       let window = UIWindow(windowScene: scene)
       window.windowLevel = .alert + 1
       window.rootViewController = UIHostingController(rootView: ThemedRoot { LockCover() })
-      uncovered = scene.keyWindow
+      covers[id] = Cover(window: window, under: scene.keyWindow)
       // The key window gets the keys of a keyboard: they must not write into the notes under the cover.
       window.makeKeyAndVisible()
-      cover = window
-    #endif
-  }
+    }
+
+    // A window that opens while the app is locked is covered before it shows anything, and one that
+    // leaves the screen is covered though the app stays in front with another window.
+    private func followScenes() {
+      func follow(_ name: Notification.Name, _ change: @escaping @MainActor (AppLock, UIWindowScene) -> Void) {
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+          // Delivered on the main queue, where the scene belongs.
+          nonisolated(unsafe) let note = note
+          MainActor.assumeIsolated {
+            guard let self, let scene = note.object as? UIWindowScene else { return }
+            change(self, scene)
+          }
+        }
+      }
+      follow(UIScene.willConnectNotification) { lock, scene in lock.applyCover(to: scene) }
+      follow(UIScene.didActivateNotification) { lock, scene in
+        lock.away.remove(ObjectIdentifier(scene))
+        lock.applyCover(to: scene)
+      }
+      // On the Mac a window is inactive whenever another one is used, next to it: that is not leaving.
+      #if !targetEnvironment(macCatalyst)
+        follow(UIScene.willDeactivateNotification) { lock, scene in
+          lock.away.insert(ObjectIdentifier(scene))
+          lock.applyCover(to: scene)
+        }
+      #endif
+      follow(UIScene.didDisconnectNotification) { lock, scene in
+        lock.away.remove(ObjectIdentifier(scene))
+        lock.covers[ObjectIdentifier(scene)] = nil
+      }
+    }
+  #endif
 }
 
 // What is shown instead of the notes. It is opaque: nothing of the document shows through it. While the

@@ -54,7 +54,9 @@ public enum InkTool: String, Codable, CaseIterable, Sendable {
   // `calculator` and `tape` are tools of the bar only: their strokes are stored as `pen` strokes
   // with `Stroke.calculator` or `Stroke.tape` set, so an unknown value never makes a page
   // unreadable in an older build.
-  case pen, eraser, highlighter, shapes, tape, lasso, elements, image, text, calculator, readOnly
+  // `laser` is a light on the paper and is never stored at all: a bar that holds it is read by
+  // older builds as if it did not have it.
+  case pen, eraser, highlighter, shapes, tape, lasso, elements, image, text, calculator, laser, readOnly
 }
 public enum PenStyle: String, Codable, CaseIterable, Sendable {
   case fountain, ballpoint, brush, pencil
@@ -155,10 +157,16 @@ public struct PenTip: Codable, Equatable, Hashable, Sendable {
   public var sharpness: Double
   public var pressure: Double
   public var flatness: Double
-  public init(sharpness: Double = 0.5, pressure: Double = 0.5, flatness: Double = 0) {
+  // Nil (the default, and what older files have) lets the width follow the pen's speed; false
+  // keeps it at a steady thickness. Only false is written, so default strokes are unchanged.
+  public var varyWithSpeed: Bool? = nil
+  public init(
+    sharpness: Double = 0.5, pressure: Double = 0.5, flatness: Double = 0, varyWithSpeed: Bool? = nil
+  ) {
     self.sharpness = min(1, max(0, sharpness))
     self.pressure = min(1, max(0, pressure))
     self.flatness = min(1, max(0, flatness))
+    self.varyWithSpeed = varyWithSpeed
   }
   public static let standard = PenTip()
 }

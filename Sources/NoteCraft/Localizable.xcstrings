@@ -414,6 +414,34 @@
         }
       }
     },
+    "A light on the paper. It is never saved, never written into the page and never exported.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Licht auf dem Papier. Es wird nie gespeichert, nie in die Seite geschrieben und nie exportiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una luz sobre el papel. Nunca se guarda, nunca se escribe en la página y nunca se exporta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une lumière sur le papier. Elle n’est jamais enregistrée, jamais écrite dans la page et jamais exportée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una luce sulla carta. Non viene mai salvata, mai scritta nella pagina e mai esportata."
+          }
+        }
+      }
+    },
     "A template named “%@” already exists.": {
       "localizations": {
         "de": {
@@ -7205,6 +7233,34 @@
         }
       }
     },
+    "Laser pointer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laserpointer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntero láser"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pointeur laser"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntatore laser"
+          }
+        }
+      }
+    },
     "Lasso": {
       "localizations": {
         "de": {
@@ -9059,6 +9115,34 @@
         }
       }
     },
+    "On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva"
+          }
+        }
+      }
+    },
     "One finger draws and two fingers move the page.": {
       "localizations": {
         "de": {
@@ -9167,6 +9251,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apri un quaderno, scegli lo strumento Adesivi e guarda tra i tuoi elementi."
+          }
+        }
+      }
+    },
+    "Open in New Window": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In neuem Fenster öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en una ventana nueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir dans une nouvelle fenêtre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri in una nuova finestra"
           }
         }
       }
@@ -12026,6 +12138,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rettangolo arrotondato"
+          }
+        }
+      }
+    },
+    "Ruler": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lineal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Righello"
           }
         }
       }
@@ -16282,6 +16422,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spessore %@ punti"
+          }
+        }
+      }
+    },
+    "Thickness by speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stärke nach Tempo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grosor según la velocidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épaisseur selon la vitesse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spessore secondo la velocità"
           }
         }
       }

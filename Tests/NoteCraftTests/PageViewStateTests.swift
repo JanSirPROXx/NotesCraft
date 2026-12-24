@@ -55,6 +55,7 @@ import Testing
     ("calculator", { $0.calculator = true }),
     ("tapePattern", { $0.tapePattern = .dots }),
     ("straightTape", { $0.straightTape = false }),
+    ("laserColor", { $0.laserColor = .blue }),
     ("onViewportChange", { $0.onViewportChange = { _ in } }),
     ("onTranslateSelection", { $0.onTranslateSelection = { _ in } }),
     ("onTransformSelection", { $0.onTransformSelection = { _ in } }),

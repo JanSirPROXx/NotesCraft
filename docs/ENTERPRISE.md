@@ -10,6 +10,7 @@ The published privacy policy is [PRIVACY.md](PRIVACY.md); this page does not rep
 | --- | --- | --- |
 | Notebooks, whiteboards, Markdown notes, imported PDFs and images | The storage folder the person chose: on the iPad, in iCloud Drive, or in another provider the Files app shows | Anyone with access to that folder: the person, other apps the person allows, the provider, and Files |
 | Recovery copies (see below) | The app's own container on the iPad, in `Application Support/NotesCraft/Recovery`. Not in the storage folder | Only NotesCraft, and the iPad's own backup if it is enabled for the device |
+| Words read from handwriting, for the search (on by default; the person can switch it off, which deletes them) | The app's own container, in `Application Support/NotesCraft/Handwriting`, with complete file protection and left out of backups. Never in the storage folder or in a notebook | Only NotesCraft |
 | Marketplace index and downloaded packs | The app's own container, in `Application Support/NotesCraft/Marketplace` | Only NotesCraft |
 | Calculator pen samples (only if the person saves them) | The app's own container | Only NotesCraft, and "Share samples" if export is allowed |
 | The drawn signature (only if the person makes one) | The app's own container, encrypted while the device is locked and left out of backups | Only NotesCraft |
@@ -137,6 +138,8 @@ management product; the keys and their types do not.
 - **The Marketplace reaches the internet.** With the Marketplace on, the catalog host (GitHub by default, or the
   address the organisation sets) sees the iPad's IP address and the file asked for. With `disableMarketplace`
   set, there is no such request.
+- **Handwriting is read on the device.** The search in handwriting uses the text recognition of the operating system.
+  No ink, picture or word leaves the device for it. There is no managed key for it; the switch is the person's.
 - **Biometrics.** The device performs Face ID, Touch ID or the passcode check. NotesCraft never sees biometric
   data and does not store the result of a check.
 - **Managed settings are not a guarantee against a modified app.** The settings apply to the app as published.
