@@ -78,3 +78,9 @@ public struct InkSmoother: Sendable {
     return value
   }
 }
+
+extension InkTool {
+  // The tools whose path the 1 € filter steadies as it arrives: the live ink and the stored stroke
+  // are then the same line, and a Pencil's tremor does not show in either.
+  public var isSteadied: Bool { self == .pen || self == .highlighter }
+}

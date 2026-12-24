@@ -63,9 +63,12 @@
       prune()
       return model.pencilIsDown
     }
+    // Set while a finger holds the ruler: the paper does not move under it.
+    var rulerIsHeld = false
     // Whether a finger may start to scroll, zoom, tap or hold now.
     func allowsGesture() -> Bool {
       prune()
+      if rulerIsHeld { return false }
       return model.allowsGesture(at: ProcessInfo.processInfo.systemUptime)
     }
     // Whether this finger contact is part of the writing hand.

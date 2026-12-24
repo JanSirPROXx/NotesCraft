@@ -51,6 +51,7 @@ struct Workspace: View {
   @AppStorage(Preferences.calculatorIntroSeen) private var calculatorIntroSeen = false
   @State private var calculatorIntro = false
   @AppStorage(Preferences.tapeColor) private var tapeColorHex = QuickPalette.tape[0].hex
+  @AppStorage("laserColorHex") private var laserColorHex = "#FF3B30"
   @AppStorage(Preferences.tapeWidth) private var tapeWidth = 22.0
   @AppStorage(Preferences.tapePattern) private var tapePattern = TapePattern.stripes
   @AppStorage(Preferences.straightTape) private var straightTape = true
@@ -76,11 +77,15 @@ struct Workspace: View {
   // The shape the shapes tool inserts; nil keeps freehand drawing that snaps to exact shapes.
   @State private var shapePreset: ShapeChoice?
   @State private var shapesPalette = false
+  // The ruler that lies over this document (`RulerHost`).
+  @State private var rulerShown = false
   @State private var hexColor = "#1F2B3D"
   @AppStorage("penStyle") private var penStyle: PenStyle = .ballpoint
   @AppStorage("fountainSharpness") private var tipSharpness = 0.5
   @AppStorage("fountainPressure") private var tipPressure = 0.5
   @AppStorage("fountainFlatness") private var tipFlatness = 0.0
+  // Off keeps the fountain pen's width steady whatever the speed; the default is as it always was.
+  @AppStorage("fountainThicknessBySpeed") private var thicknessBySpeed = true
   @AppStorage(Preferences.stabilization) private var stabilization = 0.0
   @State private var eraserMode: EraserMode = .stroke
   @State private var highlighterOnly = false
@@ -212,6 +217,7 @@ struct Workspace: View {
       switch tool {
       case .calculator: InkColor(hex: calculatorColorHex) ?? .blue
       case .tape: InkColor(hex: tapeColorHex) ?? QuickPalette.tape[0]
+      case .laser: InkColor(hex: laserColorHex) ?? .red
       default: InkColor(hex: colorHex) ?? .ink
       }
     }
@@ -219,6 +225,7 @@ struct Workspace: View {
       switch tool {
       case .calculator: calculatorColorHex = newValue.hex
       case .tape: tapeColorHex = newValue.hex
+      case .laser: laserColorHex = newValue.hex
       default: colorHex = newValue.hex
       }
     }
@@ -420,6 +427,7 @@ struct Workspace: View {
     var selectInk: Bool
     var selectImages: Bool
     var selectTexts: Bool
+    var ruler: Bool
   }
   private var quickBarKey: QuickBarKey {
     QuickBarKey(
@@ -430,12 +438,15 @@ struct Workspace: View {
       // Only the tape tool shows them, and looking costs a pass over the page.
       tapeOnPage: tool == .tape && pageHasTape, coveredTapeOnPage: tool == .tape && pageHasCoveredTape,
       eraserMode: eraserMode, selectInk: selectInk, selectImages: selectImages,
-      selectTexts: selectTexts)
+      selectTexts: selectTexts, ruler: rulerShown)
   }
   private var syncedContent: some View {
     pageSyncedContent
     .onChange(of: selection) { returnFromCircleLasso() }
     .onChange(of: tool) { if tool != .lasso { lassoReturnTool = nil } }
+    #if os(iOS)
+      .background(RulerHost(shown: rulerShown, zoom: documentZoom))
+    #endif
   }
   private var pageSyncedContent: some View {
     // Split into stages: one chained expression this long exceeds the type checker.
@@ -920,12 +931,26 @@ struct Workspace: View {
         "z", modifiers: [.command, .shift])
     }
   }
+  private func rulerButton(_ key: QuickBarKey) -> some View {
+    Button {
+      rulerShown.toggle()
+    } label: {
+      Symbol("ruler").font(.theme(18)).hitTarget()
+        .background(
+          key.ruler ? Color.theme(.secondaryAccent).opacity(0.35) : .clear,
+          in: RoundedRectangle(cornerRadius: .corner(7)))
+    }
+    .accessibilityLabel(tr("Ruler"))
+    .accessibilityValue(key.ruler ? tr("On") : tr("Off"))
+    .accessibilityIdentifier("rulerButton")
+  }
   private func contextualToolBar(_ key: QuickBarKey) -> some View {
     HStack(spacing: 12) {
       if undoRedoPosition == .left { undoRedoButtons(key) }
 
       if [.pen, .highlighter, .shapes, .calculator].contains(tool) {
         Divider().frame(height: 24)
+        if tool != .calculator && !Device.isMac { rulerButton(key) }
         if tool == .shapes {
           Button {
             shapesPalette.toggle()
@@ -971,6 +996,9 @@ struct Workspace: View {
           slots: widthSlots, width: widthBinding,
           range: tool == .highlighter ? 6...40 : 0.5...12, color: color,
           highlighter: tool == .highlighter)
+      } else if tool == .laser {
+        Divider().frame(height: 24)
+        QuickColorRow(color: colorBinding, accent: accent, palette: QuickPalette.laser)
       } else if tool == .tape {
         Divider().frame(height: 24)
         tapeQuickControls(key)
@@ -1055,7 +1083,7 @@ struct Workspace: View {
         if penStyle == .fountain {
           PenTipSettings(
             sharpness: $tipSharpness, pressure: $tipPressure, flatness: $tipFlatness,
-            color: color, width: width)
+            varyWithSpeed: $thicknessBySpeed, color: color, width: width)
         }
         DraftSlider(title: "Stroke stabilization", value: $stabilization)
         PointSlider(title: "Thickness", value: widthBinding, range: 0.5...12)
@@ -1078,6 +1106,9 @@ struct Workspace: View {
         Toggle("Erase highlighter only", isOn: $highlighterOnly)
         Toggle("Auto-deselect", isOn: $autoDeselect)
         PointSlider(title: "Radius", value: widthBinding, range: 0.1...40)
+      case .laser:
+        Text("A light on the paper. It is never saved, never written into the page and never exported.")
+          .font(.theme(.callout))
       case .calculator:
         Text("Write a calculation and end it with =. The answer is written next to it.")
           .font(.theme(.callout))
@@ -1407,14 +1438,17 @@ struct Workspace: View {
         eraserMode: eraserMode, highlighterOnly: highlighterOnly,
         searchHighlights: searchVisible
           ? documentSearch.results.first(where: { $0.pageID == p.id })?.highlights ?? [] : [],
-        tip: PenTip(sharpness: tipSharpness, pressure: tipPressure, flatness: tipFlatness),
+        tip: PenTip(
+          sharpness: tipSharpness, pressure: tipPressure, flatness: tipFlatness,
+          varyWithSpeed: thicknessBySpeed ? nil : false),
         stabilization: stabilization, shapePreset: tool == .shapes ? shapePreset : nil,
         fillShapes: tool == .shapes && fillShapes, shapeFillOpacity: shapeFillOpacity,
         snapShapes: snapShapes,
         straightHighlight: tool == .highlighter && straightHighlight,
         calculator: tool == .calculator,
         calculatorActivities: calculator.activities.filter { $0.pageID == p.id },
-        tapePattern: tapePattern, straightTape: straightTape)
+        tapePattern: tapePattern, straightTape: straightTape,
+        laserColor: InkColor(hex: laserColorHex) ?? .red)
   }
   private func pageView(
     _ p: Page, index: Int, availableWidth: Double, availableHeight: Double? = nil,

@@ -141,6 +141,13 @@ Rules that hold the feature together:
 - A strip changes pixels only inside its bounds and is not part of a pencil run, so `PageDiff` reports its area also on a page with pencil ink.
 - Peeling and covering fade (`DrawingView.fadeToggledTape`): the old picture of the tiles is copied into a layer above them before they are drawn again, and fades out. It is a layer animation only; nothing is repainted per frame.
 
+## Laser pointer, ruler, steadied highlighter
+
+- The laser pointer is a tool of the bar (`InkTool.laser`, a case no stroke or page ever holds). Its touches are followed by `DrawingView` (`laserBegan` / `laserMoved`, counted in `InkLog` like any touch) and drawn by `LaserPointerView` (LaserPointer.swift), a layer overlay on the window: `CAShapeLayer`s whose path changes per touch and whose fade is a Core Animation opacity animation. `invalidateInk` returns at once for the laser and nothing is onStroke-ed, so no page is marked changed and no tile repainted. The trails fade one second after the last stroke lifts (`pauseBeforeFade`), and a new stroke within that pause keeps them.
+- The ruler is `RulerController` / `RulerView` / `RulerTouchObserver` (RulerOverlay.swift) over the key window, not part of any page and not stored. Its geometry and rules are Core `Ruler.swift` (units, the stops at 0/45/90, `RulerEdge.project`). Only a finger that starts on it moves it (`covers(windowPoint:)` keeps that finger from inking), `PalmGuard.rulerIsHeld` stops the paper from scrolling under it, and Pencil never reaches it: the observer ignores Pencil and any touch while Pencil is down or a hand. A stroke that starts within 18 pt of a long edge is projected onto that edge in `accept` (`input.snapLine`), in `rawInk` and in the predicted tail, so the live ink and the stored ink are the same line.
+- The highlighter goes through `InkSmoother` like the pen (`InkTool.isSteadied`), and is drawn as one path of midpoint curves (`PageRenderer.smoothedPath`) under its transparency layer, so an overlap inside one stroke is not darker.
+- `PenTip.varyWithSpeed` (nil by default, false for a steady fountain pen) is stored in the fountain stroke's `tip`; `FountainInk` reads it, so live GPU ink, CoreGraphics and PDF export all follow it.
+
 ## Localization
 
 English, German, French, Spanish and Italian; the iPad's language by default, Settings ▸ Language to override (`LanguageStore`, applied at once). Every text a person reads is in `Sources/NoteCraft/Localizable.xcstrings`, written from `scripts/l10n/translations.txt` by `scripts/l10n.py`; the full guide is docs/LOCALIZATION.md. Rules to keep when writing UI code:
