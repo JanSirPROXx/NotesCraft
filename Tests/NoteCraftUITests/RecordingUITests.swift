@@ -20,6 +20,10 @@ final class RecordingUITests: XCTestCase {
       forDuration: 0.05, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: x1, dy: y1)))
   }
 
+  @MainActor private func sleepBriefly() {
+    Thread.sleep(forTimeInterval: 0.8)
+  }
+
   // Records while writing, stops, finds the recording in the list and plays it.
   @MainActor func testRecordingRunsStopsAndPlaysFromTheList() throws {
     continueAfterFailure = false
@@ -39,10 +43,19 @@ final class RecordingUITests: XCTestCase {
     let button = app.buttons["recordingButton"]
     XCTAssertTrue(button.waitForExistence(timeout: 10), "The microphone is in the top bar")
     button.tap()
+    // The system asks for the microphone on the first recording. The alert belongs to SpringBoard, not
+    // to the app, so it is answered there; a later tap would also answer it through the monitor.
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    if springboard.alerts.firstMatch.waitForExistence(timeout: 5) {
+      for label in ["OK", "Allow"] where springboard.alerts.firstMatch.buttons[label].exists {
+        springboard.alerts.firstMatch.buttons[label].tap()
+        break
+      }
+    }
 
     let pill = app.descendants(matching: .any)["recordingPill"].firstMatch
     XCTAssertTrue(pill.waitForExistence(timeout: 15), "The pill shows that it records")
-    let notice = app.buttons["recordingNoticeOK"]
+    let notice = app.buttons["recordingNoticeOK"].firstMatch
     if notice.waitForExistence(timeout: 2) { notice.tap() }
 
     // Writing goes on while it records.
@@ -63,14 +76,16 @@ final class RecordingUITests: XCTestCase {
     let row = app.descendants(matching: .any)["recordingRow"].firstMatch
     XCTAssertTrue(row.waitForExistence(timeout: 10), "The recording is listed")
     row.tap()
-    let play = app.buttons["playbackPlay"]
-    XCTAssertTrue(play.waitForExistence(timeout: 10), "Playback controls open")
-    play.tap()
+    // Playing starts over the page: the list closes and the bar comes up with Pause.
+    XCTAssertTrue(app.buttons["playbackClose"].waitForExistence(timeout: 10), "The playback bar opens")
     XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5), "Playing shows Pause")
+    XCTAssertTrue(app.buttons["playbackFollow"].exists, "The follow switch is in the bar")
+    sleepBriefly()
     let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    shot.name = "Recording list with playback"
+    shot.name = "Page with playback bar"
     shot.lifetime = .keepAlways
     add(shot)
-    app.buttons["recordingsDone"].tap()
+    app.buttons["playbackClose"].tap()
+    XCTAssertTrue(app.buttons["playbackClose"].waitForNonExistence(timeout: 5))
   }
 }

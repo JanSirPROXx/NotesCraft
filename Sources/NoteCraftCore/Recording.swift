@@ -111,6 +111,10 @@ public enum RecordingFiles {
   /// before the source is removed, so a failure leaves the recording where it was.
   public static func attach(_ source: URL, named name: String, to package: URL) throws {
     guard validName(name) else { throw PackageError.invalidAsset(name) }
+    // A notebook that is gone (deleted, or moved away while recording) gets no audio folder created in its place.
+    guard FileManager.default.fileExists(atPath: package.path) else {
+      throw CocoaError(.fileNoSuchFile)
+    }
     try coordinate(package, writing: true) { _ in
       let folder = folder(in: package)
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

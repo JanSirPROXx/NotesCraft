@@ -70,6 +70,8 @@ struct WorkspaceTab: Identifiable, Equatable {
     self.document = NoteDocument(package: package)
     self.stamp = stamp
     self.savedRevision = package.notebook.revision
+    // The place of the notebook now, not when the recording started: it may have been renamed or moved.
+    recorder.currentPackage = { [weak self] in self?.url }
   }
   var title: String {
     entryKind == .markdown

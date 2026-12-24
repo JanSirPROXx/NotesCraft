@@ -183,6 +183,8 @@ final class RecordingRegistry {
     case idle
     case recording
     case paused
+    /// The microphone is off and the file is being closed: no more marks, no pause, no second stop.
+    case finishing
   }
 
   private(set) var state: State = .idle
@@ -200,11 +202,12 @@ final class RecordingRegistry {
   /// Called on the main actor with the finished recording, once its audio is in the notebook's package.
   @ObservationIgnored var onFinished: (@MainActor (Recording) -> Void)?
   @ObservationIgnored private let makeSource: @MainActor () -> any RecordingSource
+  // Where the notebook is now (asked at the end, so a rename or move during the recording is followed).
+  @ObservationIgnored var currentPackage: @MainActor () -> URL? = { nil }
   @ObservationIgnored private let journalDirectory: URL
   @ObservationIgnored private var source: (any RecordingSource)?
   @ObservationIgnored private var writer: RecordingWriter?
   @ObservationIgnored private var recording: Recording?
-  @ObservationIgnored private var package: URL?
   // The strokes that already have a mark, so a stroke is marked once.
   @ObservationIgnored private var marked: Set<UUID> = []
   @ObservationIgnored private var journaledMarks = 0
@@ -268,7 +271,6 @@ final class RecordingRegistry {
       self.writer = writer
       self.source = source
       self.notebookID = notebookID
-      self.package = package
       recording = Recording(
         id: id, title: title, fileName: RecordingFiles.fileName(for: id), startedAt: Date(),
         duration: 0)
@@ -308,7 +310,7 @@ final class RecordingRegistry {
   /// Notes that these strokes were written now. A stroke keeps the first moment it was noted. Cheap per
   /// stroke: an append, and a set lookup.
   func noteStrokes(_ ids: [UUID]) {
-    guard state != .idle, let writer, recording != nil else { return }
+    guard state == .recording || state == .paused, let writer, recording != nil else { return }
     let seconds = writer.seconds
     for id in ids where !marked.contains(id) {
       marked.insert(id)
@@ -319,20 +321,27 @@ final class RecordingRegistry {
   /// Ends the recording and moves its audio into the notebook. The audio stays in the journal
   /// directory until it is in the package, so a failure here loses nothing.
   func stop() async {
-    guard state != .idle, let writer, var finished = recording, let package, let source,
-      let notebookID
+    guard state == .recording || state == .paused, let writer, var finished = recording,
+      let source, let notebookID
     else { return }
+    state = .finishing
     source.stop()
     self.source = nil
     ticker?.cancel()
     ticker = nil
-    let seconds = await writer.finish()
-    finished.duration = seconds
+    finished.duration = await writer.finish()
     let audio = RecordingJournal.audioURL(for: finished.id, in: journalDirectory)
     // The journal is written before the audio moves, so a crash in between keeps both.
     journal(force: true, snapshot: RecordingJournal(notebookID: notebookID, recording: finished), wait: true)
+    // Where the notebook is at this moment: it may have been renamed or moved while recording. Without
+    // it the recording stays in the journal and is offered again when the notebook opens.
+    let package = currentPackage()
     teardown()
     if writer.hasFailed { failure = .couldNotWrite }
+    guard let package else {
+      failure = .couldNotSave
+      return
+    }
     do {
       try await Self.attach(audio, as: finished.fileName, to: package)
       RecordingJournal(notebookID: notebookID, recording: finished).remove(in: journalDirectory)
@@ -345,7 +354,10 @@ final class RecordingRegistry {
   /// Ends the recording without a notebook to put it in (the document is gone). Its journal and audio
   /// stay where they are and are offered when the notebook opens again.
   func suspendKeepingJournal() async {
-    guard state != .idle, let writer, let source, let notebookID, var finished = recording else { return }
+    guard state == .recording || state == .paused, let writer, let source, let notebookID,
+      var finished = recording
+    else { return }
+    state = .finishing
     source.stop()
     self.source = nil
     ticker?.cancel()

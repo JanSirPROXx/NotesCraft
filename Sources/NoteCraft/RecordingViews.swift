@@ -89,6 +89,8 @@ struct RecordingHost: ViewModifier {
             recorder: recorder, showsNotice: !noticeSeen,
             acknowledge: { noticeSeen = true }
           )
+          .accessibilityElement(children: .contain)
+          .accessibilityIdentifier("recordingPill")
           .padding(.bottom, 18)
           .transition(.move(edge: .bottom).combined(with: .opacity))
         }
