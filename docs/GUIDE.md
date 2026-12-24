@@ -1,7 +1,7 @@
 # NotesCraft guide
 
 A clean-room native Swift notebook app for iPad, iPhone and Mac. No third-party runtime
-libraries, account system, proprietary cloud service, or AI features. Notes are portable
+libraries, account system, proprietary cloud service, or generative AI. Notes are portable
 `.notecraft` packages, alongside ordinary PDFs and Markdown files. Choose a storage folder
 on launch, including an existing Obsidian vault or a connected file provider.
 
@@ -151,7 +151,14 @@ Password-protected PDFs prompt for a password and create an unlocked working PDF
 leaving the encrypted original unchanged. Passwords are not stored.
 iPad scanning uses VisionKit on supported physical hardware. Read-only mode follows PDF
 links. PDF import appends backgrounds with original dimensions; multi-page PDF export
-retains vector ink, text and the original PDF backgrounds. Search covers text boxes and embedded PDF text, with page results and highlighted matches.
+retains vector ink, text and the original PDF backgrounds. Search covers typed text, the text of PDFs and your handwriting, with page results and highlighted matches.
+
+**Search in handwriting.** Write as you always do; NotesCraft reads the pages you open while the pen is up, on the
+device. The search of a notebook marks the words on the page, and the search of the library lists the pages under
+*In your handwriting*. A word the app is not sure about is shown as a *Possible match*, never as a certain one, and
+very unclear writing can be missing. The library finds handwriting in the notebooks you have opened on this device.
+Settings ▸ Search ▸ **Find handwriting** switches it off and deletes what was read. How it works, and how well it was
+measured, is in [HANDWRITING.md](HANDWRITING.md).
 
 <img src="screenshots/trash.png" width="760" alt="Recoverable trash with Restore and Undo on iPad">
 
@@ -176,8 +183,8 @@ checking. See [the format specification](FORMAT.md).
 The app implements the local folder, notebook, whiteboard, PDF and Markdown workflow;
 it does not yet provide every Goodnotes feature. There are no account or
 collaboration features. Undo history stays with each open document. Library search matches
-filenames/titles; workspace search matches text boxes and embedded PDF text. Scanned pages
-and handwriting are not searchable yet. See [the parity audit](PARITY.md) for remaining work.
+filenames, titles and the handwriting of notebooks opened on this device; workspace search matches text boxes,
+embedded PDF text and handwriting. Scanned pages are not searchable yet. See [the parity audit](PARITY.md) for remaining work.
 
 120 Hz is requested on supported iPads, but physical Pencil latency and palm rejection
 still need device measurement. PDF export runs off the main actor, but PDFKit holds a whole document in memory while

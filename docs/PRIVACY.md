@@ -1,8 +1,8 @@
 # NotesCraft Privacy Policy
 
-_Effective date: 23 December 2026_
+_Effective date: 24 December 2026_
 
-NotesCraft is a note-taking app for iPad. It works on your device and does not collect, transmit or
+NotesCraft is a note-taking app for iPad, iPhone and Mac. It works on your device and does not collect, transmit or
 share any personal data. The only time it goes online is when you open the Marketplace (see below). This
 page explains what that means in detail.
 
@@ -33,6 +33,14 @@ the pictures you select and does not get access to the rest of your library.
 **Signature.** If you draw a signature to sign forms, it is stored on this device only, encrypted while
 the device is locked and left out of backups. It is placed on a page only when you choose to, and
 **Manage signature** deletes it.
+
+**Search in handwriting.** So that search can find what you wrote by hand, NotesCraft reads the handwriting of
+the notebooks, whiteboards and annotated PDFs you open. This happens on your device, with the text recognition
+that is part of the system; neither your ink nor the words are sent anywhere. The words that were read, and their
+place on the page, are kept in the app's own storage on your device, outside the folder you chose. They are not
+part of the notebook, so sharing a notebook does not share them, they are left out of backups, and on an iPhone or
+iPad they are encrypted while the device is locked. They go away when you move the document to the trash or it is
+no longer in your folder. **Settings, Find handwriting** switches the reading off and deletes everything that was read.
 
 **Recovery copies.** If saving a document fails, or the app leaves the screen with a document that is not
 saved, NotesCraft keeps a copy of that document in the app's own storage on your device, outside the folder

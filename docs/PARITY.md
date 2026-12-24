@@ -17,6 +17,7 @@ has not been established.
 - Marketplace: a free community catalog (themes, stickers, page templates, planners) hosted as plain files on GitHub, browsed in the library with search, Home/Work/Study/Life tabs, product pages, Saved and Installed; packs are checked by size and hash and never hold code. No accounts or payments, so no paid packs, creator profiles or reviews. See docs/MARKETPLACE.md.
 - Horizontal page snapping and PDF/typed-text search with page navigation and highlights. Zoomed in, the pages of a row come together to a thin line and share the zoom: a swipe inside a page pans it and stops at the edge, a swipe from the edge turns to the next page at the same zoom and height, as long and as fast as a swipe at fit.
 - Tape: strips that hide what is under them and are peeled back and covered again with a tap (also in read-only mode), straight or drawn by hand, in four patterns, with reveal all, cover all and Remove All Tape. Tape is the top of the page, over typed text and PDF pages too, and the eraser never takes what a covered strip hides.
+- Search finds handwriting in the notebook and in the library, read on the device while the pen is up; an uncertain word is a "Possible match" ([`HANDWRITING.md`](HANDWRITING.md)).
 - Pencil-only drawing remains the default; fingers navigate.
 - Library rename, move, duplicate, recoverable trash, restore, permanent deletion and
   Empty Trash; PDF sidecars and open sessions follow file operations.
@@ -47,7 +48,7 @@ has not been established.
 - Physical iPad verification of Pencil pressure/tilt, palm rejection, double tap,
   scrolling while the hand rests on screen, shape holds and latency at 120 Hz.
 - Renaming/moving Markdown files does not rewrite wiki links in other vault notes.
-- Handwriting recognition/search, OCR for scanned PDFs and searchable handwriting export.
+- Text recognition for scanned PDFs and searchable handwriting in exported PDFs.
 - Advanced PDF forms: certificate signatures, shared-field behavior and scripted
   calculations. Destination geometry in rotated PDFs with generated appearance pages
   and large-document rendering/import/export profiling.
@@ -82,10 +83,9 @@ Not built yet, in the order they matter for writing:
 - The pencil grain is laid out in page coordinates at two texels per point and sampled without
   smoothing, so it shows as small squares at high zoom.
 
-Handwriting recognition and spell check of handwriting depend on a recognition model and stay out
-of scope together with the items below. The one exception is the calculator pen
-([`CALCULATOR.md`](CALCULATOR.md)): a small recognizer for digits and operators bundled in the app
-and run on the device, with no network use.
+Spell check of handwriting stays out of scope together with the items below. Handwriting is read only on the
+device: for search by the text recognition of the system ([`HANDWRITING.md`](HANDWRITING.md)), and for the
+calculator pen ([`CALCULATOR.md`](CALCULATOR.md)) by a small recognizer for digits and operators bundled in the app.
 
 Accounts, proprietary cloud collaboration, marketplace and cloud or AI services are outside the
 local clean-room scope described in Plan.md.
