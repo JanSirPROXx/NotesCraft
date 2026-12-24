@@ -156,6 +156,115 @@ private func assertSameAsFullEncoding(_ package: NotebookPackage, _ url: URL, _ 
 }
 
 
+// Whatever this way of saving cannot do, the notebook is saved the old way.
+@Test func whatCannotBeWrittenInPiecesIsWrittenWhole() async throws {
+  let folder = try scratchFolder()
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let url = folder.appendingPathComponent("Doc.notecraft", isDirectory: true)
+  let store = PackageStore()
+  var package = NotebookPackage(
+    notebook: Notebook(title: "\"pages\":[] and \\\"pages\\\":[]", pages: (0..<3).map { _ in Page() }))
+  try await store.save(package, to: url, createOnly: true)
+  for round in 0..<3 {
+    package.notebook.pages[round].strokes.append(stroke(round))
+    try await store.save(package, to: url)
+    try assertSameAsFullEncoding(package, url, "a title that looks like the manifest")
+  }
+  // No temporary file can be made in the package.
+  let manifest = try manifestBytes(url)
+  try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: url.path)
+  package.notebook.title = "read only"
+  await #expect(throws: (any Error).self) { try await store.save(package, to: url) }
+  try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+  #expect(try manifestBytes(url) == manifest, "the old notebook is still there")
+  try await store.save(package, to: url)
+  try assertSameAsFullEncoding(package, url, "after a failed save")
+}
+
+// A page that cannot be encoded fails the save before anything is touched, pictures included.
+@Test func aSaveThatCannotBeEncodedTouchesNothing() async throws {
+  let folder = try scratchFolder()
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let url = folder.appendingPathComponent("Doc.notecraft", isDirectory: true)
+  let store = PackageStore()
+  var package = NotebookPackage(notebook: Notebook(pages: [Page(), Page()]), assets: ["a.bin": Data([1, 2, 3])])
+  try await store.save(package, to: url, createOnly: true)
+  try await store.save(package, to: url)
+  let before = try manifestBytes(url)
+  package.assets["a.bin"] = Data([9, 9, 9, 9])
+  package.notebook.pages[1].texts = [TextBox(origin: Point(.nan, 0), text: "x")]
+  await #expect(throws: (any Error).self) { try await store.save(package, to: url) }
+  #expect(try manifestBytes(url) == before)
+  #expect(try Data(contentsOf: url.appendingPathComponent("assets/a.bin")) == Data([1, 2, 3]))
+  let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
+  #expect(names.allSatisfy { !$0.hasSuffix(".tmp") }, "\(names)")
+}
+
+// The app ended in the middle of a save: its file is taken away by the next one, and the notebook reads as it was.
+@Test func aSaveThatWasCutOffLeavesNothingBehind() async throws {
+  let folder = try scratchFolder()
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let url = folder.appendingPathComponent("Doc.notecraft", isDirectory: true)
+  let store = PackageStore()
+  var package = NotebookPackage(notebook: Notebook(pages: [Page(), Page()]))
+  try await store.save(package, to: url, createOnly: true)
+  try Data("{\"note".utf8).write(to: url.appendingPathComponent(".manifest-0.tmp"))
+  #expect(try await store.read(from: url).notebook == package.notebook)
+  package.notebook.pages[0].strokes.append(stroke(1))
+  try await store.save(package, to: url)
+  #expect(Set(try FileManager.default.contentsOfDirectory(atPath: url.path)) == ["assets", "manifest.json"])
+}
+
+// Links, notes, recordings and formatted text come and go like everything else.
+@Test func optionalPartsComeAndGoWithTheSameBytes() async throws {
+  let folder = try scratchFolder()
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let url = folder.appendingPathComponent("Doc.notecraft", isDirectory: true)
+  let store = PackageStore()
+  let ink = stroke(1)
+  var package = NotebookPackage(notebook: Notebook(title: "t", pages: (0..<4).map { _ in Page() }))
+  package.notebook.pages[0].strokes = [ink]
+  try await store.save(package, to: url, createOnly: true)
+  try await store.save(package, to: url)
+  var box = TextBox(origin: Point(1, 2), text: "a\nb")
+  box.setParagraphKind(.checkOpen, containing: 0)
+  let parts: [(String, (inout Notebook) -> Void, (inout Notebook) -> Void)] = [
+    ("links", { $0.pages[0].links = [PageLink(anchors: [ink.id], target: .web("https://example.org/{}[]"))] },
+      { $0.pages[0].links = nil }),
+    ("notes", { $0.pages[1].addNote(StickyNote.at(Point(50, 50), on: nil)) }, { $0.pages[1].notes = nil }),
+    ("text", { $0.pages[2].texts = [box] }, { $0.pages[2].texts = [] }),
+    ("recordings", { $0.recordings = [Recording(title: "Lecture", fileName: "a.m4a", startedAt: Date(timeIntervalSince1970: 1_790_000_000), duration: 5)] }, { $0.recordings = nil }),
+    ("outline", { $0.outline = [OutlineEntry(title: "x", page: $0.pages[3].id)] }, { $0.outline = nil }),
+    ("kind", { $0.kind = .whiteboard }, { $0.kind = nil }),
+  ]
+  for (name, add, remove) in parts + parts.reversed() {
+    add(&package.notebook)
+    try await store.save(package, to: url)
+    try assertSameAsFullEncoding(package, url, "with \(name)")
+    remove(&package.notebook)
+    try await store.save(package, to: url)
+    try assertSameAsFullEncoding(package, url, "without \(name)")
+    #expect(await store.lastPagesEncoded <= 1)
+  }
+}
+
+@Test func thePagesOfAClosedNotebookAreLetGo() async throws {
+  let folder = try scratchFolder()
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let url = folder.appendingPathComponent("Doc.notecraft", isDirectory: true)
+  let store = PackageStore()
+  let package = NotebookPackage(notebook: Notebook(pages: (0..<3).map { _ in Page() }))
+  try await store.save(package, to: url, createOnly: true)
+  try await store.save(package, to: url)
+  await store.releasePages(keeping: [url])
+  try await store.save(package, to: url)
+  #expect(await store.lastPagesEncoded == 0)
+  await store.releasePages()
+  try await store.save(package, to: url)
+  #expect(await store.lastPagesEncoded == 3)
+  try assertSameAsFullEncoding(package, url, "after letting go")
+}
+
 // Before and after of one autosave on 40 full pages (1620 strokes of 60 samples each). Printed only:
 //   NOTECRAFT_COST_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --filter autosaveCost
 private func handwritingPage(strokes count: Int = 1620, samplesPerStroke: Int = 60) -> Page {

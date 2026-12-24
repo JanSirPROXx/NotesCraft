@@ -15,6 +15,8 @@ import SwiftUI
         forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
       ) { _ in
         MainActor.assumeIsolated { PageRenderer.releaseCaches() }
+        // What makes the next autosave cheap is let go too: it encodes the whole notebook once.
+        Task { await VaultShared.app.packages.releasePages() }
       }
     }
   }

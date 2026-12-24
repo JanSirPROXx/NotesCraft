@@ -10,7 +10,8 @@ import Foundation
 // does inside the notebook (sorted keys, no context), so a page that has not changed since the last
 // save is copied from the manifest on disk, and only changed or new pages are encoded. Whatever does
 // not fit (no memory of the file, another writer changed it, a range that does not hold a whole
-// object) is encoded again, which is what `manifestData()` does.
+// object) is encoded again, which is what `manifestData()` does. When the pieces cannot be made at all,
+// `PackageStore` writes `manifestData()` as a whole: this way of saving can never be the reason that a save fails.
 enum ManifestStream {
   // Where each page of the manifest on disk lies, with the file it was written to.
   struct Memory: Sendable {
@@ -63,18 +64,43 @@ enum ManifestStream {
     #endif
   }
 
-  // Writes the manifest of `package` to `url` (atomically: a temporary file in the same folder,
-  // renamed over it). `previous` describes the manifest that is on disk at `url` now, if it is known.
-  // Returns what the new file holds and how many pages were encoded.
-  static func write(
-    _ package: NotebookPackage, to url: URL, previous: Memory?, previousFile: URL
-  ) throws -> (memory: Memory, encoded: Int) {
+  // The new manifest, complete in a temporary file beside the old one. Nothing of the notebook has changed yet;
+  // `commit` renames it over the old manifest, `discard` takes it away.
+  struct Prepared {
+    var file: URL
+    var memory: Memory
+    var encoded: Int
+
+    func commit(to manifest: URL) throws {
+      guard rename(file.path, manifest.path) == 0 else {
+        discard()
+        throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: manifest.path])
+      }
+    }
+    func discard() { try? FileManager.default.removeItem(at: file) }
+  }
+
+  private static let prefix = ".manifest-"
+  private static let suffix = ".tmp"
+  // Temporary files of saves that were cut off by the end of the app. Only called while the package is
+  // coordinated for writing, so none of them is in use.
+  static func removeLeftovers(in folder: URL) {
+    for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+    where name.hasPrefix(prefix) && name.hasSuffix(suffix) {
+      try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+    }
+  }
+
+  // Writes the manifest of `package` beside `manifest`. `previous` describes the file that is there now, if it is
+  // known.
+  static func prepare(_ package: NotebookPackage, replacing manifest: URL, previous: Memory?) throws -> Prepared {
     let (header, tail) = try pieces(of: package.notebook)
     let pages = package.notebook.pages
     let encoder = encoder()
-    let folder = url.deletingLastPathComponent()
-    let temporary = folder.appendingPathComponent(".manifest-\(UUID().uuidString).tmp")
-    defer { try? FileManager.default.removeItem(at: temporary) }
+    let folder = manifest.deletingLastPathComponent()
+    let temporary = folder.appendingPathComponent(prefix + UUID().uuidString + suffix)
+    var complete = false
+    defer { if !complete { try? FileManager.default.removeItem(at: temporary) } }
     guard FileManager.default.createFile(atPath: temporary.path, contents: nil) else {
       throw PackageError.invalidPackage
     }
@@ -84,8 +110,10 @@ enum ManifestStream {
     // The page bytes of the file on disk, mapped: a page that has not changed is copied from it.
     var old: Data?
     var oldIndex: [Page.ID: Int] = [:]
-    if let previous, identity(of: previousFile) == previous.identity,
-      let mapped = try? Data(contentsOf: previousFile, options: .alwaysMapped)
+    if let previous, previous.pages.count == previous.ranges.count,
+      let mapped = try? Data(contentsOf: manifest, options: .mappedIfSafe),
+      // Asked after the file was opened: if it was replaced in between, this is another one.
+      identity(of: manifest) == previous.identity, mapped.count == previous.identity.size
     {
       old = mapped
       for (i, page) in previous.pages.enumerated() where oldIndex[page.id] == nil { oldIndex[page.id] = i }
@@ -121,13 +149,11 @@ enum ManifestStream {
     try put(tail)
     try handle.synchronize()
 
-    guard let identity = identity(of: temporary) else { throw PackageError.invalidPackage }
-    if FileManager.default.fileExists(atPath: url.path) {
-      guard rename(temporary.path, url.path) == 0 else { throw PackageError.invalidPackage }
-    } else {
-      try FileManager.default.moveItem(at: temporary, to: url)
-    }
-    return (Memory(pages: pages, ranges: ranges, identity: identity), encoded)
+    // Every byte that was meant to be written is there.
+    guard let identity = identity(of: temporary), identity.size == offset else { throw PackageError.invalidPackage }
+    complete = true
+    return Prepared(
+      file: temporary, memory: Memory(pages: pages, ranges: ranges, identity: identity), encoded: encoded)
   }
 }
 

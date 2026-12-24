@@ -179,6 +179,12 @@ public actor PackageStore {
       pageMemory[dropped] = nil
     }
   }
+  // Lets go of the pages of packages that are not open any more (all of them when memory runs short). The next save
+  // of one of them encodes all its pages.
+  public func releasePages(keeping open: [URL] = []) {
+    let keys = Set(open.map(\.standardizedFileURL.path))
+    pageMemory = pageMemory.filter { keys.contains($0.key) }
+  }
   private func forget(_ url: URL) {
     let key = url.standardizedFileURL.path
     known[key] = nil
@@ -270,7 +276,7 @@ public actor PackageStore {
       try result.get()
       lastPagesEncoded = encodedPages
       if let written { remember(written, at: url) }
-      if let writtenPages { pageMemory[key] = writtenPages }
+      pageMemory[key] = writtenPages
     } catch {
       // What is on disk is no longer what was remembered.
       forget(url)
@@ -284,9 +290,16 @@ public actor PackageStore {
   private static func update(
     _ package: URL, document: NotebookPackage, memory: ManifestStream.Memory?,
     previous: [String: Data]
-  ) throws -> (assets: [String: Data], memory: ManifestStream.Memory, encoded: Int) {
+  ) throws -> (assets: [String: Data], memory: ManifestStream.Memory?, encoded: Int) {
     let assets = document.assets
     let files = FileManager.default
+    // The manifest is encoded before anything is touched. If it cannot be made in pieces it is encoded as a whole.
+    let manifestFile = package.appendingPathComponent("manifest.json")
+    ManifestStream.removeLeftovers(in: package)
+    let prepared = try? ManifestStream.prepare(document, replacing: manifestFile, previous: memory)
+    let whole = prepared == nil ? try document.manifestData() : nil
+    var committed = false
+    defer { if !committed { prepared?.discard() } }
     let folder = package.appendingPathComponent("assets", isDirectory: true)
     try files.createDirectory(at: folder, withIntermediateDirectories: true)
     var current: [String: Data] = [:]
@@ -306,13 +319,16 @@ public actor PackageStore {
       try data.write(to: file, options: .atomic)
       current[name] = data
     }
-    let manifestFile = package.appendingPathComponent("manifest.json")
-    let manifest = try ManifestStream.write(
-      document, to: manifestFile, previous: memory, previousFile: manifestFile)
+    if let prepared {
+      try prepared.commit(to: manifestFile)
+    } else {
+      try whole?.write(to: manifestFile, options: .atomic)
+    }
+    committed = true
     for name in (try? files.contentsOfDirectory(atPath: folder.path)) ?? []
     where assets[name] == nil {
       try? files.removeItem(at: folder.appendingPathComponent(name))
     }
-    return (current, manifest.memory, manifest.encoded)
+    return (current, prepared?.memory, prepared?.encoded ?? document.notebook.pages.count)
   }
 }

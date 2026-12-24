@@ -785,7 +785,9 @@ struct WorkspaceTab: Identifiable, Equatable {
   }
   // After this window let go of a document: with the last window that showed it, it is closed.
   func released(_ session: VaultSession) async {
-    if !shared.isOpen(session) { await handwriting?.closed(session) }
+    guard !shared.isOpen(session) else { return }
+    await packages.releasePages(keeping: shared.windows.flatMap(\.sessions).compactMap(\.packageURL))
+    await handwriting?.closed(session)
   }
   // Takes away the tabs of documents that are gone, without saving them.
   func drop(_ ids: Set<UUID>) {
