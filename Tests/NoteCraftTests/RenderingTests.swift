@@ -667,11 +667,16 @@ import UniformTypeIdentifiers
   #expect(untouched.allSatisfy { $0 == 0 }, "Pixels outside the dirty rect must not be redrawn")
 }
 
+// PDFKit on macOS sets itself up with the main thread's help the first time it is used. When that first time is on
+// another thread while a test on the main thread waits for the same thing, both wait forever. A test that reads
+// PDFs away from the main thread calls this first.
+@MainActor func wakePDFKit() { _ = PDFDocument() }
+
 // Scanners and slide programs write pages with a rotation beside them, and cropped files have a media box that
 // does not start at zero. The page has to lie where the text layer and the export have it, with its
 // annotations as without them.
 @Test(arguments: [(0, 0.0), (90, 0), (180, 0), (270, 0), (0, 60), (90, 60)])
-func aTurnedOrShiftedPDFPageIsDrawnWhereItBelongs(_ rotation: Int, _ origin: Double) throws {
+@MainActor func aTurnedOrShiftedPDFPageIsDrawnWhereItBelongs(_ rotation: Int, _ origin: Double) throws {
   let data = NSMutableData()
   var box = CGRect(x: origin, y: origin / 2, width: 400, height: 300)
   let context = try #require(CGContext(consumer: CGDataConsumer(data: data)!, mediaBox: &box, nil))

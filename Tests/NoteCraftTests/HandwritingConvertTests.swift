@@ -201,7 +201,8 @@ private func pdf(_ words: [(text: String, at: CGPoint)], rotation: Int = 0) thro
 
 // The text of a PDF belongs to the page: it is copied with it, except where tape hides it, and the search
 // does not give away what is under the tape either.
-@Test func theTextOfAPDFPageIsCopiedAndTapeHidesIt() async throws {
+@MainActor @Test func theTextOfAPDFPageIsCopiedAndTapeHidesIt() async throws {
+  wakePDFKit()
   let data = try pdf([("Question", CGPoint(x: 40, y: 250)), ("Answer", CGPoint(x: 40, y: 150))])
   var page = try #require(try PageRenderer.importPDF(data).first)
   page.backgroundPDF = "slides.pdf"
@@ -227,7 +228,8 @@ private func pdf(_ words: [(text: String, at: CGPoint)], rotation: Int = 0) thro
 }
 
 // Scanners often write the sheet sideways with a rotation beside it: the reader gets it upright, as it is shown.
-@Test func aTurnedScanIsReadTheWayItIsShown() throws {
+@MainActor @Test func aTurnedScanIsReadTheWayItIsShown() throws {
+  wakePDFKit()
   let data = try pdf([("Upright", CGPoint(x: 40, y: 250))], rotation: 90)
   let page = try #require(try PageRenderer.importPDF(data).first)
   #expect(page.dimensions == Point(300, 400))
@@ -257,7 +259,8 @@ private func pdf(_ words: [(text: String, at: CGPoint)], rotation: Int = 0) thro
 
 // A deck of slides with a text layer has nothing to read: it is settled in one look, and a strip that is put
 // down or peeled needs no new reading of the page.
-@Test func slidesWithTheirOwnTextAreNotReadAndTapeNeedsNoNewReading() throws {
+@MainActor @Test func slidesWithTheirOwnTextAreNotReadAndTapeNeedsNoNewReading() throws {
+  wakePDFKit()
   let data = try pdf([("Slide", CGPoint(x: 40, y: 250))])
   var page = try #require(try PageRenderer.importPDF(data).first)
   page.backgroundPDF = "slides.pdf"
