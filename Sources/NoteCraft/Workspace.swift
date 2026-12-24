@@ -390,6 +390,8 @@ struct Workspace: View {
             ScrollView(.horizontal, showsIndicators: false) { contextualToolBar(key).padding(.horizontal, 8) }
           }
         }.equatable().padding(.top, 8)
+          // Over the page, not over the first thumbnail or the outline.
+          .padding(.leading, thumbnails && !narrow ? Self.sidebarWidth : 0)
       }
       .overlay(alignment: .bottom) {
         if pagePullProgress > 0 {
@@ -1405,9 +1407,10 @@ struct Workspace: View {
             }
         }
       }.padding(20)
-    }.frame(width: 160).background(Color.theme(.surface))
+    }.frame(width: Self.sidebarWidth).background(Color.theme(.surface))
       .accessibilityIdentifier("pageSidebar")
   }
+  private static let sidebarWidth: CGFloat = 160
   // The page a canvas acts on becomes the current one. Writing on the blank page after the last one
   // makes it a page of the notebook first. False when there is no such page (any more).
   private func reach(_ index: Int) -> Bool {

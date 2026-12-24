@@ -53,7 +53,8 @@ struct PictureCropSheet: View {
         .frame(width: shown.width, height: shown.height)
         .frame(width: geometry.size.width, height: geometry.size.height)
       }
-      .padding(.horizontal, 8)
+      // Room for a finger beside the handles at the edges.
+      .padding(.horizontal, 24)
       HStack {
         Button(tr("Cancel"), action: onCancel)
           .frame(minHeight: 44)
