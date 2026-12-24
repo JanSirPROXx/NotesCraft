@@ -105,9 +105,21 @@ public struct NotebookText: Sendable {
       var backgroundPDF: String?
       var backgroundPage: Int?
     }
+    // A damaged entry is left out, not the notebook.
+    struct Entry: Decodable {
+      var title: String?
+      var page: UUID?
+      private enum Key: CodingKey { case title, page }
+      init(from decoder: Decoder) {
+        let values = try? decoder.container(keyedBy: Key.self)
+        title = try? values?.decode(String.self, forKey: .title)
+        page = try? values?.decode(UUID.self, forKey: .page)
+      }
+    }
     struct Notebook: Decodable {
       var title: String
       var pages: [Page]
+      var outline: [Entry]?
     }
     var version: Int
     var notebook: Notebook
@@ -119,6 +131,11 @@ public struct NotebookText: Sendable {
     title = slim.notebook.title
     let hides = slim.notebook.pages.contains { $0.strokes.contains { $0.tape?.revealed == false } }
     let whole = hides ? try NotebookPackage.notebook(manifest: data).pages : []
+    // The names a person gave to pages: a chapter is found by its title.
+    var titles: [UUID: [String]] = [:]
+    for entry in slim.notebook.outline ?? [] {
+      if let page = entry.page, let title = entry.title { titles[page, default: []].append(title) }
+    }
     pages = slim.notebook.pages.enumerated().map { index, page in
       var covered: NoteCraftCore.Page?
       if page.strokes.contains(where: { $0.tape?.revealed == false }), whole.indices.contains(index) {
@@ -130,8 +147,9 @@ public struct NotebookText: Sendable {
       } else {
         typed = page.texts.sorted { $0.origin.y < $1.origin.y }.map(\.text).joined(separator: "\n")
       }
+      let named = (titles[page.id] ?? []).filter { !typed.contains($0) }
       return Page(
-        id: page.id, typed: typed, pdf: page.backgroundPDF, pdfPage: page.backgroundPage ?? 0, covered: covered)
+        id: page.id, typed: (named + [typed]).joined(separator: "\n"), pdf: page.backgroundPDF, pdfPage: page.backgroundPage ?? 0, covered: covered)
     }
   }
 }

@@ -179,3 +179,26 @@ private let stamp = LibraryStamp(modified: Date(timeIntervalSinceReferenceDate: 
   print("TIMING library text, 2000 documents: first \(first), next \(best)")
   #expect(best < .seconds(1))
 }
+
+@Test func aPageIsFoundByItsTitleInTheOutlineAndADamagedEntryIsLeftOut() throws {
+  var notebook = Notebook(title: "Bio", pages: [Page(), Page()])
+  notebook.pages[1].texts = [TextBox(origin: Point(0, 0), text: "Kapitel 2\nLicht und Farbe")]
+  notebook.outline = [
+    OutlineEntry(title: "Zellatmung", page: notebook.pages[0].id),
+    OutlineEntry(title: "Kapitel 2", page: notebook.pages[1].id),
+  ]
+  let data = try NotebookPackage(notebook: notebook).manifestData()
+  let text = try NotebookText(manifest: data)
+  #expect(text.pages[0].typed.contains("Zellatmung"))
+  #expect(text.pages[1].typed == "Kapitel 2\nLicht und Farbe", "a title that is on the page is not doubled")
+
+  var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+  var inner = try #require(json["notebook"] as? [String: Any])
+  var entries = try #require(inner["outline"] as? [Any])
+  entries.append(["title": 7, "page": "nothing"])
+  entries.append("text")
+  inner["outline"] = entries
+  json["notebook"] = inner
+  let damaged = try NotebookText(manifest: JSONSerialization.data(withJSONObject: json))
+  #expect(damaged.pages.count == 2 && damaged.pages[0].typed.contains("Zellatmung"))
+}

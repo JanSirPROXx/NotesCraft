@@ -203,14 +203,16 @@ enum StudyTiming {
       return formatter.localizedString(from: DateComponents(day: days))
     }
     let formatter = DateComponentsFormatter()
-    formatter.unitsStyle = .abbreviated
+    formatter.unitsStyle = .short
     formatter.maximumUnitCount = 1
-    if interval < 3600 {
-      formatter.allowedUnits = [.minute]
-      return formatter.string(from: max(60, interval)) ?? ""
-    }
-    formatter.allowedUnits = [.hour]
-    return formatter.string(from: max(3600, interval.rounded(.down))) ?? ""
+    formatter.allowedUnits = interval < 3570 ? [.minute] : [.hour]
+    return formatter.string(from: whole(interval)) ?? ""
+  }
+
+  // The nearest whole minute or hour, at least one: ten minutes that began a moment ago are not nine.
+  private static func whole(_ interval: TimeInterval) -> TimeInterval {
+    let unit: TimeInterval = interval < 3570 ? 60 : 3600
+    return max(1, (interval / unit).rounded()) * unit
   }
 
   // "tomorrow", "in 4 days", "in 10 min": for a sentence about the next card.
@@ -218,7 +220,8 @@ enum StudyTiming {
     let formatter = RelativeDateTimeFormatter()
     formatter.unitsStyle = .full
     formatter.dateTimeStyle = .numeric
-    return formatter.localizedString(for: due, relativeTo: now)
+    let interval = due.timeIntervalSince(now)
+    return formatter.localizedString(fromTimeInterval: interval < 86_400 ? whole(interval) : interval)
   }
 }
 

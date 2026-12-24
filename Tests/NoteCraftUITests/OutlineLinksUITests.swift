@@ -33,6 +33,8 @@ final class OutlineLinksUITests: XCTestCase {
     app.buttons["Pages"].tap()
     let entry = app.buttons["outlineSidebarEntry"].firstMatch
     XCTAssertTrue(entry.waitForExistence(timeout: 10), "the outline entry is in the page sidebar")
+    // Once the page has taken the width that the sidebar leaves.
+    sleep(1)
     keep("outline-sidebar")
     entry.tap()
 

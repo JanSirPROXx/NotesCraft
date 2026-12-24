@@ -949,7 +949,8 @@ struct Workspace: View {
       Button {
         quickOpen = true
       } label: {
-        Symbol("magnifyingglass").font(.theme(17)).frame(width: 44, height: 40)
+        // Not the plain glass: that one is the search in this document, right below.
+        Symbol("doc.text.magnifyingglass").font(.theme(17)).frame(width: 44, height: 40)
           .contentShape(Rectangle())
       }.buttonStyle(.plain).accessibilityLabel("Open quickly")
         .accessibilityIdentifier("openQuicklyButton").disabled(vault?.root == nil)
