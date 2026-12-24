@@ -45,6 +45,10 @@ public struct AppLockPolicy: Equatable, Sendable {
   // Whether the cover must be on the screen now.
   public var covering: Bool { enabled && (locked || away) }
 
+  // The same for one window. With several, one can leave the screen while the app goes on in another:
+  // its picture in the app switcher must not show the notes either.
+  public func covers(windowInFront: Bool) -> Bool { covering || (enabled && !windowInFront) }
+
   public mutating func setEnabled(_ on: Bool) {
     enabled = on
     if !on {

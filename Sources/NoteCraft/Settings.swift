@@ -137,6 +137,7 @@ extension InkTool {
     case .text: "textformat"
     case .calculator: "plus.forwardslash.minus"
     case .readOnly: "hand.draw"
+    case .laser: "light.max"
     }
   }
   var title: String {
@@ -152,6 +153,7 @@ extension InkTool {
     case .text: tr("Text")
     case .calculator: tr("Calculator")
     case .readOnly: tr("Read only")
+    case .laser: tr("Laser pointer")
     }
   }
 }

@@ -57,8 +57,12 @@ import SwiftUI
   // With the tape tool: the pattern of a new strip, and whether a drag lays it straight.
   var tapePattern: TapePattern = .stripes
   var straightTape = true
+  // The laser pointer's colour: a light on the paper, never stored.
+  var laserColor = InkColor.red
 }
 extension CanvasConfiguration {
+  // Drawing by hand runs along the ruler; a shape that is dragged open has no line to lay on it.
+  var followsRuler: Bool { tool.isSteadied || (tool == .shapes && shapePreset == nil) }
   // Whether two configurations draw and behave alike: every value is equal and the same optional
   // callbacks are there. The callbacks themselves cannot be compared; the owner makes them from the
   // same state, which these values describe. The notebook view does not update a page whose
@@ -77,7 +81,7 @@ extension CanvasConfiguration {
       && straightHighlight == other.straightHighlight
       && calculator == other.calculator && calculatorActivities == other.calculatorActivities
       && tapePattern == other.tapePattern && straightTape == other.straightTape
-      && callbacks == other.callbacks
+      && laserColor == other.laserColor && callbacks == other.callbacks
   }
   // Which optional callbacks are set.
   private var callbacks: [Bool] {
@@ -95,7 +99,7 @@ extension CanvasConfiguration {
     "horizontalPages", "holdToShape", "scribblePreview", "gpuInk", "eraserMode", "highlighterOnly",
     "searchHighlights", "tip", "stabilization", "shapePreset", "fillShapes", "shapeFillOpacity", "snapShapes",
     "straightHighlight", "calculator", "calculatorActivities",
-    "tapePattern", "straightTape", "onViewportChange", "onTranslateSelection",
+    "tapePattern", "straightTape", "laserColor", "onViewportChange", "onTranslateSelection",
     "onTransformSelection", "onSelectionMenu", "onLongPress", "onLoopHold", "onSelectObject",
     "onTouchDown", "onPencilDetected", "onPencilAction", "onAppendPage", "onPagePull",
     "onScrollActivity",
@@ -618,6 +622,16 @@ enum PencilAction {
     private weak var observedScroll: UIScrollView?
     // Pencil hover and pointers show the eraser's reach before anything is touched.
     @objc func hover(_ recognizer: UIHoverGestureRecognizer) {
+      if configuration?.tool == .laser {
+        guard activeTouch == nil else { return }
+        switch recognizer.state {
+        case .began, .changed:
+          laserHover(at: convert(recognizer.location(in: self), to: nil))
+        default:
+          laserHover(at: nil)
+        }
+        return
+      }
       guard configuration?.tool == .eraser, activeTouch == nil else { return }
       switch recognizer.state {
       case .began, .changed:
@@ -684,7 +698,10 @@ enum PencilAction {
       // A finger never inks while Pencil-only is on, but it must still operate objects:
       // tapping images/text/elements and dragging an existing lasso selection.
       guard activeTouch == nil,
-        let touch = touches.first(where: { Self.isFingerLike($0) && !PalmGuard.shared.isHand($0) })
+        let touch = touches.first(where: {
+          Self.isFingerLike($0) && !PalmGuard.shared.isHand($0)
+            && RulerController.of(window)?.covers(windowPoint: $0.location(in: nil)) != true
+        })
       else { return }
       let operatesObjects =
         [.readOnly, .image, .text, .elements].contains(configuration.tool)
@@ -723,8 +740,15 @@ enum PencilAction {
       }
       activeTouch = touch
       InkActivity.shared.began()
+      if let configuration, configuration.followsRuler {
+        input.snapLine = rulerEdge(beside: touch)
+      }
       append(touch)
       guard let configuration else { return }
+      if configuration.tool == .laser {
+        laserBegan(touch, configuration)
+        return
+      }
       if configuration.tool == .pen { invalidateInk() }
       // A finger that grabbed a selection handle must move it instead of scrolling the page.
       if input.moveStart != nil, !pencil { configureScrolling() }
@@ -754,6 +778,10 @@ enum PencilAction {
       // A finger that spreads into the heel of a hand was the hand all along.
       if touch.type != .pencil, PalmGuard.shared.isHand(touch) {
         cancelActiveTouch()
+        return
+      }
+      if configuration?.tool == .laser {
+        laserMoved(touch, with: event)
         return
       }
       appendAll(of: touch, with: event)
@@ -794,6 +822,7 @@ enum PencilAction {
       // A quick tick can be over within one frame: what lies between its two ends then comes with
       // the last event.
       appendAll(of: touch, with: event)
+      if configuration?.tool == .laser { laserMoved(touch, with: event) }
       if touch.type == .pencil { InkLog.shared.tally.finished += 1 }
       finishStroke()
       configureScrolling()
@@ -807,6 +836,13 @@ enum PencilAction {
     // Commits what is on the paper and leaves the canvas ready for the next touch.
     private func finishStroke() {
       InkActivity.shared.ended()
+      if configuration?.tool == .laser {
+        // The laser leaves nothing on the paper, so there is nothing to repaint.
+        finish()
+        endLaser()
+        activeTouch = nil
+        return
+      }
       // Measured before `finish` empties the samples. The committed stroke is drawn into the page
       // cache by the model update, which repaints the same box; this covers the moment before.
       var inkRect: CGRect?
@@ -853,6 +889,12 @@ enum PencilAction {
     }
     private func dropStroke() {
       InkActivity.shared.ended()
+      if configuration?.tool == .laser {
+        resetInput()
+        endLaser()
+        activeTouch = nil
+        return
+      }
       // What the eraser already wiped from the screen has to stay gone; dropping the gesture would
       // bring the ink back as soon as the page is redrawn.
       if configuration?.tool == .eraser, input.moveStart == nil, !samples.isEmpty {
@@ -1277,12 +1319,13 @@ enum PencilAction {
     // The system's prediction of where the tip is heading, passed through a copy of the live filter
     // so it continues the filtered line instead of starting from the raw tip.
     private func smoothedPrediction(from touches: [UITouch]) -> [Sample] {
-      var filter = configuration?.tool == .pen ? input.smoother : nil
+      var filter = configuration?.tool.isSteadied == true ? input.smoother : nil
       return touches.map { touch in
         var predicted = sample(touch)
         if filter != nil {
           predicted.point = filter?.advance(predicted.point, at: touch.timestamp) ?? predicted.point
         }
+        if let edge = input.snapLine { predicted.point = edge.project(predicted.point) }
         return predicted
       }
     }
@@ -1351,6 +1394,8 @@ enum PencilAction {
   // Samples whose force and tilt are still estimates; see `PendingEstimates`.
   var estimates = PendingEstimates()
   var lastRaw: Point?
+  // The ruler's long edge a stroke runs along, in document points; set when the stroke starts beside it.
+  var snapLine: RulerEdge?
   // The page with the eraser path applied so far; each new sample only erases incrementally.
   var eraseSession: EraseSession?
   var eraseDirty = CGRect.null
@@ -1598,6 +1643,8 @@ extension DrawingView {
     setNeedsDisplay(dirty.isNull ? bounds : dirty.insetBy(dx: -2, dy: -2).intersection(bounds))
   }
   func invalidateInk() {
+    // The laser pointer lives in the window overlay: no page or tile is repainted for it.
+    if configuration?.tool == .laser { return }
     if configuration?.tool == .eraser, input.moveStart == nil {
       invalidateEraser()
       return
@@ -1733,6 +1780,7 @@ extension DrawingView {
     input.smoother = nil
     input.estimates.removeAll()
     input.lastRaw = nil
+    input.snapLine = nil
     input.holdTask?.cancel()
     input.holdTask = nil
     input.holdDeadline = nil
@@ -2019,7 +2067,7 @@ extension DrawingView {
     // The pen path is steadied with a filter that trails the tip by a fraction of a point at the
     // default setting; the true end point is restored in finish() so the stroke still lands where
     // the tip lifted.
-    if configuration.tool == .pen {
+    if configuration.tool.isSteadied {
       if input.smoother == nil {
         let viewScale =
           configuration.viewport?.scale ?? bounds.width / configuration.page.dimensions.x
@@ -2029,6 +2077,7 @@ extension DrawingView {
       }
       sample.point = input.smoother?.advance(sample.point, at: time) ?? sample.point
     }
+    if let edge = input.snapLine { sample.point = edge.project(sample.point) }
     samples.append(sample)
     if let model = configuration.widthModel {
       input.inkWidths.append(sample, base: configuration.width, model: model)
@@ -2457,10 +2506,66 @@ extension DrawingView {
       false
     #endif
   }
+#if os(iOS)
+  // Window coordinates ↔ document points, for the ruler: the page's own transform takes care of
+  // the zoom and of a page that is scrolled.
+  func windowPointsPerDocumentPoint() -> Double {
+    let a = convert(viewPoint(Point(0, 0)), to: nil)
+    let b = convert(viewPoint(Point(1, 0)), to: nil)
+    return max(0.0001, hypot(b.x - a.x, b.y - a.y))
+  }
+  func documentPoint(fromWindow point: CGPoint) -> Point {
+    let v = convert(point, from: nil)
+    if let viewport = configuration?.viewport {
+      return viewport.documentPoint(Point(Double(v.x), Double(v.y)))
+    }
+    let scale = bounds.width / max(1, configuration?.page.dimensions.x ?? 1)
+    return Point(Double(v.x) / scale, Double(v.y) / scale)
+  }
+  // The ruler's edge a stroke starting at this touch runs along, in document points.
+  private func rulerEdge(beside touch: UITouch) -> RulerEdge? {
+    let point = convert(touch.location(in: self), to: nil)
+    guard let edge = RulerController.of(window)?.snapEdge(nearWindowPoint: point) else { return nil }
+    return RulerEdge(
+      documentPoint(fromWindow: CGPoint(x: edge.a.x, y: edge.a.y)),
+      documentPoint(fromWindow: CGPoint(x: edge.b.x, y: edge.b.y)))
+  }
+  // The laser pointer: the touch is followed in window coordinates by the overlay; nothing is
+  // recorded as a stroke. `start` and `finishStroke` count the touch as any other, so Settings sees it.
+  private func laserBegan(_ touch: UITouch, _ configuration: CanvasConfiguration) {
+    guard let window else { return }
+    let point = convert(touch.location(in: self), to: nil)
+    LaserPointerView.overlay(in: window).begin(at: point, color: configuration.laserColor)
+  }
+  private func laserMoved(_ touch: UITouch, with event: UIEvent?) {
+    guard let window else { return }
+    let collected = event?.coalescedTouches(for: touch) ?? []
+    let points = (collected.isEmpty ? [touch] : collected).map {
+      convert($0.location(in: self), to: nil)
+    }
+    let predicted = event?.predictedTouches(for: touch)?.last.map {
+      convert($0.location(in: self), to: nil)
+    }
+    LaserPointerView.overlay(in: window).move(to: points, predicted: predicted)
+  }
+  private func laserHover(at point: CGPoint?) {
+    guard let window, configuration?.tool == .laser else { return }
+    LaserPointerView.overlay(in: window).hover(at: point)
+  }
+  private func endLaser() {
+    window.map { LaserPointerView.overlay(in: $0).end() }
+  }
+#else
+  private func endLaser() {}
+#endif
+
   fileprivate func rawInk(_ configuration: CanvasConfiguration) -> Stroke {
     var ink = samples
-    if configuration.tool == .pen, let raw = input.lastRaw, let last = ink.last, raw != last.point {
-      ink.append(Sample(point: raw, pressure: last.pressure, altitude: last.altitude))
+    if configuration.tool.isSteadied, let raw = input.lastRaw, let last = ink.last,
+      raw != last.point
+    {
+      let end = input.snapLine?.project(raw) ?? raw
+      ink.append(Sample(point: end, pressure: last.pressure, altitude: last.altitude))
     }
     return Stroke(
       samples: ink, color: configuration.color, width: configuration.width,
@@ -2585,6 +2690,7 @@ extension DrawingView {
         configuration.onTap(first.point)
       }
     case .eraser, .lasso: configuration.onGesture(samples.map(\.point))
+    case .laser: break
     case .text, .image, .elements: configuration.onTap(first.point)
     case .readOnly:
       if let last = samples.last, first.point.distance(to: last.point) < 5 {

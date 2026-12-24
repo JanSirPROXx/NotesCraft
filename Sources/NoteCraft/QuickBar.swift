@@ -46,6 +46,8 @@ extension InkColor {
 
 enum QuickPalette {
   static let quick: [InkColor] = [.ink, .blue, .red, .green, .yellow]
+  // The laser pointer's colours: a few bright lights that read on any paper.
+  static let laser: [InkColor] = ["#FF3B30", "#30D158", "#0A84FF"].compactMap { InkColor(hex: $0) }
   static let full: [InkColor] = [
     "#1F2B3D", "#000000", "#6B7280", "#9CA3AF", "#FFFFFF", "#7C3AED",
     "#2563EB", "#0EA5E9", "#14B8A6", "#16A34A", "#84CC16", "#FACC15",
@@ -261,6 +263,7 @@ struct PenTipSettings: View {
   @Binding var sharpness: Double
   @Binding var pressure: Double
   @Binding var flatness: Double
+  @Binding var varyWithSpeed: Bool
   var color: InkColor
   var width: Double
   @State private var draftTip = PenTip.standard
@@ -273,11 +276,16 @@ struct PenTipSettings: View {
       DraftSlider(
         title: "Tip flatness", value: $flatness,
         display: { $0 < 0.02 ? tr("Round") : "\(Int(($0 * 100).rounded()))%" })
+      Toggle("Thickness by speed", isOn: $varyWithSpeed)
     }
-    .onAppear { draftTip = PenTip(sharpness: sharpness, pressure: pressure, flatness: flatness) }
+    .onAppear {
+      draftTip = PenTip(sharpness: sharpness, pressure: pressure, flatness: flatness)
+      draftTip.varyWithSpeed = varyWithSpeed ? nil : false
+    }
     .onChange(of: sharpness) { draftTip.sharpness = sharpness }
     .onChange(of: pressure) { draftTip.pressure = pressure }
     .onChange(of: flatness) { draftTip.flatness = flatness }
+    .onChange(of: varyWithSpeed) { draftTip.varyWithSpeed = varyWithSpeed ? nil : false }
   }
 }
 
