@@ -2384,69 +2384,12 @@ struct Workspace: View {
   // With a target the copy is centred there (long press); without one it lands slightly offset
   // from the original so a duplicate is visible.
   private func paste(at target: Point? = nil) {
+    let clip = PageClip(
+      strokes: clipboard, images: clipboardImages, texts: clipboardTexts, notes: clipboardNotes)
     var pasted: Set<UUID> = []
-    var dx = 20.0
-    var dy = 20.0
-    if let target {
-      let bounds =
-        clipboard.map(\.bounds) + clipboardImages.map(\.bounds) + clipboardTexts.map(\.bounds)
-      if let minX = bounds.map(\.x).min(), let minY = bounds.map(\.y).min() {
-        let maxX = bounds.map { $0.x + $0.width }.max() ?? minX
-        let maxY = bounds.map { $0.y + $0.height }.max() ?? minY
-        dx = target.x - (minX + maxX) / 2
-        dy = target.y - (minY + maxY) / 2
-      }
-    }
-    edit { p in
-      p.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
-      // What was written on a note is pasted as the page's own: the note it was on stays where it was.
-      // Notes are copied as new notes, and what was written on them points to the new ones.
-      var noteMap: [UUID: UUID] = [:]
-      let newNotes: [StickyNote] = clipboardNotes.map {
-        var note = $0
-        let fresh = UUID()
-        noteMap[$0.id] = fresh
-        note.id = fresh
-        note.frame.x += dx
-        note.frame.y += dy
-        pasted.insert(fresh)
-        return note
-      }
-      if !newNotes.isEmpty {
-        p.notebook.pages[activePage].notes = (p.notebook.pages[activePage].notes ?? []) + newNotes
-      }
-      p.notebook.pages[activePage].strokes += clipboard.map {
-        var s = $0
-        s.id = UUID()
-        s.note = s.note.flatMap { noteMap[$0] }
-        s.samples = s.samples.map {
-          var sample = $0
-          sample.point.x += dx
-          sample.point.y += dy
-          return sample
-        }
-        s.shape?.center.x += dx
-        s.shape?.center.y += dy
-        pasted.insert(s.id)
-        return s
-      }
-      p.notebook.pages[activePage].images += clipboardImages.map {
-        var image = $0
-        image.id = UUID()
-        image.frame.x += dx
-        image.frame.y += dy
-        pasted.insert(image.id)
-        return image
-      }
-      p.notebook.pages[activePage].texts += clipboardTexts.map {
-        var text = $0
-        text.id = UUID()
-        text.note = text.note.flatMap { noteMap[$0] }
-        text.origin.x += dx
-        text.origin.y += dy
-        pasted.insert(text.id)
-        return text
-      }
+    edit { package in
+      package.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
+      pasted = package.notebook.pages[activePage].paste(clip, at: target)
     }
     // The pasted copy is what the next drag should move.
     selection = pasted

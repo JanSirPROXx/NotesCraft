@@ -306,3 +306,44 @@ private func pdf(_ words: [(text: String, at: CGPoint)], rotation: Int = 0) thro
   strip.tape?.revealed = true
   #expect(HandwritingIndex.ReadPage.make(strokes: [written, strip], parts: parts).page.reading.lines == [[word]])
 }
+
+// What was cropped away must not leave the notebook in a PDF somebody else gets.
+@MainActor @Test(arguments: [false, true]) func aPDFHoldsOnlyTheShownPartOfACroppedPicture(flattened: Bool) throws {
+  let context = try #require(
+    CGContext(
+      data: nil, width: 400, height: 200, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+  let data = NSMutableData()
+  let file = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+  CGImageDestinationAddImage(file, try #require(context.makeImage()), nil)
+  #expect(CGImageDestinationFinalize(file))
+  var picture = PageAsset(filename: "a.image", frame: Rect(x: 100, y: 100, width: 400, height: 200))
+  picture.crop(to: Rect(x: 0.75, y: 0, width: 0.25, height: 1))
+  var page = Page(paper: Paper(pattern: .blank))
+  page.images = [picture]
+  let package = NotebookPackage(notebook: Notebook(pages: [page]), assets: ["a.image": data as Data])
+  let pdf = try PDFEditor.export(package, flattened: flattened)
+  let document = try #require(CGDataProvider(data: pdf as CFData).flatMap { CGPDFDocument($0) })
+  var widths: [Int] = []
+  func collect(_ resources: CGPDFDictionaryRef, depth: Int = 0) {
+    var objects: CGPDFDictionaryRef?
+    guard depth < 4, CGPDFDictionaryGetDictionary(resources, "XObject", &objects), let objects else { return }
+    var streams: [CGPDFStreamRef] = []
+    CGPDFDictionaryApplyBlock(objects, { _, object, _ in
+      var stream: CGPDFStreamRef?
+      if CGPDFObjectGetValue(object, .stream, &stream), let stream { streams.append(stream) }
+      return true
+    }, nil)
+    for stream in streams {
+      guard let dictionary = CGPDFStreamGetDictionary(stream) else { continue }
+      var width: CGPDFInteger = 0
+      var inner: CGPDFDictionaryRef?
+      if CGPDFDictionaryGetInteger(dictionary, "Width", &width) { widths.append(width) }
+      if CGPDFDictionaryGetDictionary(dictionary, "Resources", &inner), let inner { collect(inner, depth: depth + 1) }
+    }
+  }
+  let sheet = try #require(document.page(at: 1)?.dictionary)
+  var resources: CGPDFDictionaryRef?
+  if CGPDFDictionaryGetDictionary(sheet, "Resources", &resources), let resources { collect(resources) }
+  #expect(widths == [100], "a quarter of 400 pixels: \(widths)")
+}

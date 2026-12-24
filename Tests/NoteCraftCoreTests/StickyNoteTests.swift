@@ -286,3 +286,39 @@ private func pageWithNote() -> (Page, StickyNote, Stroke, Stroke, TextBox) {
     #expect(frame.x >= 0 && frame.y >= 0 && frame.x + frame.width <= size.x && frame.y + frame.height <= size.y)
   }
 }
+
+private func line(from a: Point, to b: Point) -> Stroke { Stroke(samples: [Sample(point: a), Sample(point: b)], width: 2) }
+
+@Test func aCopiedNoteIsPastedWithItsWritingWhereItWasTapped() throws {
+  var page = Page()
+  let note = StickyNote(frame: Rect(x: 100, y: 100, width: 100, height: 100))
+  page.addNote(note)
+  page.write([line(from: Point(110, 110), to: Point(130, 110))])
+  let ids = Set([note.id]).union(InkGestures.writingOf(notes: [note.id], in: page))
+  let clip = PageClip(strokes: page.strokes.filter { ids.contains($0.id) }, notes: page.notes ?? [])
+  let pasted = page.paste(clip, at: Point(400, 500))
+  #expect(pasted.count == 2 && pasted.isDisjoint(with: ids))
+  let copy = try #require(page.notes?.last)
+  #expect(copy.frame == Rect(x: 350, y: 450, width: 100, height: 100), "the paper is centred, not its writing")
+  let writing = page.contents(of: copy.id).strokes
+  #expect(writing.count == 1 && writing.first?.samples.first?.point == Point(360, 460))
+  #expect(page.contents(of: note.id).strokes.count == 1, "the original keeps its own")
+}
+
+@Test func inkPastedOnAnOpenNoteBelongsToItAndInkCopiedFromANoteDoesNotGoBackThere() throws {
+  var page = Page()
+  let note = StickyNote(frame: Rect(x: 100, y: 100, width: 100, height: 100))
+  page.addNote(note)
+  page.write([line(from: Point(110, 110), to: Point(130, 110))])
+  let clip = PageClip(strokes: page.strokes)
+  page.paste(clip, at: Point(400, 500))
+  #expect(page.strokes.last?.note == nil, "on the page it is the page's own")
+  page.paste(clip, at: Point(150, 150))
+  #expect(page.strokes.last?.note == note.id, "its paper would cover it otherwise")
+  #expect(page.coveredStrokeIDs.isEmpty)
+
+  var package = NotebookPackage(notebook: Notebook(pages: [page]))
+  let element = try ElementClip.capture(title: "Word", page: page, ids: [page.strokes[0].id], assets: [:])
+  try element.insert(into: &package, pageIndex: 0, at: Point(400, 700))
+  #expect(package.notebook.pages[0].strokes.last?.note == nil)
+}
