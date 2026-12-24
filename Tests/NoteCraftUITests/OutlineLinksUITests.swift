@@ -33,6 +33,17 @@ final class OutlineLinksUITests: XCTestCase {
     app.buttons["Pages"].tap()
     let entry = app.buttons["outlineSidebarEntry"].firstMatch
     XCTAssertTrue(entry.waitForExistence(timeout: 10), "the outline entry is in the page sidebar")
+    // The page takes the width that the sidebar leaves; nothing of it is out of reach on the right.
+    let window = app.windows.firstMatch.frame
+    let canvas = app.descendants(matching: .any)["drawingCanvas"].firstMatch
+    let sidebar = app.descendants(matching: .any)["pageSidebar"].firstMatch
+    if window.width > 700 {
+      let fits = NSPredicate { _, _ in
+        canvas.frame.maxX <= window.maxX + 1 && canvas.frame.minX >= sidebar.frame.minX + 159
+      }
+      wait(for: [expectation(for: fits, evaluatedWith: nil)], timeout: 5)
+    }
+    sleep(1)
     keep("outline-sidebar")
     entry.tap()
 

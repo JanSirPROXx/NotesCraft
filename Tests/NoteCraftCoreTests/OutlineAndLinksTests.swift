@@ -229,3 +229,30 @@ private func entry(_ title: String, _ page: UUID, _ level: Int = 0) -> OutlineEn
   notebook.keepOutlineAndLinksConsistent(editedPage: 1)
   #expect(notebook.pages[1].links == nil)
 }
+
+// The eraser takes a corner of a word that has a link: the link stays on what is left, also for a word that was
+// cut twice, and is gone with the last piece.
+@Test func aLinkStaysOnWhatTheEraserLeavesOfItsWord() {
+  let word = Stroke(samples: (0...20).map { Sample(point: Point(Double($0) * 10, 50)) }, width: 2)
+  let other = Stroke(samples: (0...20).map { Sample(point: Point(Double($0) * 10, 90)) }, width: 2)
+  var notebook = Notebook(title: "t")
+  notebook.pages[0].strokes = [word, other]
+  notebook.pages[0].links = [PageLink(anchors: [word.id], target: .web("https://example.org"))]
+  func erase(_ from: Point, _ to: Point) {
+    let before = notebook.pages[0].strokes
+    let after = Editing.erase(
+      strokes: before, along: [from, to], radius: 8, mode: .precision, highlighterOnly: false)
+    notebook.pages[0].strokes = after
+    notebook.pages[0].carryLinks(StrokePieces(from: before, to: after))
+    notebook.keepOutlineAndLinksConsistent(editedPage: 0)
+  }
+  erase(Point(63, 40), Point(63, 100))
+  let pieces = notebook.pages[0].strokes.filter { $0.samples[0].point.y == 50 }.map(\.id)
+  #expect(pieces.count == 2)
+  #expect(Set(notebook.pages[0].links?.first?.anchors ?? []) == Set(pieces), "not on the other word")
+  erase(Point(140, 45), Point(140, 55))
+  #expect(notebook.pages[0].links?.first?.anchors.count == 3)
+  notebook.pages[0].strokes.removeAll { $0.samples[0].point.y == 50 }
+  notebook.keepOutlineAndLinksConsistent(editedPage: 0)
+  #expect(notebook.pages[0].links == nil)
+}

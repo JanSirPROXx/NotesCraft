@@ -124,7 +124,6 @@ struct Workspace: View {
   @State private var templateSheet = false
   @State private var quickOpen = false
   @State private var linkEdit: LinkEdit?
-  @State private var linkReturn: LinkReturn?
   @State private var saveTemplateSheet = false
   @State private var cameraSheet = false
   @State private var paperSheet = false
@@ -142,6 +141,7 @@ struct Workspace: View {
   // nil offers the notebook's title (the screenshot's name); a PDF export names the page it holds.
   @State private var exportName: String?
   @State private var exportSheet = false
+  @State private var studySheet = false
   // Convert to text (Selection) and the text of the page or notebook (⋯ menu), see HandwritingConvert.swift.
   @State private var convertRequest: ConvertRequest?
   @State private var transcriptRequest: TranscriptExport.Request?
@@ -389,6 +389,8 @@ struct Workspace: View {
             ScrollView(.horizontal, showsIndicators: false) { contextualToolBar(key).padding(.horizontal, 8) }
           }
         }.equatable().padding(.top, 8)
+          // Over the page, not over the first thumbnail or the outline.
+          .padding(.leading, thumbnails && !narrow ? Self.sidebarWidth : 0)
       }
       .overlay(alignment: .bottom) {
         if pagePullProgress > 0 {
@@ -541,6 +543,19 @@ struct Workspace: View {
   var body: some View {
     syncedContent
     .sheet(isPresented: $appSettings) { SettingsView(vault: vault) }
+    .sheet(isPresented: $studySheet) {
+      let storage = vault?.activeStorageID?.uuidString
+      let source = StudySource(
+        notebook: notebook, assets: document.package.assets,
+        path: (vault?.active?.url).map { StudyPath.relative($0, root: vault?.root) } ?? notebook.title,
+        storage: storage,
+        isGone: StudySource.gone(
+          root: vault?.root, storage: storage,
+          storages: Set((vault?.storages ?? []).map { $0.id.uuidString })))
+      StudySheet(title: "Study") { cramming in
+        await StudySession.make(source, cramming: cramming, store: StudyIndex.shared.store)
+      }
+    }
     .sheet(item: $replaySource) { source in
       InkReplaySheet(page: source.page, assets: source.assets)
     }
@@ -773,6 +788,8 @@ struct Workspace: View {
       Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
         saveTemplateSheet = true
       }.disabled(vault == nil)
+      Button("Study", systemImage: Icon.name("rectangle.on.rectangle.angled")) { studySheet = true }
+        .accessibilityIdentifier("studyMenu")
       Divider()
       Button("Import PDF", systemImage: Icon.name("doc")) {
         importType = .pdf
@@ -932,7 +949,8 @@ struct Workspace: View {
       Button {
         quickOpen = true
       } label: {
-        Symbol("magnifyingglass").font(.theme(17)).frame(width: 44, height: 40)
+        // Not the plain glass: that one is the search in this document, right below.
+        Symbol("doc.text.magnifyingglass").font(.theme(17)).frame(width: 44, height: 40)
           .contentShape(Rectangle())
       }.buttonStyle(.plain).accessibilityLabel("Open quickly")
         .accessibilityIdentifier("openQuicklyButton").disabled(vault?.root == nil)
@@ -1389,9 +1407,10 @@ struct Workspace: View {
             }
         }
       }.padding(20)
-    }.frame(width: 160).background(Color.theme(.surface))
+    }.frame(width: Self.sidebarWidth).background(Color.theme(.surface))
       .accessibilityIdentifier("pageSidebar")
   }
+  private static let sidebarWidth: CGFloat = 160
   // The page a canvas acts on becomes the current one. Writing on the blank page after the last one
   // makes it a page of the notebook first. False when there is no such page (any more).
   private func reach(_ index: Int) -> Bool {
@@ -1460,10 +1479,22 @@ struct Workspace: View {
           guard reach(index) else { return }
           if tool == .eraser {
             edit { package in
-              package.notebook.pages[index].strokes = Editing.erase(
-                strokes: package.notebook.pages[index].strokes, along: points,
+              let before = package.notebook.pages[index].strokes
+              let after = Editing.erase(
+                strokes: before, along: points,
                 radius: max(8, width), mode: eraserMode, highlighterOnly: highlighterOnly,
                 covered: package.notebook.pages[index].coveredStrokeIDs)
+              package.notebook.pages[index].strokes = after
+              // Pieces of writing that was recorded still appear at its moment, not from the start, and a link
+              // stays on what is left of its word.
+              if recorder.isActive || package.notebook.recordings?.isEmpty == false
+                || package.notebook.pages[index].links != nil
+              {
+                let cut = StrokePieces(from: before, to: after)
+                package.notebook.pages[index].carryLinks(cut)
+                package.notebook.carryMarks(cut)
+                recorder.noteCut(cut)
+              }
             }
             if autoDeselect { tool = previousTool == .eraser ? .pen : previousTool }
           } else if let tapped = points.first, tapExtent(points) < 10 / viewScale {
@@ -2279,7 +2310,6 @@ struct Workspace: View {
     document.package.notebook.keepOutlineAndLinksConsistent(editedPage: activePage)
     document.package.notebook.revision += 1
   }
-  // An answer whose writing was erased, cut or replaced answers nothing any more.
   // Links: the selection gets a link, or the link it already has is changed.
   private func startLink() {
     let existing = page.links?.first { !Set($0.anchors).isDisjoint(with: selection) }
@@ -2306,40 +2336,23 @@ struct Workspace: View {
         errorMessage = tr("This link goes to a page that is not in this notebook anymore.")
         return
       }
-      linkReturn = .page(activePage)
+      vault?.linkReturn = vault?.active.map { LinkReturn(page: page.id, shownIn: $0.url.vaultPath) }
       activePage = i
     case .web:
       guard let text = target.url, let url = LinkTarget.webURL(from: text) else { return }
       openURL(url)
     case .document:
-      guard let id = target.document, let path = target.path, let root = vault?.root,
-        let current = vault?.active
-      else { return }
-      let origin = VaultEntry(
-        url: current.url, kind: current.entryKind,
-        title: current.url.deletingPathExtension().lastPathComponent, modified: Date())
+      let from = page.id
       Task {
-        let found = await Task.detached(priority: .userInitiated) {
-          QuickFind.resolve(document: id, lastPath: path, root: root)
-        }.value
-        guard let found else {
+        if await vault?.follow(target, from: from) == false {
           errorMessage = tr("The linked document is not in the storage folder anymore.")
-          return
         }
-        linkReturn = .document(origin)
-        await vault?.open(AddressLinks.entry(for: found))
       }
     }
   }
-  private func goBackFromLink() {
-    guard let back = linkReturn else { return }
-    linkReturn = nil
-    switch back {
-    case .page(let i):
-      if notebook.pages.indices.contains(i) { activePage = i }
-    case .document(let entry):
-      Task { await vault?.open(entry) }
-    }
+  private func goBackFromLink() { Task { await vault?.goBackFromLink() } }
+  private var linkReturn: LinkReturn? {
+    vault?.linkReturn.flatMap { $0.shownIn == vault?.active?.url.vaultPath ? $0 : nil }
   }
   // The outline: an empty list is stored as no outline (see OutlineSupport).
   private func outlineEdit(_ change: @escaping OutlineChange) {
@@ -2361,6 +2374,7 @@ struct Workspace: View {
       outlineEdit { Outline.adding($0, page: p.id, title: title, pageOrder: pages.map(\.id)) ?? $0 }
     }
   }
+  // An answer whose writing was erased, cut or replaced answers nothing any more.
   private func dropOrphanedAnswers() {
     for index in document.package.notebook.pages.indices
     where document.package.notebook.pages[index].texts.contains(where: { $0.calculation != nil }) {

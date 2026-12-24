@@ -56,6 +56,9 @@ struct WorkspaceTab: Identifiable, Equatable {
   var savedRevision: UInt64
   var sidecarURL: URL?
   var diskSidecarRevision: UInt64?
+  // The package beside the PDF belongs to the PDF as it was before another application changed it, and holds
+  // something. Before anything is written there it is set aside (`setAsideEarlierPackage`).
+  var earlierPackage = false
   var generation: UInt64 = 0
   var lastSavedGeneration: UInt64 = 0
   var lastFailure: String?
@@ -83,15 +86,14 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
   }
   // A PDF gets its package with the first save. A recording needs it before that: the sound goes there, and a
-  // recording that was cut off is found again by the notebook ID the package keeps.
+  // recording that was cut off is found again by the notebook ID the package keeps. Not while a save runs: that
+  // one writes the package itself, together with a newer PDF.
   func makePackageBesidePDF(with packages: PackageStore) async {
-    // A save that runs now writes the package itself, together with a newer PDF.
-    while saving { try? await Task.sleep(for: .milliseconds(50)) }
     guard entryKind == .pdf, let sidecarURL, let digest = stamp?.digest,
       !FileManager.default.fileExists(atPath: sidecarURL.path)
     else { return }
     var package = document.package
-    package.assets["source.sha256"] = digest
+    package.setPDF(digest)
     do {
       try await packages.save(package, to: sidecarURL, createOnly: true)
       diskSidecarRevision = package.notebook.revision
@@ -123,6 +125,8 @@ struct WorkspaceTab: Identifiable, Equatable {
   var entries: [VaultEntry] = []
   var sessions: [VaultSession] = []
   var activeID: UUID?
+  // The way back from a followed link (the Back pill).
+  var linkReturn: LinkReturn?
   var error: String?
   var busy = false
   var showLibrary = true
@@ -464,7 +468,7 @@ struct WorkspaceTab: Identifiable, Equatable {
           "." + entry.url.lastPathComponent + ".notecraft")
         let cached = try? await packages.read(from: sidecar)
         // The PDF digest prevents a stale editable sidecar from masking edits made by another application.
-        let useCache = cached?.assets["source.sha256"] == snapshot.stamp.digest
+        let useCache = cached?.belongs(toPDF: snapshot.stamp.digest) == true
         let package: NotebookPackage
         if useCache, let cached {
           package = cached
@@ -477,8 +481,18 @@ struct WorkspaceTab: Identifiable, Equatable {
           url: entry.url, kind: .pdf, package: namedPackage, stamp: snapshot.stamp)
         session.sidecarURL = sidecar
         session.diskSidecarRevision = cached?.notebook.revision
-        session.recorder.preparePackage = { [weak session, packages] in
-          await session?.makePackageBesidePDF(with: packages)
+        if !useCache, FileManager.default.fileExists(atPath: sidecar.path) {
+          session.earlierPackage = cached?.notebook.holdsSomething ?? true
+          // Its sound belongs to the notes in it, not to the PDF as it is now.
+          session.recorder.offersLeftovers = !session.earlierPackage
+        }
+        session.recorder.preparePackage = { [weak self, weak session, packages] in
+          guard let session else { return }
+          while session.saving { try? await Task.sleep(for: .milliseconds(50)) }
+          if session.earlierPackage, let kept = try? await self?.setAsideEarlierPackage(of: session) {
+            self?.error = kept
+          }
+          await session.makePackageBesidePDF(with: packages)
         }
       case .markdown:
         let snapshot = try await files.read(entry.url)
@@ -526,6 +540,8 @@ struct WorkspaceTab: Identifiable, Equatable {
       }
       show(session)
       readHandwriting(of: session)
+      // The app ended before the PDF itself was written: this save writes it.
+      if let digest = session.stamp?.digest, session.document.package.isNewer(thanPDF: digest) { changed(session) }
     } catch PackageError.lockedPDF {
       lockedPDF = entry
     } catch { self.error = error.localizedDescription }
@@ -555,13 +571,13 @@ struct WorkspaceTab: Identifiable, Equatable {
       // Existing annotation data remains recoverable by importing it into a notebook.
       let sidecar = await files.sidecar(for: session.url)
       if let previous = try? await packages.read(from: sidecar),
-        previous.assets["source.sha256"] == session.stamp?.digest
+        let digest = session.stamp?.digest, previous.belongs(toPDF: digest)
       {
         package = previous
       }
       package.notebook.id = UUID()
       package.notebook.title = session.title
-      package.assets.removeValue(forKey: "source.sha256")
+      package.setPDF(nil)
       try await packages.save(package, to: destination, createOnly: true)
       await refresh()
       busy = false
@@ -609,12 +625,14 @@ struct WorkspaceTab: Identifiable, Equatable {
     session.saving = true
     session.status = tr("Saving…")
     let generation = session.generation
+    let recordings = session.recorder.awaitingSave
     if session.entryKind != .markdown {
       // Applied to the live document too, so the broken reference stops resurfacing.
       var repaired = session.document.package
       if !repaired.pruneMissingAssets().isEmpty { session.document.package = repaired }
     }
     let snapshot = session.document.package
+    var kept: String?
     do {
       switch session.entryKind {
       case .markdown:
@@ -622,23 +640,29 @@ struct WorkspaceTab: Identifiable, Equatable {
           Data(session.markdown.utf8), to: session.url, expected: session.stamp)
       case .pdf:
         let pdf = try await DocumentRenderWorker.shared.exportPDF(snapshot, yielding: background)
-        session.stamp = try await files.write(pdf, to: session.url, expected: session.stamp)
+        // The package first, and it names both PDFs: the one that is there and the one that comes now. If the
+        // app ends in between, it still belongs to its PDF; the other way round it would be taken for the
+        // package of an older one, and the notes, the tape, the typed text and the recordings would be gone.
+        if session.earlierPackage { kept = try await setAsideEarlierPackage(of: session) }
         if let sidecar = session.sidecarURL {
           var editable = snapshot
-          editable.assets["source.sha256"] = session.stamp!.digest
+          editable.setPDF(await files.stamp(of: pdf).digest, replacing: session.stamp?.digest)
           try await packages.save(
             editable, to: sidecar, expectedRevision: session.diskSidecarRevision)
           session.diskSidecarRevision = editable.notebook.revision
         }
+        session.stamp = try await files.write(pdf, to: session.url, expected: session.stamp)
       default:
         try await packages.save(snapshot, to: session.url, expectedRevision: session.savedRevision)
       }
       session.lastFailure = nil
+      session.recorder.saved(recordings)
       RecoveryCopies.shared.saved(session)
       session.savedRevision = snapshot.notebook.revision
       session.lastSavedGeneration = generation
       session.dirty = session.generation != generation
       session.status = session.dirty ? tr("Unsaved changes") : tr("Saved")
+      if let kept { error = kept }
     } catch {
       session.status = tr("Save failed")
       // What is unsaved is kept outside the memory too, in case the system ends the app before the
@@ -653,6 +677,30 @@ struct WorkspaceTab: Identifiable, Equatable {
       if background { scheduleSave(session) } else { await save(session) }
     }
   }
+  // Another application changed the PDF since it was written on here, so it was read again, and the package beside
+  // it is about to be written anew. The one that is there becomes a notebook of its own next to the PDF: its notes,
+  // tape, typed text and recordings are in no PDF. Returns what to tell the person.
+  private func setAsideEarlierPackage(of session: VaultSession) async throws -> String? {
+    guard session.earlierPackage, let sidecar = session.sidecarURL else { return nil }
+    let name = tr("\(session.title) (earlier notes)")
+    let url = await files.availableURL(
+      in: session.url.deletingLastPathComponent(), title: name, extension: "notecraft")
+    try await files.setAside(sidecar, as: url)
+    session.earlierPackage = false
+    session.diskSidecarRevision = nil
+    session.recorder.offersLeftovers = true
+    if var package = try? await packages.read(from: url) {
+      let revision = package.notebook.revision
+      package.setPDF(nil)
+      package.notebook.title = url.deletingPathExtension().lastPathComponent
+      package.notebook.revision += 1
+      try? await packages.save(package, to: url, expectedRevision: revision)
+    }
+    if showLibrary { await refresh() }
+    return tr(
+      "Another app changed “\(session.title)”. What you had written on it before is kept in “\(url.deletingPathExtension().lastPathComponent)”."
+    )
+  }
   func saveCopy(_ session: VaultSession) async {
     let ext = session.entryKind == .markdown ? session.url.pathExtension : "notecraft"
     let destination = await files.availableURL(
@@ -662,7 +710,11 @@ struct WorkspaceTab: Identifiable, Equatable {
         try await files.write(
           Data(session.markdown.utf8), to: destination, expected: nil, createOnly: true)
       } else {
-        try await packages.save(session.document.package, to: destination)
+        var copy = session.document.package
+        // A document of its own: links and addresses find documents by this id.
+        copy.notebook.id = UUID()
+        copy.setPDF(nil)
+        try await packages.save(copy, to: destination)
         // The copy keeps the audio of the recordings it lists.
         let source = session.packageURL
         try? await Task.detached(priority: .utility) {
@@ -805,6 +857,13 @@ struct WorkspaceTab: Identifiable, Equatable {
     }
     return await LibraryHit.merged(typed, written: written, query: query, titles: titles, modified: modified)
   }
+  // Opens a document at a page of it. When the document does not open, or has no such page, nothing is turned.
+  func open(_ entry: VaultEntry, at place: ([Page]) -> Int?) async {
+    await open(entry)
+    guard let session = sessions.first(where: { $0.url.vaultPath == entry.url.vaultPath }) else { return }
+    let pages = session.document.package.notebook.pages
+    if let index = place(pages), pages.indices.contains(index) { rememberPage(session, index: index) }
+  }
   // Opens what a search of the library found: the document, at the page, with the word marked.
   func open(_ hit: LibraryHit, at page: LibraryHit.Page?, query: String) async {
     guard let root else { return }
@@ -876,6 +935,26 @@ struct WorkspaceTab: Identifiable, Equatable {
               let t = Double(i) / 23
               return Sample(point: Point(90 + Double(letter) * 34 + 26 * t, 200 + 16 * sin(t * 6.28)))
             }, width: 2)
+        }
+      }
+      // Two pages of ink, each with a strip of tape under the line: two cards for the study flow.
+      if !whiteboard && CommandLine.arguments.contains("--ui-test-study") {
+        notebook.pages = (0..<2).map { _ in Page(paper: paper) }
+        for index in notebook.pages.indices {
+          var strokes = (0..<6).map { word in
+            Stroke(
+              samples: (0..<20).map { i in
+                let t = Double(i) / 19
+                return Sample(point: Point(90 + Double(word) * 60 + 40 * t, 200 + 12 * sin(t * 6.28)))
+              }, width: 2)
+          }
+          if let strip = Stroke.tape(
+            along: [Point(80, 260), Point(480, 260)], color: .yellow, width: 40, pattern: .stripes,
+            straight: true)
+          {
+            strokes.append(strip)
+          }
+          notebook.pages[index].strokes = strokes
         }
       }
       // A short word with a ring drawn around it, for the Circle to Lasso flow.

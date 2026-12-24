@@ -8,11 +8,16 @@ import SwiftUI
 typealias OutlineChange = ([OutlineEntry]) -> [OutlineEntry]
 
 enum OutlineSupport {
-  // The title a new entry gets: the first typed line of the page, or "Page N" when the page has no text.
-  // Typed text first. Without it, the top line of the handwriting, if every word of that line was read with
-  // certainty (`reading` is what is not covered by tape). Otherwise "Page N".
+  // The title a new entry gets: typed text first. Without it, the top line of the handwriting (`reading`), if
+  // every word of that line was read with certainty. Otherwise "Page N". What a strip of tape hides is not given
+  // away: the title shows in the sidebar and in an exported PDF.
   static func proposedTitle(for page: Page, number: Int, reading: [[HandwrittenWord]] = []) -> String {
-    let typed = page.texts.sorted { ($0.origin.y, $0.origin.x) < ($1.origin.y, $1.origin.x) }
+    let covers = page.strokes.filter(\.isCover)
+    let reading = HandwritingText.uncovered(reading, under: page.strokes)
+    let typed = page.texts.filter { text in
+      let box = text.layoutBounds
+      return !covers.contains { $0.tapeCovers(Point(box.x + box.width / 2, box.y + box.height / 2)) }
+    }.sorted { ($0.origin.y, $0.origin.x) < ($1.origin.y, $1.origin.x) }
       .map(\.text).first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     if typed == nil, let top = reading.first, !top.isEmpty, top.allSatisfy(\.sure) {
       return Outline.proposedTitle(firstText: HandwritingText.plain([top]), pageNumber: number)

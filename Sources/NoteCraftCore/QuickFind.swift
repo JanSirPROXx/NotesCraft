@@ -126,8 +126,10 @@ extension QuickFind {
     let notebook: Notebook
   }
 
-  // Reads the header of a `.notecraft` package. Nil for anything else or an unreadable manifest.
-  public static func header(of package: URL) -> DocumentHeader? {
+  // Reads the header of a `.notecraft` package, or of the package beside a PDF. Nil for anything else, for a PDF
+  // that was never written on and for an unreadable manifest.
+  public static func header(of document: URL) -> DocumentHeader? {
+    let package = document.pathExtension.lowercased() == "pdf" ? LibraryListing.sidecar(of: document) : document
     guard package.pathExtension.lowercased() == "notecraft",
       let data = try? Data(contentsOf: package.appendingPathComponent("manifest.json")),
       let file = try? JSONDecoder().decode(HeaderFile.self, from: data)
@@ -147,12 +149,13 @@ extension QuickFind {
   // Reads manifests, so it must run off the main actor.
   public static func resolve(document id: UUID, lastPath: String, root: URL) -> URL? {
     // The last path comes from a file that may have been written by someone else: it must stay in the folder.
-    if let direct = NotescraftAddress.contained(lastPath, in: root),
-      FileManager.default.fileExists(atPath: direct.path), header(of: direct)?.id == id
-    {
-      return direct
-    }
-    return index(root: root).lazy.map(\.entry.url).first { header(of: $0)?.id == id }
+    let direct = NotescraftAddress.contained(lastPath, in: root)
+      .flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+    if let direct, header(of: direct)?.id == id { return direct }
+    if let moved = index(root: root).lazy.map(\.entry.url).first(where: { header(of: $0)?.id == id }) { return moved }
+    // A PDF has no lasting id before it is written on, and gets a new one when another application changes it: it
+    // is the document at its place.
+    return direct?.pathExtension.lowercased() == "pdf" ? direct : nil
   }
 
   // The kind a document is shown as: a whiteboard is a `.notecraft` package whose manifest says so.

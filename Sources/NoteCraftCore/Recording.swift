@@ -115,6 +115,8 @@ public enum RecordingFiles {
     guard FileManager.default.fileExists(atPath: package.path) else {
       throw CocoaError(.fileNoSuchFile)
     }
+    // Looked at before anything at the target is touched: it may be the only copy there is.
+    guard FileManager.default.fileExists(atPath: source.path) else { throw CocoaError(.fileNoSuchFile) }
     try coordinate(package, writing: true) { _ in
       let folder = folder(in: package)
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -226,10 +228,12 @@ public struct RecordingJournal: Codable, Equatable, Sendable {
     }
   }
 
-  /// Removes the journal and its audio. Only called once the audio is in a notebook or the person
+  /// Removes the journal and its audio. Only called once a saved notebook lists the recording or the person
   /// has chosen to discard it.
-  public func remove(in directory: URL) {
-    try? FileManager.default.removeItem(at: Self.url(for: recording.id, in: directory))
-    try? FileManager.default.removeItem(at: Self.audioURL(for: recording.id, in: directory))
+  public func remove(in directory: URL) { Self.remove(recording.id, in: directory) }
+
+  public static func remove(_ id: UUID, in directory: URL) {
+    try? FileManager.default.removeItem(at: url(for: id, in: directory))
+    try? FileManager.default.removeItem(at: audioURL(for: id, in: directory))
   }
 }

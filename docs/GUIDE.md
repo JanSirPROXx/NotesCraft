@@ -126,6 +126,8 @@ writing it hid stays, a peeled strip lets the eraser through to the writing. Str
 recolored and deleted with the lasso, and "Remove all tape on this page" is in the tool's
 settings. An exported PDF shows what the notebook shows: covered stays covered.
 
+**Study.** A strip of tape is also a card. Open the notebook's ⋯ menu and choose *Study*: the strips that are due come one after the other. The card shows the page around its strip, large, with every strip covered. A tap on it or *Show answer* peels the asked strip back; then *Again*, *Hard*, *Good* or *Easy*, each with the time until the card comes back (*Again* ten minutes, the others days, from the morning of the day they are due). Space and 1 to 4 on a keyboard do the same. *Again* brings the card back a few cards later in the same sitting. The sitting ends with a short summary and the time until the next card is due. When nothing is due, *Study everything anyway* goes through all cards; that does not change their schedule. Peeling a strip by hand is still just reading and never counts as an answer. The schedule is SM-2 with a spread for the first answers, see [AGENTS.md](../AGENTS.md#study). The progress is kept on this device only and is not in the notebook.
+
 Sticky notes hold writing that belongs together. Pick Sticky note in the Shapes palette (the
 shape button in the bar) and tap the page: a square of coloured paper lands there, with a soft
 shadow. Write on it with the pen and type on it with the text tool, inside its paper; ink that
@@ -139,8 +141,9 @@ its handles stretch it with its writing. The note-paper button of the selection 
 notes are selected) holds the five paper colours and Fold note / Open note. Delete takes the note and
 what is on it, in one undo step. Ink and text under a note's
 paper, and everything on a folded note, cannot be selected or erased until the note is open or moved
-away. Not yet: touch-and-hold on a note, copy and paste of a note (its writing is pasted as page ink),
-and searching the handwriting on a folded note (a folded note only hides its writing, so it stays searchable; this build does not yet check that).
+away. Folding only tidies up, it does not keep a secret: search finds the words on a folded note, and *Copy page
+as text* and *Save notebook as Markdown* include them. Use tape for what must not be given away. A copied note is
+pasted with its writing. Not yet: touch-and-hold on a note.
 
 Infinite scrolling (Settings, off by default) turns a notebook into one continuous vertical
 sheet: pages join without gaps, and a blank page is quietly appended below as soon as the last

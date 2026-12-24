@@ -75,11 +75,7 @@ import SwiftUI
         vault.error = tr("This link points to a notebook that is not in the storage folder.")
         return
       }
-      await vault.open(entry(for: found))
-      if let page = target.page, let session = vault.active {
-        let last = max(0, session.document.package.notebook.pages.count - 1)
-        session.currentPageIndex = min(max(0, page - 1), last)
-      }
+      await vault.open(entry(for: found)) { _ in target.page.map { max(0, $0 - 1) } }
     }
   }
 
@@ -98,5 +94,32 @@ import SwiftUI
       NSPasteboard.general.clearContents()
       NSPasteboard.general.setString(url.absoluteString, forType: .string)
     #endif
+  }
+}
+
+extension VaultController {
+  // Follows a link to another document of the storage folder, to the page it names, wherever that is now. False
+  // when the document is gone. The Back pill leads to `page` of the document the link is in.
+  func follow(_ target: LinkTarget, from page: UUID) async -> Bool {
+    guard let id = target.document, let path = target.path, let root, let current = active else { return false }
+    let origin = AddressLinks.entry(for: current.url)
+    let found = await Task.detached(priority: .userInitiated) {
+      QuickFind.resolve(document: id, lastPath: path, root: root)
+    }.value
+    guard let found else { return false }
+    await open(AddressLinks.entry(for: found)) { pages in
+      target.page.flatMap { id in pages.firstIndex { $0.id == id } }
+    }
+    if active?.url.vaultPath == found.vaultPath {
+      linkReturn = LinkReturn(document: origin, page: page, shownIn: found.vaultPath)
+    }
+    return true
+  }
+
+  func goBackFromLink() async {
+    guard let back = linkReturn else { return }
+    linkReturn = nil
+    guard let entry = back.document ?? active.map({ AddressLinks.entry(for: $0.url) }) else { return }
+    await open(entry) { pages in pages.firstIndex { $0.id == back.page } }
   }
 }

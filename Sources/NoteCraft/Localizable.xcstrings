@@ -153,6 +153,34 @@
     "%lld": {
       "shouldTranslate": false
     },
+    "%lld cards to study": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Karten zum Lernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tarjetas por repasar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cartes à revoir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld schede da ripassare"
+          }
+        }
+      }
+    },
     "%lld items": {
       "localizations": {
         "de": {
@@ -177,6 +205,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld elementi"
+          }
+        }
+      }
+    },
+    "%lld left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld restantes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld restantes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rimaste"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Min."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
           }
         }
       }
@@ -348,6 +432,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld simboli e %lld calcoli salvati"
+          }
+        }
+      }
+    },
+    "%lld to study": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld zum Lernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld por repasar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld à revoir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld da ripassare"
           }
         }
       }
@@ -1138,6 +1250,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dopo la pagina %lld"
+          }
+        }
+      }
+    },
+    "Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra vez"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora"
           }
         }
       }
@@ -3021,6 +3161,34 @@
         }
       }
     },
+    "Close timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer schließen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar el temporizador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer le minuteur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiudi il timer"
+          }
+        }
+      }
+    },
     "Cloud": {
       "localizations": {
         "de": {
@@ -3385,6 +3553,34 @@
         }
       }
     },
+    "Couldn’t draw this card.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Karte konnte nicht gezeichnet werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido dibujar esta tarjeta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette carte n’a pas pu être dessinée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile disegnare questa scheda."
+          }
+        }
+      }
+    },
     "Couldn’t render this page.": {
       "localizations": {
         "de": {
@@ -3409,6 +3605,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossibile visualizzare questa pagina."
+          }
+        }
+      }
+    },
+    "Couldn’t save this answer. Your progress may not be kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Antwort konnte nicht gespeichert werden. Dein Fortschritt geht unter Umständen verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido guardar esta respuesta. Es posible que tu progreso no se conserve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette réponse n’a pas pu être enregistrée. Votre progression risque de ne pas être conservée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato possibile salvare questa risposta. I tuoi progressi potrebbero non essere conservati."
           }
         }
       }
@@ -3500,6 +3724,34 @@
         }
       }
     },
+    "Cover something with the tape tool and it becomes a card: the question is what the tape hides.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decke etwas mit dem Klebeband ab, dann wird es zu einer Karte: Die Frage ist, was das Band verbirgt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cubre algo con la cinta y se convierte en una tarjeta: la pregunta es lo que la cinta oculta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couvrez quelque chose avec le ruban : il devient une carte, et la question est ce que le ruban cache."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copri qualcosa con il nastro e diventa una scheda: la domanda è ciò che il nastro nasconde."
+          }
+        }
+      }
+    },
     "Cream": {
       "localizations": {
         "de": {
@@ -3580,6 +3832,202 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crea un quaderno, una lavagna o un documento di testo con «Nuovo»."
+          }
+        }
+      }
+    },
+    "Creates a notebook in the storage folder and opens it for writing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt ein Notizbuch im Speicherordner und öffnet es zum Schreiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un cuaderno en la carpeta de almacenamiento y lo abre para escribir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crée un carnet dans le dossier de stockage et l’ouvre pour écrire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un taccuino nella cartella di archiviazione e lo apre per scrivere."
+          }
+        }
+      }
+    },
+    "Crop bottom edge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untere Kante zuschneiden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar el borde inferior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recadrer le bord inférieur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritaglia il bordo inferiore"
+          }
+        }
+      }
+    },
+    "Crop corner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ecke zuschneiden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar la esquina"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recadrer le coin"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritaglia l’angolo"
+          }
+        }
+      }
+    },
+    "Crop left edge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linke Kante zuschneiden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar el borde izquierdo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recadrer le bord gauche"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritaglia il bordo sinistro"
+          }
+        }
+      }
+    },
+    "Crop picture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild zuschneiden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar imagen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recadrer l’image"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritaglia immagine"
+          }
+        }
+      }
+    },
+    "Crop right edge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechte Kante zuschneiden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar el borde derecho"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recadrer le bord droit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritaglia il bordo destro"
+          }
+        }
+      }
+    },
+    "Crop top edge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obere Kante zuschneiden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar el borde superior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recadrer le bord supérieur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritaglia il bordo superiore"
           }
         }
       }
@@ -5068,6 +5516,34 @@
         }
       }
     },
+    "Easy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fácil"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facile"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facile"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "de": {
@@ -5543,6 +6019,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gomma"
+          }
+        }
+      }
+    },
+    "Every card comes back when it is due. You can go through all of them anyway.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Karte kommt wieder, wenn sie fällig ist. Du kannst trotzdem alle durchgehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada tarjeta vuelve cuando toca. Aun así puedes repasarlas todas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque carte revient à son échéance. Vous pouvez tout de même toutes les parcourir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni scheda torna quando è il momento. Puoi comunque ripassarle tutte."
           }
         }
       }
@@ -6558,6 +7062,34 @@
         }
       }
     },
+    "Good": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gut"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bien"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bien"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bene"
+          }
+        }
+      }
+    },
     "Got it": {
       "localizations": {
         "de": {
@@ -6722,6 +7254,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrittura a mano"
+          }
+        }
+      }
+    },
+    "Handwriting and scans can be searched and copied in the PDF. Only words that were read with certainty, and nothing that tape hides.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handschrift und Scans lassen sich im PDF durchsuchen und kopieren. Nur Wörter, die sicher gelesen wurden, und nichts, was Klebeband verdeckt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La escritura a mano y los escaneos se pueden buscar y copiar en el PDF. Solo las palabras leídas con seguridad y nada de lo que tapa la cinta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écriture et les scans peuvent être recherchés et copiés dans le PDF. Uniquement les mots lus avec certitude, et rien de ce que le ruban cache."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La scrittura a mano e le scansioni si possono cercare e copiare nel PDF. Solo le parole lette con certezza e nulla di ciò che il nastro nasconde."
+          }
+        }
+      }
+    },
+    "Hard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Difícil"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Difficile"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Difficile"
           }
         }
       }
@@ -9081,6 +9669,34 @@
         }
       }
     },
+    "New quick note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Schnellnotiz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva nota rápida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle note rapide"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova nota rapida"
+          }
+        }
+      }
+    },
     "New text document": {
       "localizations": {
         "de": {
@@ -9133,6 +9749,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuova lavagna"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanti"
           }
         }
       }
@@ -9896,6 +10540,34 @@
         }
       }
     },
+    "Nothing is due now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Moment ist nichts fällig"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora mismo no toca nada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’est à revoir maintenant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per ora non c’è nulla da ripassare"
+          }
+        }
+      }
+    },
     "Nothing saved yet": {
       "localizations": {
         "de": {
@@ -9920,6 +10592,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ancora nulla di salvato"
+          }
+        }
+      }
+    },
+    "Nothing to study yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts zum Lernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay nada que estudiar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à réviser pour l’instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non c’è ancora nulla da studiare"
           }
         }
       }
@@ -11190,6 +11890,34 @@
         }
       }
     },
+    "Pause timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer pausieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar el temporizador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre le minuteur en pause"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metti in pausa il timer"
+          }
+        }
+      }
+    },
     "Pen": {
       "localizations": {
         "de": {
@@ -11946,6 +12674,34 @@
         }
       }
     },
+    "Quick note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellnotiz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota rápida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note rapide"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota rapida"
+          }
+        }
+      }
+    },
     "Radius": {
       "localizations": {
         "de": {
@@ -12222,34 +12978,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrazione %@"
-          }
-        }
-      }
-    },
-    "Recording is not available in PDF documents yet.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufnahmen sind in PDF-Dokumenten noch nicht verfügbar."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las grabaciones todavía no están disponibles en los documentos PDF."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’enregistrement n’est pas encore disponible dans les documents PDF."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La registrazione non è ancora disponibile nei documenti PDF."
           }
         }
       }
@@ -13118,6 +13846,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Richiedi il codice"
+          }
+        }
+      }
+    },
+    "Reset crop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuschnitt zurücksetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer el recorte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablir le cadrage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina il ritaglio"
+          }
+        }
+      }
+    },
+    "Reset timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer zurücksetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer el temporizador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser le minuteur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azzera il timer"
           }
         }
       }
@@ -14382,6 +15166,34 @@
         }
       }
     },
+    "Searchable handwriting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchsuchbare Handschrift"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escritura a mano con búsqueda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écriture manuscrite recherchable"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrittura a mano ricercabile"
+          }
+        }
+      }
+    },
     "Second color": {
       "localizations": {
         "de": {
@@ -14606,6 +15418,34 @@
         }
       }
     },
+    "Sets the time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stellt die Zeit ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajusta el tiempo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règle la durée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta il tempo"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -14826,6 +15666,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra tutte le pagine (%lld)"
+          }
+        }
+      }
+    },
+    "Show answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar respuesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher la réponse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra la risposta"
           }
         }
       }
@@ -15334,6 +16202,34 @@
         }
       }
     },
+    "Start timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer starten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar el temporizador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrer le minuteur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvia il timer"
+          }
+        }
+      }
+    },
     "Starts a recording in this notebook": {
       "localizations": {
         "de": {
@@ -15750,6 +16646,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Studio"
+          }
+        }
+      }
+    },
+    "Study everything anyway": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem alles durchgehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repasar todo igualmente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout parcourir quand même"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripassa tutto comunque"
           }
         }
       }
@@ -16398,6 +17322,34 @@
         }
       }
     },
+    "The answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La respuesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réponse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La risposta"
+          }
+        }
+      }
+    },
     "The app lock hides your notes on the screen, also in the app switcher, until you check with the device. It does not encrypt them: files in iCloud Drive and in other folders stay readable to anyone who can open them.": {
       "localizations": {
         "de": {
@@ -16958,6 +17910,34 @@
         }
       }
     },
+    "The next card comes back %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die nächste Karte kommt %@ wieder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La siguiente tarjeta vuelve %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La prochaine carte revient %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La prossima scheda torna %@."
+          }
+        }
+      }
+    },
     "The notebook changed on disk. Reopen it before saving to avoid overwriting another edit.": {
       "localizations": {
         "de": {
@@ -17458,6 +18438,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il modello preaddestrato è stato addestrato su scrittura pubblica e funziona su questo iPad. Scrivi ogni simbolo qualche volta nell’allenatore e scegli La mia scrittura per una penna che legge la tua mano. I campioni restano su questo iPad."
+          }
+        }
+      }
+    },
+    "The question. Tap to show the answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Frage. Tippe, um die Antwort zu zeigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pregunta. Toca para ver la respuesta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La question. Touchez pour afficher la réponse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La domanda. Tocca per mostrare la risposta."
           }
         }
       }
@@ -18470,6 +19478,34 @@
         }
       }
     },
+    "This picture could not be opened.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Bild konnte nicht geöffnet werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir esta imagen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette image n’a pas pu être ouverte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile aprire questa immagine."
+          }
+        }
+      }
+    },
     "This recording cannot be played.": {
       "localizations": {
         "de": {
@@ -18578,6 +19614,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questo tema usa il formato %lld, che questa versione non può leggere."
+          }
+        }
+      }
+    },
+    "Timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporizador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuteur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer"
           }
         }
       }
@@ -19810,6 +20874,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planner settimanale"
+          }
+        }
+      }
+    },
+    "Well done. You went through %lld cards.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gut gemacht. Du hast %lld Karten durchgesehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muy bien. Has repasado %lld tarjetas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bravo. Vous avez parcouru %lld cartes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ben fatto. Hai ripassato %lld schede."
           }
         }
       }

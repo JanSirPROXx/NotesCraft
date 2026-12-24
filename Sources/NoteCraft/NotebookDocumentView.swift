@@ -540,7 +540,9 @@
       guard let props, layout.count == props.ids.count else { return }
       for (index, id) in props.ids.enumerated() {
         guard let host = hosts[id] else { continue }
-        let size = host.view.frame.size
+        // The size the page gets, not the one its view has: `syncHosts` moves the view afterwards.
+        let f = layout.frames[index]
+        let size = CGSize(width: f.width, height: f.height)
         let state = props.state(index, size)
         if let drawn = states[id], state.isSame(as: drawn) { continue }
         host.rootView = rootView(index, id, size, state: state)

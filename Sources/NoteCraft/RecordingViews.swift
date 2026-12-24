@@ -148,10 +148,10 @@ struct RecordingHost: ViewModifier {
   }
 
   private func findLeftovers() async {
-    guard let package else { return }
+    guard let package, recorder.offersLeftovers else { return }
     let notebook = document.wrappedValue.package.notebook
-    let journals = recorder.leftovers(for: notebook.id)
-    let listed = notebook.recordings ?? []
+    let journals = recorder.leftovers(for: notebook)
+    let listed = (notebook.recordings ?? []) + journals.map(\.recording)
     let unlisted = await Task.detached(priority: .utility) {
       RecordingFiles.unlisted(in: package, known: listed)
     }.value
@@ -176,13 +176,14 @@ struct RecordingHost: ViewModifier {
     leftovers = []
     guard !kept.isEmpty else { return }
     RecordingEdit.update(document) { $0.append(contentsOf: kept) }
+    recorder.listed(kept)
   }
 
   private func deleteLeftovers() {
     for item in leftovers {
       switch item {
       case .journal(let journal):
-        recorder.discard(journal)
+        recorder.discard(journal, in: package)
       case .file(let name):
         if let package { try? RecordingFiles.delete(name, in: package) }
       }
