@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Splits the iPad UI tests over several CI machines.
 
-  python3 scripts/ui_shard.py 1 3    the xcodebuild arguments for the first of three machines
+  python3 scripts/ui_shard.py 1 4    the xcodebuild arguments for the first of four machines
 
 One simulator needs longer for all of them than a CI step may take. The tests are read from the
 sources, so a new one is always in exactly one part and none can be forgotten."""
