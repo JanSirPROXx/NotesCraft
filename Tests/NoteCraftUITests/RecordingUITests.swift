@@ -28,7 +28,7 @@ final class RecordingUITests: XCTestCase {
   @MainActor func testRecordingRunsStopsAndPlaysFromTheList() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
-    app.launchArguments = ["--ui-test-reset-input", "--ui-test-audio"]
+    app.launchArguments = ["--ui-test-reset-input", "--ui-test-audio", "-appearanceMode", "dark"]
     launchWithFreshStorage(app)
     // The first recording asks for the microphone; the answer is yes.
     addUIInterruptionMonitor(withDescription: "Microphone") { alert in
@@ -75,6 +75,11 @@ final class RecordingUITests: XCTestCase {
 
     let row = app.descendants(matching: .any)["recordingRow"].firstMatch
     XCTAssertTrue(row.waitForExistence(timeout: 10), "The recording is listed")
+    let list = XCUIScreen.main.screenshot()
+    let listShot = XCTAttachment(screenshot: list)
+    listShot.name = "Recordings list (dark)"
+    listShot.lifetime = .keepAlways
+    add(listShot)
     row.tap()
     // Playing starts over the page: the list closes and the bar comes up with Pause.
     XCTAssertTrue(app.buttons["playbackClose"].waitForExistence(timeout: 10), "The playback bar opens")
