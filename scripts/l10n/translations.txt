@@ -764,3 +764,4 @@ Green ‖ Grün ‖ Vert ‖ Verde ‖ Verde
 Orange ‖ Orange ‖ Orange ‖ Naranja ‖ Arancio
 Fold note ‖ Notiz falten ‖ Plier la note ‖ Doblar la nota ‖ Piega la nota
 Open note ‖ Notiz öffnen ‖ Ouvrir la note ‖ Abrir la nota ‖ Apri la nota
+https:// ‖ https:// ‖ https:// ‖ https:// ‖ https://
