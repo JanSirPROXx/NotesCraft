@@ -131,6 +131,27 @@ extension TextBox {
     paragraphs = moved.isEmpty ? nil : moved
   }
 
+  // Return at `offset`. In a list paragraph with text the next item starts (same kind; numbers count on by
+  // themselves). Return on an empty list item ends the list: the marker goes and no line is added.
+  // Returns the offset where the caret goes.
+  @discardableResult
+  public mutating func pressReturn(at offset: Int) -> Int {
+    let start = paragraphStart(containing: offset)
+    guard let kind = paragraphKind(containing: offset) else {
+      replaceText(in: offset..<offset, with: "\n")
+      return offset + 1
+    }
+    let end = (text as NSString).range(of: "\n", options: [], range: NSRange(location: start, length: text.utf16.count - start)).location
+    let lineEnd = end == NSNotFound ? text.utf16.count : end
+    if lineEnd == start {
+      setParagraphKind(nil, containing: start)
+      return offset
+    }
+    replaceText(in: offset..<offset, with: "\n")
+    setParagraphKind(kind, containing: offset + 1)
+    return offset + 1
+  }
+
   // Compresses one style per unit into runs (nil when nothing is styled).
   static func runs(from units: [TextStyle]) -> [TextRun]? {
     var result: [TextRun] = []

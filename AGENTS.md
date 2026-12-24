@@ -131,6 +131,10 @@ Rules that hold the feature together:
 - Text out of it: `HandwritingConvert.swift` (a selection), `HandwritingTranscript.swift` (copy a page, Markdown of a notebook), Core `HandwritingText.swift` (reading order, size of the text box, Markdown).
 - UI tests: `--ui-test-handwriting=<words>` gives the reading; Vision is not run.
 
+## Text formatting
+
+Core `TextFormatting.swift`: a text box keeps its plain `text` and adds optional `runs` (bold, italic, underline, strikethrough) and `paragraphs` (bullet, number, check box open or ticked). `replaceText(in:with:)` is the only way the text changes while formatting is kept: inserted text takes the style before it, a paragraph kind moves with its line and is dropped when its line start is removed; ranges widen to whole characters. `pressReturn(at:)` continues a list and ends it on an empty item. A plain box encodes exactly as before (docs/FORMAT.md). The app draws every text box through `TextBoxText.attributed(_:)` (`Sources/NoteCraft/TextBoxText.swift`): the page renderer uses it, and the inline editor, tiles and thumbnails must too. Not yet: the format bar, the shortcuts and the check-box tap (see docs/PARITY.md).
+
 ## Tape
 
 A strip of tape hides what is under it until it is tapped (study by covering the answer). Core `Tape.swift` has the model (`Tape`, `TapePattern`, `Stroke.tape(along:…)`, `tapeCovers`, `Page.toggleTape`), `TapeRendering.swift` draws it and `TapeControls.swift` has the swatch and the pattern picker; the tool's state is in `Workspace.swift` like every other tool's.

@@ -111,3 +111,8 @@ Settings ▸ Stroke check counts what became of every touch on a real iPad.
 - The workspace uses compact tabs and one blue tool row, with contextual pen, shape and eraser controls floating over the canvas. Horizontal gestures settle on one adjacent page; the paper viewport has no fixed top/bottom gutters. New pages retain the previous page zoom and start at the top left by default; “Keep zoom on new pages” disables this. Handwriting renders through quadratic curves with round caps, while geometric strokes retain corners. Actual Pencil latency and feel still require testing on physical iPad hardware.
 
 - Live handwriting caches finalized midpoint segments and redraws only the provisional/predicted tail. Starting a stroke retains the paper/PDF cache, and an ordinary pen commit appends to it. Predicted points never enter the finalized cache or saved stroke. Hold-to-shape uses one reschedulable task per stroke; stationary ink no longer triggers continuous redraws. `swift test --filter longStrokeLiveRenderingBenchmark` compares 120 frames of a 2,000-point brush stroke; measured macOS debug rendering was approximately 18–22 times faster in this workload. This measures CPU rendering work, not physical Pencil-to-screen latency.
+
+## Formatted text (in progress)
+
+- Done: model (bold, italic, underline, strikethrough, bullet, number, check box), drawing on the page, tiles, thumbnails and PDF through one builder, and list Return. Checked by Core unit tests and the app build for iPad, iPhone and Mac Catalyst; not checked on a device.
+- Not done: the inline editor shows plain text and has no format bar, no ⌘B/⌘I/⌘U, no check-box tap, no Markdown export of text boxes. Compare with GoodNotes once these exist.

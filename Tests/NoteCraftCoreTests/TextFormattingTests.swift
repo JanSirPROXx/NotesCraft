@@ -154,4 +154,41 @@ struct TextFormattingTests {
     #expect(text.paragraphKind(containing: 4) == nil)
     #expect(text.paragraphKind(containing: 0) == .number)
   }
+
+  @Test("Return continues a list, numbers count on, and Return on an empty item ends the list")
+  func returnContinuesList() {
+    var text = box("a\n")
+    text.setParagraphKind(.bullet, containing: 0)
+    text.setParagraphKind(.bullet, containing: 2)
+    let caret = text.pressReturn(at: 2)  // Return on the empty second item
+    #expect(text.text == "a\n")
+    #expect(text.paragraphs == [TextParagraph(start: 0, kind: .bullet)])
+    #expect(caret == 2)
+
+    var typed = box("one")
+    typed.setParagraphKind(.number, containing: 0)
+    let next = typed.pressReturn(at: 3)
+    typed.replaceText(in: next..<next, with: "two")
+    #expect(typed.text == "one\ntwo")
+    #expect(typed.paragraphs == [TextParagraph(start: 0, kind: .number), TextParagraph(start: 4, kind: .number)])
+  }
+
+  @Test("Return in the middle of a list item moves the rest of it to a new item of the same kind")
+  func returnSplitsItem() {
+    var text = box("abcd")
+    text.setParagraphKind(.checkOpen, containing: 0)
+    let caret = text.pressReturn(at: 2)
+    #expect(text.text == "ab\ncd")
+    #expect(caret == 3)
+    #expect(text.paragraphs == [TextParagraph(start: 0, kind: .checkOpen), TextParagraph(start: 3, kind: .checkOpen)])
+  }
+
+  @Test("Return in a plain paragraph is a plain line break")
+  func returnInPlainText() {
+    var text = box("x")
+    let caret = text.pressReturn(at: 1)
+    #expect(text.text == "x\n")
+    #expect(caret == 2)
+    #expect(text.paragraphs == nil)
+  }
 }
