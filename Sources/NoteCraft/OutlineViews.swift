@@ -20,8 +20,12 @@ enum OutlineSupport {
     entries.isEmpty ? nil : entries
   }
 
-  static func pageNumber(_ id: UUID, in pages: [Page]) -> Int? {
-    pages.firstIndex(where: { $0.id == id }).map { $0 + 1 }
+  // Page numbers by page id, built once per redraw (a long notebook has hundreds of pages).
+  static func numbers(_ pages: [Page]) -> [UUID: Int] {
+    var result: [UUID: Int] = [:]
+    result.reserveCapacity(pages.count)
+    for (i, p) in pages.enumerated() { result[p.id] = i + 1 }
+    return result
   }
 }
 
@@ -36,11 +40,12 @@ struct OutlineSidebarList: View {
   @State private var draft = ""
 
   var body: some View {
+    let numbers = OutlineSupport.numbers(pages)
     VStack(alignment: .leading, spacing: 2) {
       Text("Outline").font(.theme(.caption)).foregroundStyle(.secondary).padding(.bottom, 4)
         .accessibilityAddTraits(.isHeader)
       ForEach(entries) { entry in
-        let number = OutlineSupport.pageNumber(entry.page, in: pages)
+        let number = numbers[entry.page]
         Button {
           if let number { onOpen(number - 1) }
         } label: {
@@ -64,7 +69,7 @@ struct OutlineSidebarList: View {
       Button("Cancel", role: .cancel) {}
       Button("Rename") {
         if let entry = renaming {
-          let number = OutlineSupport.pageNumber(entry.page, in: pages) ?? 1
+          let number = numbers[entry.page] ?? 1
           let title = draft
           onChange { Outline.renaming($0, id: entry.id, to: title, pageNumber: number) }
         }
@@ -122,12 +127,13 @@ struct OutlineNavigatorSection: View {
   }
 
   var body: some View {
+    let numbers = OutlineSupport.numbers(pages)
     Section {
       if entries.isEmpty {
         Text("Add a page to the outline from the page's menu.").foregroundStyle(.secondary)
       }
       ForEach(entries) { entry in
-        let number = OutlineSupport.pageNumber(entry.page, in: pages)
+        let number = numbers[entry.page]
         Button {
           onOpen(entry.page)
         } label: {
@@ -167,7 +173,7 @@ struct OutlineNavigatorSection: View {
       Button("Cancel", role: .cancel) {}
       Button("Rename") {
         if let entry = renaming {
-          let number = OutlineSupport.pageNumber(entry.page, in: pages) ?? 1
+          let number = numbers[entry.page] ?? 1
           let title = draft
           apply { Outline.renaming($0, id: entry.id, to: title, pageNumber: number) }
         }

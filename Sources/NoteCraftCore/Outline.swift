@@ -25,7 +25,7 @@ public enum Outline {
       .map { $0.trimmingCharacters(in: .whitespaces) }
       .first(where: { !$0.isEmpty })
     if let trimmed, !trimmed.isEmpty { return String(trimmed.prefix(80)) }
-    return "Page \(pageNumber)"
+    return coreText("Page \(pageNumber)")
   }
 
   // A cleaned title: no line breaks, no surrounding space, never empty, at most 120 characters.
@@ -57,10 +57,14 @@ public enum Outline {
   ) -> [OutlineEntry]? {
     guard !entries.contains(where: { $0.page == page }) else { return nil }
     let entry = OutlineEntry(title: title, page: page, level: level)
-    let position = pageOrder.firstIndex(of: page) ?? pageOrder.count
+    // Positions are looked up once: a long notebook has hundreds of pages and entries.
+    var positions: [Page.ID: Int] = [:]
+    positions.reserveCapacity(pageOrder.count)
+    for (i, id) in pageOrder.enumerated() where positions[id] == nil { positions[id] = i }
+    let position = positions[page] ?? pageOrder.count
     var insertAt = entries.count
     for (index, existing) in entries.enumerated() {
-      if let at = pageOrder.firstIndex(of: existing.page), at > position {
+      if let at = positions[existing.page], at > position {
         insertAt = index
         break
       }
@@ -76,7 +80,7 @@ public enum Outline {
   {
     var result = entries
     guard let index = result.firstIndex(where: { $0.id == id }) else { return entries }
-    result[index].title = cleanTitle(title, fallback: "Page \(pageNumber)")
+    result[index].title = cleanTitle(title, fallback: coreText("Page \(pageNumber)"))
     return result
   }
 
@@ -137,8 +141,11 @@ public enum Outline {
 
   // Entries whose page is in `pages`, in outline order: what the page sidebar and the navigator show.
   public static func resolved(_ entries: [OutlineEntry], pages: [Page.ID]) -> [(entry: OutlineEntry, index: Int)] {
-    entries.compactMap { entry in
-      guard let index = pages.firstIndex(of: entry.page) else { return nil }
+    var positions: [Page.ID: Int] = [:]
+    positions.reserveCapacity(pages.count)
+    for (i, id) in pages.enumerated() where positions[id] == nil { positions[id] = i }
+    return entries.compactMap { entry in
+      guard let index = positions[entry.page] else { return nil }
       return (entry, index)
     }
   }

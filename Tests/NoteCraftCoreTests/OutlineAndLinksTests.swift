@@ -187,3 +187,28 @@ private func entry(_ title: String, _ page: UUID, _ level: Int = 0) -> OutlineEn
   #expect(notebook.outline?.first?.level == 0)
   #expect(notebook.pages[0].links == nil)
 }
+
+@Test func aDamagedOutlineEntryIsDroppedAloneAndTheNotebookStillOpens() throws {
+  let page = Page()
+  let good = try String(decoding: JSONEncoder().encode(OutlineEntry(title: "Kept", page: page.id)), as: UTF8.self)
+  let json = """
+    {"id":"\(UUID().uuidString)","title":"Notebook","pages":[\(String(decoding: try JSONEncoder().encode(page), as: UTF8.self))],\
+    "revision":3,"outline":[{"id":"not a uuid","title":"Broken","page":"x","level":0},\(good)]}
+    """
+  let notebook = try JSONDecoder().decode(Notebook.self, from: Data(json.utf8))
+  #expect(notebook.title == "Notebook")
+  #expect(notebook.outline?.map(\.title) == ["Kept"])
+  #expect(notebook.revision == 3)
+}
+
+@Test func aLinkWithAnUnknownTargetIsDroppedAloneAndThePageStillOpens() throws {
+  let target = UUID()
+  let good = String(decoding: try JSONEncoder().encode(PageLink(anchors: [UUID()], target: .page(target))), as: UTF8.self)
+  let json = """
+    {"paper":\(String(decoding: try JSONEncoder().encode(Paper()), as: UTF8.self)),"links":[\
+    {"id":"\(UUID().uuidString)","anchors":[],"target":{"kind":"video","url":"x"}},\(good)]}
+    """
+  let page = try JSONDecoder().decode(Page.self, from: Data(json.utf8))
+  #expect(page.links?.count == 1)
+  #expect(page.links?.first?.target.page == target)
+}
