@@ -105,3 +105,49 @@ public enum QuickFind {
     text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
   }
 }
+
+// What a link to another document needs from the document's manifest: its id and the ids of its pages.
+public struct DocumentHeader: Sendable, Equatable {
+  public let id: UUID
+  public let pages: [UUID]
+  public init(id: UUID, pages: [UUID]) {
+    self.id = id
+    self.pages = pages
+  }
+}
+
+extension QuickFind {
+  private struct HeaderFile: Decodable {
+    struct Notebook: Decodable {
+      struct Page: Decodable { let id: UUID }
+      let id: UUID
+      let pages: [Page]
+    }
+    let notebook: Notebook
+  }
+
+  // Reads the header of a `.notecraft` package. Nil for anything else or an unreadable manifest.
+  public static func header(of package: URL) -> DocumentHeader? {
+    guard package.pathExtension.lowercased() == "notecraft",
+      let data = try? Data(contentsOf: package.appendingPathComponent("manifest.json")),
+      let file = try? JSONDecoder().decode(HeaderFile.self, from: data)
+    else { return nil }
+    return DocumentHeader(id: file.notebook.id, pages: file.notebook.pages.map(\.id))
+  }
+
+  // The path of a file inside the storage folder, with its extension ("Work/Plan.notecraft").
+  public static func relativePath(of url: URL, in root: URL) -> String {
+    let full = url.standardizedFileURL.path
+    let base = root.standardizedFileURL.path
+    return full.hasPrefix(base + "/") ? String(full.dropFirst(base.count + 1)) : url.lastPathComponent
+  }
+
+  // Finds the document a link means: the file at the link's last known path if it still is that document, else
+  // any document of the folder with the same id (a rename or a move inside the folder). Nil when it is gone.
+  // Reads manifests, so it must run off the main actor.
+  public static func resolve(document id: UUID, lastPath: String, root: URL) -> URL? {
+    let direct = root.appendingPathComponent(lastPath)
+    if FileManager.default.fileExists(atPath: direct.path), header(of: direct)?.id == id { return direct }
+    return index(root: root).lazy.map(\.entry.url).first { header(of: $0)?.id == id }
+  }
+}

@@ -68,3 +68,29 @@ private func item(_ title: String, path: String? = nil, days: Double = 0) -> Qui
   #expect(items.first { $0.path == "Work/Plan" }?.entry.kind == .pdf)
   #expect(items.first { $0.path == "Ideas" }?.entry.kind == .markdown)
 }
+
+private func makePackage(_ folder: URL, id: UUID, page: UUID) throws {
+  let fm = FileManager.default
+  try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+  let manifest = """
+    {"version":1,"notebook":{"id":"\(id.uuidString)","title":"t","pages":[{"id":"\(page.uuidString)"}]}}
+    """
+  try Data(manifest.utf8).write(to: folder.appendingPathComponent("manifest.json"))
+}
+
+@Test func aLinkToADocumentFollowsARenameOrAMoveInsideTheFolder() throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+    "resolve-\(UUID().uuidString)", isDirectory: true)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let id = UUID(), page = UUID()
+  try makePackage(root.appendingPathComponent("Archive/Plan.notecraft"), id: id, page: page)
+
+  // The link remembers the old path; the document now lives under another name.
+  let found = QuickFind.resolve(document: id, lastPath: "Work/Old name.notecraft", root: root)
+  #expect(found?.lastPathComponent == "Plan.notecraft")
+  #expect(QuickFind.header(of: try #require(found))?.pages == [page])
+  #expect(QuickFind.resolve(document: UUID(), lastPath: "Work/Old name.notecraft", root: root) == nil)
+  #expect(
+    QuickFind.relativePath(of: root.appendingPathComponent("Archive/Plan.notecraft"), in: root)
+      == "Archive/Plan.notecraft")
+}

@@ -111,6 +111,8 @@ struct Workspace: View {
   @State private var signatureManager = false
   @State private var templateSheet = false
   @State private var quickOpen = false
+  @State private var linkEdit: LinkEdit?
+  @State private var linkReturn: LinkReturn?
   @State private var saveTemplateSheet = false
   @State private var cameraSheet = false
   @State private var paperSheet = false
@@ -521,6 +523,12 @@ struct Workspace: View {
           }
         }
       }
+    }
+    .sheet(item: $linkEdit) { edit in
+      LinkSheet(
+        root: vault?.root, pages: notebook.pages.map(\.id), existing: edit.existing,
+        onSave: { storeLink(replacing: edit.existing, with: PageLink(anchors: edit.anchors, target: $0)) },
+        onRemove: { storeLink(replacing: edit.existing, with: nil) })
     }
     .sheet(isPresented: $quickOpen) {
       if let root = vault?.root {
@@ -1505,6 +1513,17 @@ struct Workspace: View {
         pasteBar(index: index, pageWidth: w, boardHeight: boardHeight, scale: viewScale, page: p)
       }
       .overlay(alignment: .topLeading) {
+        LinkMarkerLayer(
+          links: p.links ?? [], page: p, scale: viewScale,
+          offset: boardHeight == nil ? Point(0, 0) : boardViewport.offset,
+          onFollow: { followUserLink($0) })
+      }
+      .overlay(alignment: .bottom) {
+        if index == activePage, linkReturn != nil {
+          LinkBackPill { goBackFromLink() }.padding(.bottom, 12)
+        }
+      }
+      .overlay(alignment: .topLeading) {
         if index == activePage, inlineText != nil {
           InlineTextEditor(
             draft: Binding(
@@ -1721,6 +1740,10 @@ struct Workspace: View {
           reorderSelection(toFront: false)
         }
         Divider().padding(.vertical, 4)
+        menuRow("Link", "link") {
+          startLink()
+          selectionMenuPresented = false
+        }
         menuRow("Save as element", "star.square") {
           elementName = tr("Element \(elements.clips.count + 1)")
           selectionMenuPresented = false
@@ -2029,6 +2052,70 @@ struct Workspace: View {
     document.package.notebook.revision += 1
   }
   // An answer whose writing was erased, cut or replaced answers nothing any more.
+  // Links: the selection gets a link, or the link it already has is changed.
+  private func startLink() {
+    let existing = page.links?.first { !Set($0.anchors).isDisjoint(with: selection) }
+    linkEdit = LinkEdit(anchors: Array(selection), existing: existing)
+  }
+  // Replaces a link of the active page (nil removes it), so the change is one undoable edit.
+  private func storeLink(replacing old: PageLink?, with new: PageLink?) {
+    let index = activePage
+    edit { package in
+      guard package.notebook.pages.indices.contains(index) else { return }
+      var links = package.notebook.pages[index].links ?? []
+      if let old { links.removeAll { $0.id == old.id } }
+      if let new { links.append(new) }
+      package.notebook.pages[index].links = links.isEmpty ? nil : links
+    }
+  }
+  // Following a link: a page of this notebook, a web address, or another notebook of the storage folder. The
+  // Back pill returns to where the reader was.
+  private func followUserLink(_ link: PageLink) {
+    let target = link.target
+    switch target.kind {
+    case .page:
+      guard let id = target.page, let i = notebook.pages.firstIndex(where: { $0.id == id }) else {
+        errorMessage = tr("This link goes to a page that is not in this notebook anymore.")
+        return
+      }
+      linkReturn = .page(activePage)
+      activePage = i
+    case .web:
+      guard let text = target.url, let url = LinkTarget.webURL(from: text) else { return }
+      openURL(url)
+    case .document:
+      guard let id = target.document, let path = target.path, let root = vault?.root,
+        let current = vault?.active
+      else { return }
+      let origin = VaultEntry(
+        url: current.url, kind: current.entryKind,
+        title: current.url.deletingPathExtension().lastPathComponent, modified: Date())
+      Task {
+        let found = await Task.detached(priority: .userInitiated) {
+          QuickFind.resolve(document: id, lastPath: path, root: root)
+        }.value
+        guard let found else {
+          errorMessage = tr("The linked document is not in the storage folder anymore.")
+          return
+        }
+        linkReturn = .document(origin)
+        await vault?.open(
+          VaultEntry(
+            url: found, kind: .notebook, title: found.deletingPathExtension().lastPathComponent,
+            modified: Date()))
+      }
+    }
+  }
+  private func goBackFromLink() {
+    guard let back = linkReturn else { return }
+    linkReturn = nil
+    switch back {
+    case .page(let i):
+      if notebook.pages.indices.contains(i) { activePage = i }
+    case .document(let entry):
+      Task { await vault?.open(entry) }
+    }
+  }
   // The outline: an empty list is stored as no outline (see OutlineSupport).
   private func outlineEdit(_ change: @escaping OutlineChange) {
     edit { $0.notebook.outline = OutlineSupport.stored(change($0.notebook.outline ?? [])) }
