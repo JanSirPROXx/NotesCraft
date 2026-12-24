@@ -110,6 +110,7 @@ struct Workspace: View {
   @State private var signaturePad = false
   @State private var signatureManager = false
   @State private var templateSheet = false
+  @State private var quickOpen = false
   @State private var saveTemplateSheet = false
   @State private var cameraSheet = false
   @State private var paperSheet = false
@@ -521,6 +522,11 @@ struct Workspace: View {
         }
       }
     }
+    .sheet(isPresented: $quickOpen) {
+      if let root = vault?.root {
+        OpenQuicklySheet(root: root) { entry in Task { await vault?.open(entry) } }
+      }
+    }
     .sheet(isPresented: $navigator) {
       DocumentNavigator(
         package: document.package, currentPage: activePage,
@@ -824,6 +830,13 @@ struct Workspace: View {
           }
         }
       }
+      Button {
+        quickOpen = true
+      } label: {
+        Symbol("magnifyingglass").font(.theme(17)).frame(width: 44, height: 40)
+          .contentShape(Rectangle())
+      }.buttonStyle(.plain).accessibilityLabel("Open quickly")
+        .accessibilityIdentifier("openQuicklyButton").disabled(vault?.root == nil)
       if !key.whiteboard {
         Button {
           templateSheet = true
@@ -876,6 +889,7 @@ struct Workspace: View {
       previousPage: { activePage = max(0, activePage - 1) },
       nextPage: { activePage = min(notebook.pages.count - 1, activePage + 1) },
       addPage: { insertPage(InkGestures.blankPage(matching: page), .after) },
+      openQuickly: { quickOpen = true },
       fitToWidth: { fitRequest += 1 },
       zoomBy: { zoomRequest = ZoomRequest(id: zoomRequest.id + 1, factor: $0) },
       canGoBack: activePage > 0,
