@@ -724,6 +724,19 @@ Not downloaded to this device: %lld ‖ Nicht auf dieses Gerät geladen: %lld �
 Could not be read: %lld ‖ Nicht lesbar: %lld ‖ Illisibles : %lld ‖ No se pudieron leer: %lld ‖ Non leggibili: %lld
 The library searches the text of all documents in your storage folder, and the handwriting of the notebooks you open. Both are read on this device, only while the pen is up. Nothing is sent anywhere or downloaded. Turning a switch off deletes what was read. ‖ Die Bibliothek durchsucht den Text aller Dokumente in deinem Speicherordner und die Handschrift der Notizbücher, die du öffnest. Beides wird auf diesem Gerät gelesen, nur während der Stift ruht. Es wird nichts verschickt und nichts heruntergeladen. Wenn du einen Schalter ausschaltest, wird das Gelesene gelöscht. ‖ La bibliothèque recherche dans le texte de tous les documents de votre dossier de stockage et dans l’écriture manuscrite des carnets que vous ouvrez. Les deux sont lus sur cet appareil, uniquement lorsque le stylet est levé. Rien n’est envoyé ni téléchargé. Désactiver un réglage supprime ce qui a été lu. ‖ La biblioteca busca en el texto de todos los documentos de tu carpeta de almacenamiento y en la escritura a mano de los cuadernos que abres. Ambos se leen en este dispositivo, solo mientras el lápiz está levantado. No se envía ni se descarga nada. Al desactivar una opción se borra lo leído. ‖ La libreria cerca nel testo di tutti i documenti della cartella di archiviazione e nella scrittura a mano dei quaderni che apri. Entrambi vengono letti su questo dispositivo, solo quando la penna è sollevata. Non viene inviato né scaricato nulla. Disattivando un’opzione si elimina ciò che è stato letto.
 
+# Searchable handwriting in an exported PDF (ExportSheet, TextLayer)
+Searchable handwriting ‖ Durchsuchbare Handschrift ‖ Écriture manuscrite recherchable ‖ Escritura a mano con búsqueda ‖ Scrittura a mano ricercabile
+Handwriting and scans can be searched and copied in the PDF. Only words that were read with certainty, and nothing that tape hides. ‖ Handschrift und Scans lassen sich im PDF durchsuchen und kopieren. Nur Wörter, die sicher gelesen wurden, und nichts, was Klebeband verdeckt. ‖ L’écriture et les scans peuvent être recherchés et copiés dans le PDF. Uniquement les mots lus avec certitude, et rien de ce que le ruban cache. ‖ La escritura a mano y los escaneos se pueden buscar y copiar en el PDF. Solo las palabras leídas con seguridad y nada de lo que tapa la cinta. ‖ La scrittura a mano e le scansioni si possono cercare e copiare nel PDF. Solo le parole lette con certezza e nulla di ciò che il nastro nasconde.
+
+# Timer over the page (TimerPill)
+Timer ‖ Timer ‖ Minuteur ‖ Temporizador ‖ Timer
+Sets the time ‖ Stellt die Zeit ein ‖ Règle la durée ‖ Ajusta el tiempo ‖ Imposta il tempo
+Start timer ‖ Timer starten ‖ Démarrer le minuteur ‖ Iniciar el temporizador ‖ Avvia il timer
+Pause timer ‖ Timer pausieren ‖ Mettre le minuteur en pause ‖ Pausar el temporizador ‖ Metti in pausa il timer
+Reset timer ‖ Timer zurücksetzen ‖ Réinitialiser le minuteur ‖ Restablecer el temporizador ‖ Azzera il timer
+Close timer ‖ Timer schließen ‖ Fermer le minuteur ‖ Cerrar el temporizador ‖ Chiudi il timer
+%lld min ‖ %lld Min. ‖ %lld min ‖ %lld min ‖ %lld min
+
 # Sticky notes
 Sticky note ‖ Haftnotiz ‖ Note adhésive ‖ Nota adhesiva ‖ Nota adesiva
 

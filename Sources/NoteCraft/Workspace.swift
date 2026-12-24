@@ -145,6 +145,7 @@ struct Workspace: View {
   @State private var replaySource: ReplaySource?
   @State private var exportChoice = ExportChoice.page
   @State private var exportFinalCopy = false
+  @AppStorage("exportSearchable") private var exportSearchable = true
   @State private var exportJob = ExportJob()
   // What a finished export hands over once its sheet is gone: a file picker presented while the
   // sheet is still on its way out is dropped, so it waits for `onDismiss`.
@@ -391,6 +392,7 @@ struct Workspace: View {
         }
       }
       .overlay(alignment: .bottom) { scribbleHintBar }
+      .overlay(alignment: .topTrailing) { TimerPill().padding(.top, 64).padding(.trailing, 14) }
       if importing { ProgressView("Importing…").padding(8) }
     }
     .background(Color.theme(.background)).foregroundStyle(Color.theme(.textPrimary)).tint(accent)
@@ -521,7 +523,9 @@ struct Workspace: View {
     .sheet(isPresented: $exportSheet, onDismiss: handOverExport) {
       ExportSheet(
         pageNumber: activePage + 1, pageCount: notebook.pages.count, choice: $exportChoice,
-        finalCopy: $exportFinalCopy, job: exportJob, onExport: startExport,
+        finalCopy: $exportFinalCopy,
+        searchable: vault?.handwriting?.isOn == true ? $exportSearchable : nil,
+        job: exportJob, onExport: startExport,
         onClose: { exportSheet = false })
     }
     .sheet(item: $convertRequest) { request in
@@ -701,6 +705,8 @@ struct Workspace: View {
       Button("Fill PDF forms", systemImage: Icon.name("rectangle.and.pencil.and.ellipsis")) {
         pdfForms = true
       }.disabled(!key.pdfPage)
+      Button("Timer", systemImage: Icon.name("timer")) { NoteTimer.shared.show() }
+        .accessibilityIdentifier("timerMenu")
       Button("Add signature", systemImage: Icon.name("signature")) { addSignature() }
         .accessibilityIdentifier("addSignatureMenu")
       Button("Manage signature", systemImage: Icon.name("pencil.tip")) { signatureManager = true }
@@ -803,13 +809,23 @@ struct Workspace: View {
     do {
       let plan = try ExportPlan(scope: scope, notebook: notebook, flattened: exportFinalCopy)
       let title = notebook.title
-      exportJob.start(document.package, plan: plan) { result in
+      exportJob.start(document.package, plan: plan, read: exportReading()) { result in
         exportOutcome = result.map { ($0, plan.fileName(title: title)) }
         exportSheet = false
       }
     } catch {
       exportOutcome = .failure(error)
       exportSheet = false
+    }
+  }
+  // The reading of the handwriting and the scans that goes with an export, if it is wanted.
+  private func exportReading() -> ExportJob.Read? {
+    guard exportSearchable, let index = vault?.handwriting, index.isOn else { return nil }
+    let request = makeTranscriptRequest(.notebook, folder: nil)
+    let reader = index.reader
+    return { package, progress in
+      let kept = await TranscriptJob.keptReadings(request)
+      return try await PageReader.layer(of: package, kept: kept, reader: reader, progress: progress)
     }
   }
   private func handOverExport() {
@@ -1354,9 +1370,9 @@ struct Workspace: View {
             // captured: two quick scribbles would otherwise both start from the same old page
             // and the second would bring back what the first had erased.
             let current = package.notebook.pages[index].strokes
-            let hiddenIDs = package.notebook.pages[index].coveredStrokeIDs
             if let scribble,
-              let outcome = InkGestures.scratchOutcome(scribble, strokes: current, locked: hiddenIDs)
+              let outcome = InkGestures.scratchOutcome(
+                scribble, strokes: current, locked: package.notebook.pages[index].coveredStrokeIDs)
             {
               package.notebook.pages[index].strokes = outcome.strokes
               certainty = outcome.certainty

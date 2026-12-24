@@ -12,7 +12,7 @@ import PDFKit
 // are dropped with the other annotations, since a link is an annotation.
 enum FlatExport {
   nonisolated static func export(
-    _ package: NotebookPackage, afterPage: ((ExportProgress) throws -> Void)?
+    _ package: NotebookPackage, text: TextLayer = .none, afterPage: ((ExportProgress) throws -> Void)?
   ) throws -> Data {
     let data = NSMutableData()
     guard let consumer = CGDataConsumer(data: data),
@@ -31,7 +31,7 @@ enum FlatExport {
     for (index, page) in package.notebook.pages.enumerated() {
       try autoreleasepool {
         try drawPage(
-          page, index: index, package: package, originals: &originals, context: c,
+          page, text: text[page.id], package: package, originals: &originals, context: c,
           rotations: &rotations, attributes: &attributes)
       }
       try afterPage?(ExportProgress(completed: index + 1, total: total))
@@ -48,7 +48,7 @@ enum FlatExport {
   }
 
   private nonisolated static func drawPage(
-    _ page: Page, index: Int, package: NotebookPackage, originals: inout [String: PDFDocument],
+    _ page: Page, text: [[HandwrittenWord]]?, package: NotebookPackage, originals: inout [String: PDFDocument],
     context c: CGContext, rotations: inout [Int], attributes: inout [AnyHashable: Any]?
   ) throws {
     guard let name = page.backgroundPDF, let number = page.backgroundPage else {
@@ -61,6 +61,7 @@ enum FlatExport {
       c.scaleBy(x: 1, y: -1)
       PageRenderer.renderContent(
         page, assets: package.assets, in: c, backgroundDocument: nil, includeBackground: true)
+      if let text { TextLayer.draw(text, in: c) }
       c.restoreGState()
       c.endPDFPage()
       rotations.append(0)
@@ -95,6 +96,7 @@ enum FlatExport {
     c.concatenate(flip.concatenating(drawing.inverted()))
     PageRenderer.renderContent(
       page, assets: package.assets, in: c, backgroundDocument: nil, includeBackground: false)
+    if let text { TextLayer.draw(text, in: c) }
     c.restoreGState()
     c.endPDFPage()
     rotations.append(source.rotation)

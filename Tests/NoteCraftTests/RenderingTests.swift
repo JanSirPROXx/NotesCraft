@@ -434,9 +434,11 @@ import UniformTypeIdentifiers
 
 @MainActor @Test func whatIsShownOfAPDFPageStartsWithAWholeWord() throws {
   var background = Page(paper: Paper(pattern: .blank))
-  background.texts = [
-    TextBox(origin: Point(40, 100), text: "Introduction Chapter four explains that every cell needs photosynthesis", size: 11)
-  ]
+  var line = TextBox(
+    origin: Point(40, 100), text: "Introduction Chapter four explains that every cell needs photosynthesis")
+  line.size = 11
+  line.boxWidth = 500
+  background.texts = [line]
   let data = try PageRenderer.export(NotebookPackage(notebook: Notebook(pages: [background])))
   var imported = Page(paper: Paper(pattern: .blank))
   imported.backgroundPDF = "source.pdf"

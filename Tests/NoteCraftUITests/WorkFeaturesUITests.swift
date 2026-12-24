@@ -109,7 +109,28 @@ final class WorkFeaturesUITests: XCTestCase {
     XCTAssertEqual(toggle.value as? String, "0", "off unless it is asked for")
     flip(toggle)
     XCTAssertEqual(toggle.value as? String, "1")
+    let searchable = app.switches["exportSearchable"]
+    XCTAssertTrue(searchable.exists)
+    XCTAssertEqual(searchable.value as? String, "1", "on unless it is switched off")
     keep("export-final-copy")
+  }
+
+  @MainActor func testTheTimerRunsOverThePage() throws {
+    let app = openNotebook("Timer")
+    menu(app, "timerMenu")
+    let toggle = app.buttons["timerToggle"]
+    XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["timerReset"].exists, "nothing to put back yet")
+    app.buttons["timerClock"].tap()
+    let five = app.buttons["5 min"]
+    XCTAssertTrue(five.waitForExistence(timeout: 5))
+    five.tap()
+    toggle.tap()
+    XCTAssertTrue(app.buttons["timerReset"].waitForExistence(timeout: 5))
+    XCTAssertEqual(toggle.label, "Pause timer")
+    keep("timer")
+    app.buttons["timerClose"].tap()
+    XCTAssertTrue(toggle.waitForNonExistence(timeout: 5))
   }
 
   @MainActor func testTheStrokeCheckIsInSettings() throws {
