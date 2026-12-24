@@ -691,3 +691,9 @@ A light on the paper. It is never saved, never written into the page and never e
 Ruler ‖ Lineal ‖ Règle ‖ Regla ‖ Righello
 On ‖ An ‖ Activée ‖ Activada ‖ Attiva
 Thickness by speed ‖ Stärke nach Tempo ‖ Épaisseur selon la vitesse ‖ Grosor según la velocidad ‖ Spessore secondo la velocità
+# Recordings, playback over the page (PlaybackViews, RecordingViews, Workspace)
+A recording is already running in another window. Stop it first. ‖ In einem anderen Fenster läuft schon eine Aufnahme. Beende sie zuerst. ‖ Un enregistrement est déjà en cours dans une autre fenêtre. Arrêtez-le d’abord. ‖ Ya hay una grabación en otra ventana. Detenla primero. ‖ C’è già una registrazione in un’altra finestra. Interrompila prima.
+The recording could not be saved ‖ Die Aufnahme konnte nicht gespeichert werden ‖ L’enregistrement n’a pas pu être enregistré ‖ No se pudo guardar la grabación ‖ La registrazione non è stata salvata
+Could not play this recording. ‖ Diese Aufnahme kann nicht abgespielt werden. ‖ Impossible de lire cet enregistrement. ‖ No se puede reproducir esta grabación. ‖ Impossibile riprodurre questa registrazione.
+Follow the ink ‖ Der Tinte folgen ‖ Suivre l’encre ‖ Seguir la tinta ‖ Segui l’inchiostro
+Close playback ‖ Wiedergabe schließen ‖ Fermer la lecture ‖ Cerrar la reproducción ‖ Chiudi la riproduzione

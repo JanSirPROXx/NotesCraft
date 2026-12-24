@@ -52,6 +52,7 @@ final class LaserAndRulerUITests: XCTestCase {
     let canvas = openNotebook(app)
     let ruler = app.buttons["rulerButton"]
     XCTAssertTrue(ruler.waitForExistence(timeout: 5), "The ruler is in the bar of the pen")
+    XCTAssertTrue(app.buttons["More"].isHittable, "the menu of the document is always there")
     XCTAssertEqual(ruler.value as? String, "Off")
     ruler.tap()
     XCTAssertTrue(app.otherElements["ruler"].waitForExistence(timeout: 5), "the ruler lies on the page")
@@ -61,7 +62,7 @@ final class LaserAndRulerUITests: XCTestCase {
     func at(_ x: Double, _ y: Double) -> XCUICoordinate {
       window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
     }
-    at(frame.minX + 60, frame.minY - 8).press(
+    at(frame.minX + 60, frame.minY - 12).press(
       forDuration: 0.05, thenDragTo: at(frame.maxX - 60, frame.minY - 40))
     expectation(for: NSPredicate(format: "value == %@", "1 strokes"), evaluatedWith: canvas)
     waitForExpectations(timeout: 10)

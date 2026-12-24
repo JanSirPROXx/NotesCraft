@@ -368,6 +368,7 @@ struct Workspace: View {
         RedrawGate(key: quickBarKey, always: shapesPalette || tapePatterns) { key in
           ViewThatFits(in: .horizontal) {
             contextualToolBar(key)
+            contextualToolBar(key, spacing: 6)
             ScrollView(.horizontal, showsIndicators: false) { contextualToolBar(key).padding(.horizontal, 8) }
           }
         }.equatable().padding(.top, 8)
@@ -394,6 +395,9 @@ struct Workspace: View {
         pageOf: { [notebook] id in notebook.pages.firstIndex { $0.strokes.contains { $0.id == id } } },
         showPage: { index in if index != activePage { activePage = index } })
     )
+    .alert(tr("Could not play this recording."), isPresented: $playbackFailed) {
+      Button(tr("OK"), role: .cancel) {}
+    }
   }
   // What the bars above the page show (`RedrawGate`). Every value a bar reads for its looks has to
   // be here; its actions read the workspace's state when they run.
@@ -892,48 +896,58 @@ struct Workspace: View {
       canGoBack: activePage > 0,
       canGoForward: activePage < notebook.pages.count - 1)
   }
+  // The tools move closer together before they have to scroll. Export is in the ⋯ menu as well, and that
+  // one is always there, however narrow the window is and however many tools the bar has.
   private func toolBar(_ key: ToolBarKey) -> some View {
     GeometryReader { geometry in
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          documentActions(bookmarked: key.bookmarked)
-          Spacer(minLength: 16)
-          Divider().frame(height: 24)
-          ForEach(toolbarLayout.visible, id: \.self) { item in
-            Button {
-              if tool == item {
-                settings.toggle()
-              } else {
-                switchTool(to: item)
-              }
-            } label: {
-              Symbol(icon(item)).font(.theme(21)).hitTarget(width: 44)
-                .foregroundStyle(
-                  tool == item ? Color.theme(.toolSelectionText) : Color.theme(.toolBarText)
-                )
-                .background(
-                  tool == item ? Color.theme(.toolSelection) : .clear,
-                  in: RoundedRectangle(cornerRadius: .corner(7)))
-            }
-            .help(label(item)).accessibilityLabel(label(item))
-            .popover(
-              isPresented: Binding(get: { settings && tool == item }, set: { settings = $0 })
-            ) {
-              ScrollView { toolSettings.padding(22) }
-                .adaptiveWidth(320).frame(maxHeight: 640)
-            }
-          }
-          RecordingButton(
-            recorder: recorder, document: $document, fileURL: fileURL, onPlay: startPlayback)
-          Spacer(minLength: 8)
-          if key.exportAllowed { exportButton }
+      let share: Bool = key.exportAllowed && geometry.size.width >= 500
+      let pinned: CGFloat = share ? 106 : 60
+      let room: CGFloat = geometry.size.width - pinned
+      HStack(spacing: 0) {
+        ScrollView(.horizontal, showsIndicators: false) { toolRow(key, room: room) }
+        HStack(spacing: 2) {
+          if share { exportButton }
           documentMenu(key)
-        }.buttonStyle(.plain).frame(minWidth: max(0, geometry.size.width - 32)).padding(
-          .horizontal, 16
-        ).frame(height: 44)
+        }.buttonStyle(.plain).frame(width: pinned, height: 44, alignment: .leading)
       }
     }.frame(height: 44).foregroundStyle(Color.theme(.toolBarText)).background(
       Color.theme(.toolBar))
+  }
+  private func toolRow(_ key: ToolBarKey, room: CGFloat) -> some View {
+    let needed: CGFloat = CGFloat(toolbarLayout.visible.count) * 52 + 236
+    return HStack(spacing: needed <= room ? 8 : 2) {
+      documentActions(bookmarked: key.bookmarked)
+      Spacer(minLength: 8)
+      Divider().frame(height: 24)
+      ForEach(toolbarLayout.visible, id: \.self) { item in toolButton(item) }
+      RecordingButton(
+        recorder: recorder, document: $document, fileURL: fileURL, onPlay: startPlayback)
+      Spacer(minLength: 8)
+    }.buttonStyle(.plain).frame(minWidth: max(0, room - 16)).padding(.leading, 16).frame(height: 44)
+  }
+  private func toolButton(_ item: InkTool) -> some View {
+    Button {
+      if tool == item {
+        settings.toggle()
+      } else {
+        switchTool(to: item)
+      }
+    } label: {
+      Symbol(icon(item)).font(.theme(21)).hitTarget(width: 44)
+        .foregroundStyle(
+          tool == item ? Color.theme(.toolSelectionText) : Color.theme(.toolBarText)
+        )
+        .background(
+          tool == item ? Color.theme(.toolSelection) : .clear,
+          in: RoundedRectangle(cornerRadius: .corner(7)))
+    }
+    .help(label(item)).accessibilityLabel(label(item))
+    .popover(
+      isPresented: Binding(get: { settings && tool == item }, set: { settings = $0 })
+    ) {
+      ScrollView { toolSettings.padding(22) }
+        .adaptiveWidth(320).frame(maxHeight: 640)
+    }
   }
   private func undoRedoButtons(_ key: QuickBarKey) -> some View {
     HStack(spacing: 12) {
@@ -964,8 +978,8 @@ struct Workspace: View {
     .accessibilityValue(key.ruler ? tr("On") : tr("Off"))
     .accessibilityIdentifier("rulerButton")
   }
-  private func contextualToolBar(_ key: QuickBarKey) -> some View {
-    HStack(spacing: 12) {
+  private func contextualToolBar(_ key: QuickBarKey, spacing: Double = 12) -> some View {
+    HStack(spacing: spacing) {
       if undoRedoPosition == .left { undoRedoButtons(key) }
 
       if [.pen, .highlighter, .shapes, .calculator].contains(tool) {
