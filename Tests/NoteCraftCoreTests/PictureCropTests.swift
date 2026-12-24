@@ -68,3 +68,54 @@ private func picture() -> PageAsset {
   }
   #expect(area.intersects(old.images[0].bounds))
 }
+
+// The page point of a point of the unrotated frame: a picture turns about the centre of its frame.
+private func pagePoint(_ p: Point, of frame: Rect, turned angle: Double) -> (Double, Double) {
+  let cx = frame.x + frame.width / 2
+  let cy = frame.y + frame.height / 2
+  let dx = p.x - cx
+  let dy = p.y - cy
+  return (cx + dx * cos(angle) - dy * sin(angle), cy + dx * sin(angle) + dy * cos(angle))
+}
+
+private func rotated(_ degrees: Double) -> PageAsset {
+  var image = picture()
+  image.rotation = degrees * .pi / 180
+  return image
+}
+
+@Test func cropOfARotatedPictureKeepsTheKeptCornerWhereItWas() {
+  for degrees in [90.0, 30.0] {
+    let image = rotated(degrees)
+    var cropped = image
+    cropped.crop(to: Rect(x: 0, y: 0, width: 0.5, height: 1))
+    // Top left and bottom left of the whole picture stay visible after cropping to the left half.
+    let corners = [
+      Point(image.frame.x, image.frame.y),
+      Point(image.frame.x, image.frame.y + image.frame.height),
+    ]
+    let kept = [
+      Point(cropped.frame.x, cropped.frame.y),
+      Point(cropped.frame.x, cropped.frame.y + cropped.frame.height),
+    ]
+    for (before, after) in zip(corners, kept) {
+      let a = pagePoint(before, of: image.frame, turned: image.rotation)
+      let b = pagePoint(after, of: cropped.frame, turned: cropped.rotation)
+      #expect(abs(a.0 - b.0) < 1e-6 && abs(a.1 - b.1) < 1e-6, "\(degrees) degrees")
+    }
+  }
+}
+
+@Test func resetOfARotatedCroppedPictureGivesBackTheOriginalFrame() {
+  for degrees in [0.0, 30.0, 90.0] {
+    let image = rotated(degrees)
+    var cropped = image
+    cropped.crop(to: Rect(x: 0.25, y: 0.1, width: 0.5, height: 0.6))
+    cropped.resetCrop()
+    #expect(cropped.crop == nil)
+    #expect(abs(cropped.frame.x - image.frame.x) < 1e-6, "\(degrees) degrees")
+    #expect(abs(cropped.frame.y - image.frame.y) < 1e-6, "\(degrees) degrees")
+    #expect(abs(cropped.frame.width - image.frame.width) < 1e-6)
+    #expect(abs(cropped.frame.height - image.frame.height) < 1e-6)
+  }
+}

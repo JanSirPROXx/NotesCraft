@@ -18,6 +18,26 @@ extension PageAsset {
       x: frame.x - crop.x * width, y: frame.y - crop.y * height, width: width, height: height)
   }
 
+  // The page's rotation of a vector (a picture turns about the centre of its frame).
+  fileprivate var turned: (Point) -> Point {
+    let c = cos(rotation)
+    let s = sin(rotation)
+    return { Point($0.x * c - $0.y * s, $0.x * s + $0.y * c) }
+  }
+
+  // Where a frame `inside` must be moved so that it turns about the same page point as `was`.
+  // Turning is about each frame's own centre, so the offset between the centres, seen after the
+  // turn, is what moves the frame: the part kept stays exactly where it was on the page.
+  fileprivate func placed(_ inside: Rect, like was: Rect) -> Rect {
+    let turn = turned
+    let from = Point(inside.x + inside.width / 2, inside.y + inside.height / 2)
+    let to = Point(was.x + was.width / 2, was.y + was.height / 2)
+    let d = Point(to.x - from.x, to.y - from.y)
+    let r = turn(d)
+    let move = Point(d.x - r.x, d.y - r.y)
+    return Rect(x: inside.x + move.x, y: inside.y + move.y, width: inside.width, height: inside.height)
+  }
+
   // Shows `part` of the whole picture (fractions, 0...1). Nothing outside the picture is shown and
   // a part smaller than `smallestCrop` is not allowed. The whole picture again clears the crop.
   public mutating func crop(to part: Rect) {
@@ -27,16 +47,17 @@ extension PageAsset {
     let width = min(1 - x, max(Self.smallestCrop, part.width))
     let height = min(1 - y, max(Self.smallestCrop, part.height))
     let unit = Rect(x: x, y: y, width: width, height: height)
-    frame = Rect(
+    let kept = Rect(
       x: whole.x + unit.x * whole.width, y: whole.y + unit.y * whole.height,
       width: unit.width * whole.width, height: unit.height * whole.height)
+    frame = placed(kept, like: frame)
     let isWhole = unit.x == 0 && unit.y == 0 && unit.width == 1 && unit.height == 1
     crop = isWhole ? nil : unit
   }
 
   public mutating func resetCrop() {
     guard crop != nil else { return }
-    frame = wholeFrame
+    frame = placed(wholeFrame, like: frame)
     crop = nil
   }
 }

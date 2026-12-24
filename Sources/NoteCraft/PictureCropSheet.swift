@@ -69,7 +69,9 @@ struct PictureCropSheet: View {
       .padding(.bottom, 12)
     }
     .navigationTitle(tr("Crop picture"))
-    .navigationBarTitleDisplayMode(.inline)
+    #if !os(macOS)
+      .navigationBarTitleDisplayMode(.inline)
+    #endif
   }
 
   // The picture at the largest size that fits, keeping its shape.
