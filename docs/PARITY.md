@@ -75,8 +75,8 @@ Not built yet, in the order they matter for writing:
 
 - Tape peels and covers with a short fade; there is no peeling motion, and on a whiteboard it changes at once.
 - Timer and Sticky Notes.
-- The ruler's ticks take the zoom of the page under it when it is shown or moved, not during a pinch
-  that happens while it lies still. The laser pointer and the ruler still need a check with a real Pencil
+- The ruler's ticks take the zoom of the page under it when it is shown or moved and after a pinch has
+  ended, not during it. The laser pointer and the ruler still need a check with a real Pencil
   on an iPad (hover dot, the trail's fade, the ruler against palm rejection).
 - New Quick Record (audio), Study Set, QuickNote and Text Document from the File menu.
 - A zoomed page is drawn again as tiles when a pinch ends, and stays soft only until the tiles on
