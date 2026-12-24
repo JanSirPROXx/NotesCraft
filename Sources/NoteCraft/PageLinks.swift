@@ -12,10 +12,14 @@ struct LinkEdit: Identifiable {
   let existing: PageLink?
 }
 
-// Where the Back pill returns to after following a link.
-enum LinkReturn {
-  case page(Int)
-  case document(VaultEntry)
+// Where the Back pill returns to after following a link. The window keeps it (`VaultController.linkReturn`), not
+// the editor: that one starts anew with every document.
+struct LinkReturn {
+  // The document the link was in; nil when it led to a page of the same one.
+  var document: VaultEntry?
+  var page: UUID
+  // The document it led to. The pill is shown there and nowhere else.
+  var shownIn: String
 }
 
 enum PageLinkGeometry {

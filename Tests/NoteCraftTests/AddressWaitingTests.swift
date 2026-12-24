@@ -51,4 +51,40 @@ import Testing
     #expect(!AddressLinks.hasPending)
     #expect(vault.root == nil, "nothing was opened")
   }
+
+  // A link into another notebook opens at its page, and the way back leads to the page the link is on.
+  @Test func aLinkLeadsToThePageOfAnotherNotebookAndBack() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let here = Notebook(title: "Here", pages: [Page(), Page(), Page()])
+    let there = Notebook(title: "There", pages: [Page(), Page(), Page(), Page()])
+    let store = PackageStore()
+    try await store.save(NotebookPackage(notebook: here), to: root.appendingPathComponent("Here.notecraft"))
+    try await store.save(NotebookPackage(notebook: there), to: root.appendingPathComponent("There.notecraft"))
+    let vault = VaultController(
+      preferences: try #require(UserDefaults(suiteName: UUID().uuidString)), shared: VaultShared())
+    await vault.choose(root)
+    let start = try #require(vault.entries.first { $0.title == "Here" })
+    await vault.open(start) { _ in 1 }
+    #expect(vault.active.map(vault.page(of:)) == 1)
+
+    // The page is found by its id, also when the notebook was renamed since the link was made.
+    let target = LinkTarget.document(there.id, path: "Old name.notecraft", page: there.pages[2].id)
+    #expect(await vault.follow(target, from: here.pages[1].id))
+    #expect(vault.active?.document.package.notebook.id == there.id)
+    #expect(vault.active.map(vault.page(of:)) == 2)
+    #expect(vault.linkReturn?.shownIn == vault.active?.url.vaultPath)
+
+    await vault.goBackFromLink()
+    #expect(vault.active?.document.package.notebook.id == here.id)
+    #expect(vault.active.map(vault.page(of:)) == 1)
+    #expect(vault.linkReturn == nil)
+
+    // A page that is gone: the notebook opens where it was read. A notebook that is gone: nothing moves.
+    #expect(await vault.follow(LinkTarget.document(there.id, path: "x", page: UUID()), from: here.pages[1].id))
+    #expect(vault.active.map(vault.page(of:)) == 2)
+    #expect(await vault.follow(LinkTarget.document(UUID(), path: "x"), from: there.pages[2].id) == false)
+    #expect(vault.active?.document.package.notebook.id == there.id)
+  }
 }

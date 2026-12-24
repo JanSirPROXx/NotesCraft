@@ -124,7 +124,6 @@ struct Workspace: View {
   @State private var templateSheet = false
   @State private var quickOpen = false
   @State private var linkEdit: LinkEdit?
-  @State private var linkReturn: LinkReturn?
   @State private var saveTemplateSheet = false
   @State private var cameraSheet = false
   @State private var paperSheet = false
@@ -2317,40 +2316,23 @@ struct Workspace: View {
         errorMessage = tr("This link goes to a page that is not in this notebook anymore.")
         return
       }
-      linkReturn = .page(activePage)
+      vault?.linkReturn = vault?.active.map { LinkReturn(page: page.id, shownIn: $0.url.vaultPath) }
       activePage = i
     case .web:
       guard let text = target.url, let url = LinkTarget.webURL(from: text) else { return }
       openURL(url)
     case .document:
-      guard let id = target.document, let path = target.path, let root = vault?.root,
-        let current = vault?.active
-      else { return }
-      let origin = VaultEntry(
-        url: current.url, kind: current.entryKind,
-        title: current.url.deletingPathExtension().lastPathComponent, modified: Date())
+      let from = page.id
       Task {
-        let found = await Task.detached(priority: .userInitiated) {
-          QuickFind.resolve(document: id, lastPath: path, root: root)
-        }.value
-        guard let found else {
+        if await vault?.follow(target, from: from) == false {
           errorMessage = tr("The linked document is not in the storage folder anymore.")
-          return
         }
-        linkReturn = .document(origin)
-        await vault?.open(AddressLinks.entry(for: found))
       }
     }
   }
-  private func goBackFromLink() {
-    guard let back = linkReturn else { return }
-    linkReturn = nil
-    switch back {
-    case .page(let i):
-      if notebook.pages.indices.contains(i) { activePage = i }
-    case .document(let entry):
-      Task { await vault?.open(entry) }
-    }
+  private func goBackFromLink() { Task { await vault?.goBackFromLink() } }
+  private var linkReturn: LinkReturn? {
+    vault?.linkReturn.flatMap { $0.shownIn == vault?.active?.url.vaultPath ? $0 : nil }
   }
   // The outline: an empty list is stored as no outline (see OutlineSupport).
   private func outlineEdit(_ change: @escaping OutlineChange) {

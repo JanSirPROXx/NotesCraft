@@ -123,6 +123,8 @@ struct WorkspaceTab: Identifiable, Equatable {
   var entries: [VaultEntry] = []
   var sessions: [VaultSession] = []
   var activeID: UUID?
+  // The way back from a followed link (the Back pill).
+  var linkReturn: LinkReturn?
   var error: String?
   var busy = false
   var showLibrary = true
@@ -811,6 +813,13 @@ struct WorkspaceTab: Identifiable, Equatable {
       modified = await library.store.stamps(storage: storage).mapValues(\.modified)
     }
     return await LibraryHit.merged(typed, written: written, query: query, titles: titles, modified: modified)
+  }
+  // Opens a document at a page of it. When the document does not open, or has no such page, nothing is turned.
+  func open(_ entry: VaultEntry, at place: ([Page]) -> Int?) async {
+    await open(entry)
+    guard let session = sessions.first(where: { $0.url.vaultPath == entry.url.vaultPath }) else { return }
+    let pages = session.document.package.notebook.pages
+    if let index = place(pages), pages.indices.contains(index) { rememberPage(session, index: index) }
   }
   // Opens what a search of the library found: the document, at the page, with the word marked.
   func open(_ hit: LibraryHit, at page: LibraryHit.Page?, query: String) async {

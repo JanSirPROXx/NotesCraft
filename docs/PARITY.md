@@ -52,7 +52,7 @@ has not been established.
   selections to pages, notebooks of the storage folder and web addresses with a marker and a Back pill; Open Quickly
   (⌘K) over the storage folder; `notescraft://` addresses in and out. Not yet: a link on a text box while it is
   being typed, links copied with a paste, a Pencil-only setting for the marker tap, `[[wiki links]]` in the preview,
-  page targets inside another notebook (it opens at its first page), and links or outline in flat final copies.
+  and links or outline in flat final copies.
 - Export preserves outlines and remaps internal link destinations after page reordering;
   links/outline leaves targeting removed pages are disabled/omitted.
 
