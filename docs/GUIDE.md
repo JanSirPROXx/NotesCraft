@@ -222,3 +222,25 @@ is not affiliated with or endorsed by Goodnotes.
 - **Elements** tool: vector stickers, emoji and saved elements; tap the page to place one.
 - **Text** tool: tap to type in a small box right on the page; the slider icon opens font options.
 - Paper background: pattern and paper color, for one page or all non-PDF pages.
+
+## Recording sound
+
+- **Microphone** in the top bar of a notebook (or annotated PDF) starts a recording. The first time, the
+  system asks for the microphone; a refusal shows a line that points to Settings. Writing goes on as usual.
+- While it runs, a small pill floats over the bottom of the page: the elapsed time, a level meter, pause or
+  resume, and stop. The line "Others may have to agree before they are recorded." is shown once, at the first
+  recording, with an OK.
+- The recording keeps going when the screen locks or another app is in front. A phone call, Siri or a change
+  of input (headphones, Bluetooth) pauses it and keeps everything recorded so far; resume it from the pill.
+- A recording is in the notebook when it stops. Long-press the microphone (or tap it while one runs) for
+  **Recordings**: each one can be played (play and pause, scrubbing, 10 s back and forward, speeds 0.5x to 2x),
+  renamed, shared as an M4A file, or deleted after a confirmation. Several recordings per notebook are fine.
+- If the app stopped or the iPad ran out of battery during a recording, the next time the notebook opens it asks
+  whether to keep the audio that was made. Nothing is deleted without that question.
+- Undo does not touch recordings. A duplicate of a notebook keeps its recordings; a copy made with Save a copy
+  keeps them too; Final copy and PDF export do not contain audio.
+- Managed by an organisation: `disableRecording` switches the microphone off (see [ENTERPRISE.md](ENTERPRISE.md)).
+
+Not there yet: the ink does not follow the playback (later strokes are not dimmed, a tap on a stroke does not
+jump to its moment, the page does not follow the playhead). The moment each stroke was written is already
+stored (see [FORMAT.md](FORMAT.md)), so this is a drawing change, not a data change.

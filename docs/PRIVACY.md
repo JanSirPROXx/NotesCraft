@@ -39,6 +39,12 @@ saved, NotesCraft keeps a copy of that document in the app's own storage on your
 you chose. The copy is offered to you again when you open the app; you can restore it as a new document or
 delete it. It is removed when that writing is saved normally. Copies are not sent anywhere.
 
+**Recordings.** Sound is recorded only when you start a recording in a notebook, and it stops when you stop it.
+The microphone is asked for the first time you start one. The recording is stored in the notebook, in the same
+folder as the notebook (and therefore in iCloud Drive or another provider you chose), and it is kept in the app's
+own storage on the device until it is in the notebook. NotesCraft sends nothing anywhere and makes no transcription:
+no speech is recognised, and no sound leaves the device unless you share the audio yourself through the share sheet.
+
 **Settings.** Preferences such as the selected pen, colours, scribble and layout options, and your
 last reading position in each document are kept in the app's local settings on the device.
 
@@ -47,7 +53,7 @@ NotesCraft shows your notes again. NotesCraft receives only the result of that c
 data. The app lock hides the notes on the screen; it does not encrypt them.
 
 **Organisation settings.** If an organisation manages NotesCraft, its device management can set the
-Marketplace on or off, its address, whether export is offered, and the app lock. The device gives these
+Marketplace on or off, its address, whether export is offered, the app lock, and whether sound can be recorded. The device gives these
 values to NotesCraft, which reads them on the device and does not send them anywhere. See docs/ENTERPRISE.md.
 
 ## Marketplace

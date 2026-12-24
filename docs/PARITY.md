@@ -53,7 +53,7 @@ has not been established.
   and large-document rendering/import/export profiling.
 - Provider-specific conflict recovery and a single PDF/sidecar save transaction (what could not be saved is
   kept as a recovery copy and offered at the next start).
-- Broader editing parity such as audio recording/playback, image cropping, richer text
+- Audio recording is there; playback does not yet dim or follow the ink (see GUIDE). Broader editing parity such as image cropping, richer text
   formatting, study sets and more template/cover customization.
 - Screenshot comparison on physical iPad sizes and both appearance settings, followed
   by spacing, toolbar, menu and animation refinements. Current editor is explicitly light.
@@ -75,7 +75,7 @@ Not built yet, in the order they matter for writing:
 - Laser pointer, Ruler, Timer and Sticky Notes.
 - A switch for Adjust Thickness by Speed (the fountain pen always does it).
 - Highlighter ink is a raw polyline: it does not go through the pen's smoothing yet.
-- New Quick Record (audio), Study Set, QuickNote and Text Document from the File menu.
+- New Quick Record (audio; recording is started from the notebook's microphone), Study Set, QuickNote and Text Document from the File menu.
 - A zoomed page is drawn again as tiles when a pinch ends, and stays soft only until the tiles on
   screen have arrived. The selection handles and the live highlighter are still drawn into a
   full-page overlay whose density is capped, so they are soft past about 3.5x zoom.

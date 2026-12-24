@@ -44,6 +44,8 @@ struct Workspace: View {
   @State private var tool: InkTool = .pen
   @State private var previousTool: InkTool = .pen
   @State private var calculator = CalculatorCoordinator()
+  // Sound recording of this notebook (RecordingController); the recordings themselves are in the manifest.
+  @State private var recorder = RecordingController()
   @State private var calculationEdit: CalculationEdit?
   @AppStorage("inkColorHex") private var colorHex = "#1F2B3D"
   @AppStorage(Preferences.calculatorColor) private var calculatorColorHex = InkColor.blue.hex
@@ -369,6 +371,7 @@ struct Workspace: View {
     }
     .background(Color.theme(.background)).foregroundStyle(Color.theme(.textPrimary)).tint(accent)
     .frame(minHeight: 500)
+    .modifier(RecordingHost(recorder: recorder, document: $document, fileURL: fileURL))
   }
   // What the bars above the page show (`RedrawGate`). Every value a bar reads for its looks has to
   // be here; its actions read the workspace's state when they run.
@@ -895,6 +898,7 @@ struct Workspace: View {
             }
           }
           Spacer(minLength: 8)
+          RecordingButton(recorder: recorder, document: $document, fileURL: fileURL)
           if key.exportAllowed { exportButton }
           documentMenu(key)
         }.buttonStyle(.plain).frame(minWidth: max(0, geometry.size.width - 32)).padding(
@@ -1255,6 +1259,8 @@ struct Workspace: View {
               package.notebook.pages[index].strokes.append(s)
             }
           }
+          // Whatever is written while a recording runs is marked with the moment it was written.
+          recorder.noteStrokes([s.id])
           if let certainty, scribbleHintMode.shows(for: certainty) {
             scribbleHint = ScribbleHint(
               page: index, stroke: s, revision: document.package.notebook.revision)
@@ -2038,6 +2044,8 @@ struct Workspace: View {
     coalesce = nil
     redoStack.append(document.package)
     var restored = old
+    // Audio is not part of the history: an undo keeps the recordings as they are now.
+    restored.notebook.recordings = document.package.notebook.recordings
     restored.notebook.revision = document.package.notebook.revision + 1
     document.package = restored
     activePage = min(activePage, notebook.pages.count - 1)
@@ -2048,6 +2056,7 @@ struct Workspace: View {
     coalesce = nil
     undoStack.append(document.package)
     var restored = next
+    restored.notebook.recordings = document.package.notebook.recordings
     restored.notebook.revision = document.package.notebook.revision + 1
     document.package = restored
     activePage = min(activePage, notebook.pages.count - 1)

@@ -106,6 +106,21 @@ Rules that hold the feature together:
 - Training data comes from normal notes, never from a screen that asks for samples and never from recording anything extra: *Export handwriting* (Settings ▸ Storage, `HandwritingExport.swift`, Core `HandwritingSamples`) writes the pen paths of chosen documents into one file, and `scripts/symbols` (`notebook_strokes.py`, `goodnotes_symbols.py`, `symbol_sheets.py`, then `train_symbols.py --mine`) cuts, labels and trains (docs/CALCULATOR.md, "Daten aus normalem Schreiben"). Such an export is somebody's notes: keep it, the sheets and `reader.json` out of the repository.
 - A calculation that cannot be read ends as `?` and is corrected by a finger tap on it (Pencil-only on) or Selection ▸ Edit calculation; the correction is kept as a sample. UI tests use `--ui-test-calculator-reading=<expression>` to give a reading and `--ui-test-no-recognizer` for none.
 
+## Recordings
+
+Sound recorded with the notes. The microphone is in the top bar (`RecordingButton`), the pill and the one-time line are `RecordingHost`/`RecordingPill` (RecordingViews.swift), the list with playback is `RecordingsSheet`. `RecordingController` (main actor) owns one recording from the first tap to the audio being in the package; `RecordingWriter` writes the buffers on its own queue; `RecordingPlayer` plays from the package. Core `Recording.swift` has the model (`Recording`, `StrokeMark`, `RecordingFiles`, `RecordingJournal`).
+
+Rules that hold the feature together:
+- Audio is never in `NotebookPackage.assets` and never in memory with the document. It is `audio/<id>.aac` beside `assets/`, and a save never touches it (`PackageStore.update` only rewrites `assets/` and the manifest). Files are moved into the package with coordination (`RecordingFiles.attach`), off the main actor.
+- The format is ADTS AAC (`.aac` through AVAudioFile). CAF or M4A keep their index until they are closed and read as empty after a crash; ADTS is readable mid-write (`RecordingWriterTests.unfinishedFileStillOpensWithTheAudioWritten`). Keep it that way.
+- While it runs, the recording is a journal and an audio file in `Application Support/Recordings`, rewritten as marks arrive. A leftover is offered when its notebook opens (`RecordingController.leftovers`); audio in `audio/` that no recording lists (an older build saved the notebook) is offered the same way (`RecordingFiles.unlisted`). Nothing is deleted without the question.
+- The microphone is only `MicrophoneSource`, and `makeRecordingSource()` returns the synthetic tone on the simulator and with `--ui-test-audio` (DEBUG). Never record a real room in a test or on a simulator.
+- Marks: each stroke committed while recording gets `recorder.noteStrokes` (Workspace `onStroke`) with the writer's clock (`RecordingWriter.seconds`, the audio given to the file). A stroke keeps its first mark; erased strokes keep theirs so an undo brings the moment back. A stroke without a mark is ink from before the recording and is always shown.
+- The recordings list is not in the undo history: undo and redo keep `notebook.recordings` as it is now (Workspace `undo`/`redo`). Change it only through `RecordingEdit.update`, which bumps the revision.
+- Every AVAudioSession call is in `AudioSessionControl` behind `#if os(iOS)`: the package also compiles `Sources/NoteCraft` for macOS (`swift test`).
+- The managed switch is `ManagedConfiguration.disableRecording` (`ManagedSettings.recordingDisabled`); sharing a recording is hidden by `exportDisabled`.
+- Playback is not yet tied to the ink: the marks are there (`Recording.written(by:among:)`, `markTable`), the canvas does not dim later strokes yet (docs/GUIDE.md, "Recording sound").
+
 ## Tape
 
 A strip of tape hides what is under it until it is tapped (study by covering the answer). Core `Tape.swift` has the model (`Tape`, `TapePattern`, `Stroke.tape(along:…)`, `tapeCovers`, `Page.toggleTape`), `TapeRendering.swift` draws it and `TapeControls.swift` has the swatch and the pattern picker; the tool's state is in `Workspace.swift` like every other tool's.

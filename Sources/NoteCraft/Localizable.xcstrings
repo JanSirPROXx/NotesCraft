@@ -212,6 +212,34 @@
     "%lld pt": {
       "shouldTranslate": false
     },
+    "%lld recordings were made while the app stopped or the iPad ran out of battery. Keep them in this notebook?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Aufnahmen wurden gemacht, während die App beendet wurde oder der iPad-Akku leer war. Sollen sie in diesem Notizbuch bleiben?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld grabaciones se hicieron mientras la app se cerraba o la batería del iPad se agotaba. ¿Conservarlas en este cuaderno?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld enregistrements ont été faits pendant que l’app s’arrêtait ou que la batterie de l’iPad était vide. Les garder dans ce carnet ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld registrazioni sono state fatte mentre l’app si chiudeva o la batteria dell’iPad si scaricava. Conservarle in questo quaderno?"
+          }
+        }
+      }
+    },
     "%lld selected": {
       "localizations": {
         "de": {
@@ -1393,6 +1421,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deseleziona automaticamente"
+          }
+        }
+      }
+    },
+    "Back 10 seconds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 Sekunden zurück"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retroceder 10 segundos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reculer de 10 secondes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indietro di 10 secondi"
           }
         }
       }
@@ -3500,6 +3556,34 @@
         }
       }
     },
+    "Delete recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar la grabación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l’enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina la registrazione"
+          }
+        }
+      }
+    },
     "Delete selection": {
       "localizations": {
         "de": {
@@ -3584,6 +3668,34 @@
         }
       }
     },
+    "Delete the recordings?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen löschen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar las grabaciones?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrements supprimés ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminare le registrazioni?"
+          }
+        }
+      }
+    },
     "Delete the saved signature?": {
       "localizations": {
         "de": {
@@ -3612,6 +3724,34 @@
         }
       }
     },
+    "Delete them": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminarlas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les supprimer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminale"
+          }
+        }
+      }
+    },
     "Delete this copy?": {
       "localizations": {
         "de": {
@@ -3636,6 +3776,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eliminare questa copia?"
+          }
+        }
+      }
+    },
+    "Delete this recording?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme löschen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar esta grabación?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer cet enregistrement ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminare questa registrazione?"
           }
         }
       }
@@ -5547,6 +5715,34 @@
         }
       }
     },
+    "Forward 10 seconds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 Sekunden vor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanzar 10 segundos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avancer de 10 secondes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanti di 10 secondi"
+          }
+        }
+      }
+    },
     "Fountain": {
       "localizations": {
         "de": {
@@ -6865,6 +7061,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continua a trascinare per aggiungere una pagina"
+          }
+        }
+      }
+    },
+    "Keep them": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservarlas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les garder"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservale"
           }
         }
       }
@@ -8269,6 +8493,34 @@
         }
       }
     },
+    "No microphone is available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Mikrofon verfügbar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ningún micrófono disponible."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun micro n’est disponible."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun microfono disponibile."
+          }
+        }
+      }
+    },
     "No notebooks in this storage folder.": {
       "localizations": {
         "de": {
@@ -8293,6 +8545,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessun quaderno in questa cartella di archiviazione."
+          }
+        }
+      }
+    },
+    "No recordings yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Aufnahmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay grabaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun enregistrement pour l’instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna registrazione ancora"
           }
         }
       }
@@ -8405,6 +8685,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non spiegati"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht jetzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas maintenant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ora"
           }
         }
       }
@@ -8548,6 +8856,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "NotesCraft ha conservato queste copie perché un salvataggio non è riuscito o l’app è stata lasciata con modifiche non salvate. Ripristinare salva una copia accanto all’originale, che non viene mai modificato. Una copia resta finché non la ripristini o non la elimini."
+          }
+        }
+      }
+    },
+    "NotesCraft needs the microphone to record. Allow it in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft braucht das Mikrofon für Aufnahmen. Erlaube es in den Einstellungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft necesita el micrófono para grabar. Permítelo en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft a besoin du micro pour enregistrer. Autorisez-le dans Réglages."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotesCraft ha bisogno del microfono per registrare. Consentilo in Impostazioni."
           }
         }
       }
@@ -8915,6 +9251,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opzione %lld"
+          }
+        }
+      }
+    },
+    "Others may have to agree before they are recorded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere müssen vielleicht zustimmen, bevor sie aufgenommen werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es posible que otras personas tengan que aceptar antes de ser grabadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’autres personnes doivent peut-être accepter d’être enregistrées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altre persone potrebbero dover acconsentire prima di essere registrate."
           }
         }
       }
@@ -9538,6 +9902,62 @@
         }
       }
     },
+    "Pause": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa"
+          }
+        }
+      }
+    },
+    "Pause recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme pausieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar la grabación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre l’enregistrement en pause"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metti in pausa la registrazione"
+          }
+        }
+      }
+    },
     "Pause replay": {
       "localizations": {
         "de": {
@@ -9846,6 +10266,34 @@
         }
       }
     },
+    "Play": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abspielen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproduci"
+          }
+        }
+      }
+    },
     "Play replay": {
       "localizations": {
         "de": {
@@ -9926,6 +10374,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Più"
+          }
+        }
+      }
+    },
+    "Position": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posición"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posizione"
           }
         }
       }
@@ -10378,6 +10854,174 @@
         }
       }
     },
+    "Record audio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton aufnehmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar audio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer le son"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra audio"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione"
+          }
+        }
+      }
+    },
+    "Recording %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione %@"
+          }
+        }
+      }
+    },
+    "Recording is turned off by your organization.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen sind von deiner Organisation ausgeschaltet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu organización ha desactivado las grabaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre organisation a désactivé les enregistrements."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua organizzazione ha disattivato le registrazioni."
+          }
+        }
+      }
+    },
+    "Recordings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrements"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazioni"
+          }
+        }
+      }
+    },
+    "Recordings were not saved into this notebook": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen wurden nicht in dieses Notizbuch übernommen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunas grabaciones no se guardaron en este cuaderno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des enregistrements n’ont pas été ajoutés à ce carnet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcune registrazioni non sono state salvate in questo quaderno"
+          }
+        }
+      }
+    },
     "Recovered document": {
       "localizations": {
         "de": {
@@ -10826,6 +11470,34 @@
         }
       }
     },
+    "Rename recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme umbenennen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar el nombre de la grabación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer l’enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rinomina la registrazione"
+          }
+        }
+      }
+    },
     "Rendering page %lld of %lld": {
       "localizations": {
         "de": {
@@ -11102,6 +11774,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ripristina gli elementi nella cartella originale. Gli elementi restano qui finché non li elimini definitivamente."
+          }
+        }
+      }
+    },
+    "Resume recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme fortsetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reanudar la grabación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre l’enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprendi la registrazione"
           }
         }
       }
@@ -11578,6 +12278,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salvataggio non riuscito"
+          }
+        }
+      }
+    },
+    "Save the notebook before recording in it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichere das Notizbuch, bevor du darin aufnimmst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda el cuaderno antes de grabar en él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrez le carnet avant d’y enregistrer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva il quaderno prima di registrare al suo interno."
           }
         }
       }
@@ -12366,6 +13094,34 @@
         }
       }
     },
+    "Share audio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton teilen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir audio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager le son"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi l’audio"
+          }
+        }
+      }
+    },
     "Share handwriting": {
       "localizations": {
         "de": {
@@ -12502,6 +13258,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra lo zoom durante l’ingrandimento"
+          }
+        }
+      }
+    },
+    "Shows the recordings of this notebook": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Aufnahmen dieses Notizbuchs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra las grabaciones de este cuaderno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche les enregistrements de ce carnet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra le registrazioni di questo quaderno"
           }
         }
       }
@@ -12814,6 +13598,34 @@
         }
       }
     },
+    "Speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschwindigkeit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocità"
+          }
+        }
+      }
+    },
     "Square": {
       "localizations": {
         "de": {
@@ -12898,6 +13710,34 @@
         }
       }
     },
+    "Starts a recording in this notebook": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startet eine Aufnahme in diesem Notizbuch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia una grabación en este cuaderno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lance un enregistrement dans ce carnet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvia una registrazione in questo quaderno"
+          }
+        }
+      }
+    },
     "Stickers": {
       "localizations": {
         "de": {
@@ -12922,6 +13762,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adesivi"
+          }
+        }
+      }
+    },
+    "Stop recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener la grabación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l’enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompi la registrazione"
           }
         }
       }
@@ -13342,6 +14210,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tocca il cuore su un pacchetto per tenerlo qui."
+          }
+        }
+      }
+    },
+    "Tap the microphone in the top bar to record while you write.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe oben auf das Mikrofon, um beim Schreiben aufzunehmen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca el micrófono de la barra superior para grabar mientras escribes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez le micro dans la barre du haut pour enregistrer pendant que vous écrivez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca il microfono nella barra in alto per registrare mentre scrivi."
           }
         }
       }
@@ -13790,6 +14686,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il blocco dell’app nasconde le tue note sullo schermo, anche nel selettore delle app, finché non ti identifichi con il dispositivo. Non le cifra: i file in iCloud Drive e in altre cartelle restano leggibili per chiunque possa aprirli."
+          }
+        }
+      }
+    },
+    "The audio input changed. The recording is paused and kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Audioquelle hat sich geändert. Die Aufnahme ist pausiert und bleibt erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La entrada de audio ha cambiado. La grabación está en pausa y se conserva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’entrée audio a changé. L’enregistrement est en pause et conservé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’ingresso audio è cambiato. La registrazione è in pausa e viene conservata."
+          }
+        }
+      }
+    },
+    "The audio is missing from this notebook.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton fehlt in diesem Notizbuch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta el audio en este cuaderno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le son manque dans ce carnet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’audio manca in questo quaderno."
+          }
+        }
+      }
+    },
+    "The audio is removed from this notebook. It cannot be undone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton wird aus diesem Notizbuch entfernt. Das lässt sich nicht rückgängig machen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El audio se quita de este cuaderno. No se puede deshacer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le son est retiré de ce carnet. Cette action ne peut pas être annulée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’audio viene rimosso da questo quaderno. Non si può annullare."
           }
         }
       }
@@ -14690,6 +15670,90 @@
         }
       }
     },
+    "The recording could not be added to the notebook. It is kept and offered again the next time you open it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme konnte nicht ins Notizbuch übernommen werden. Sie bleibt erhalten und wird beim nächsten Öffnen wieder angeboten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo añadir la grabación al cuaderno. Se conserva y se vuelve a ofrecer la próxima vez que lo abras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’enregistrement n’a pas pu être ajouté au carnet. Il est conservé et proposé à nouveau à votre prochaine ouverture."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione non è stata aggiunta al quaderno. Viene conservata e riproposta la prossima volta che lo apri."
+          }
+        }
+      }
+    },
+    "The recording could not be written. The audio so far is kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme konnte nicht geschrieben werden. Der bisherige Ton bleibt erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo escribir la grabación. El audio hasta ahora se conserva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’enregistrement n’a pas pu être écrit. Le son jusqu’ici est conservé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione non è stata scritta. L’audio finora è conservato."
+          }
+        }
+      }
+    },
+    "The recording was interrupted. It is paused and kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme wurde unterbrochen. Sie ist pausiert und bleibt erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación se ha interrumpido. Está en pausa y se conserva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’enregistrement a été interrompu. Il est en pause et conservé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è stata interrotta. È in pausa e viene conservata."
+          }
+        }
+      }
+    },
     "The stickers are taken out of your library. Stickers already on a page stay there.": {
       "localizations": {
         "de": {
@@ -15138,6 +16202,34 @@
         }
       }
     },
+    "They cannot be recovered after this.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach lassen sie sich nicht wiederherstellen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después no se podrán recuperar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il ne sera plus possible de les récupérer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo non potranno essere recuperate."
+          }
+        }
+      }
+    },
     "Thickness": {
       "localizations": {
         "de": {
@@ -15442,6 +16534,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questa pagina è un PDF, quindi il suo sfondo resta invariato. Attiva «Applica a tutte le pagine non PDF» per cambiare le altre."
+          }
+        }
+      }
+    },
+    "This recording cannot be played.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme lässt sich nicht abspielen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta grabación no se puede reproducir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet enregistrement ne peut pas être lu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa registrazione non può essere riprodotta."
           }
         }
       }

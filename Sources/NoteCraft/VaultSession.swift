@@ -533,6 +533,11 @@ struct WorkspaceTab: Identifiable, Equatable {
           Data(session.markdown.utf8), to: destination, expected: nil, createOnly: true)
       } else {
         try await packages.save(session.document.package, to: destination)
+        // The copy keeps the audio of the recordings it lists.
+        let source = session.url
+        try? await Task.detached(priority: .utility) {
+          try RecordingFiles.copyAll(from: source, to: destination)
+        }.value
       }
       session.saveTask?.cancel()
       // The writing is in the new document now.

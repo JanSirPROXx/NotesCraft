@@ -46,3 +46,15 @@ and an adjacent PDF sidecar when present. Restore checks vault containment and r
 collisions. Trash is not automatically purged. Moving a file and sidecar uses coordinated
 operations with rollback on ordinary errors; a provider failure or crash can still require
 recovery. Hidden Obsidian folders are not listed or rewritten by connecting a vault.
+
+Recordings: the optional `recordings` array of the notebook holds one object per recording: `id` (UUID),
+`title`, `fileName` (`<id>.aac`), `startedAt` and `duration` (seconds; `startedAt` is the default Codable date), and
+`marks`, a list of `{ "stroke": <stroke id>, "seconds": <time in the recording> }` sorted by time. The key is absent
+when a notebook has no recordings, so older files are unchanged. Ink gets no field: a stroke's moment is its mark.
+A stroke without a mark was on the page before its recording started. Marks of erased strokes are kept, so an undo
+brings back the moment. Audio is a mono AAC file in an ADTS stream (44.1 kHz, 48 kbit/s, about 22 MB an hour) in the
+package's `audio/` folder, beside `assets/` and never in its dictionary: the assets are loaded and written with the
+document, the audio is not. An older build keeps the `audio/` folder when it saves (it only rewrites `assets/` and
+`manifest.json`), but it drops the `recordings` key, so its audio is found again as unlisted files and offered when the
+notebook opens. While a recording runs it is a journal and an audio file in the app's container
+(`Application Support/Recordings`); both move into the package when it stops, and the journal is removed after that.

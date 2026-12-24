@@ -52,6 +52,7 @@ that the app does not understand never stops it from starting.
 | `marketplaceAddress` | String, `https://` only | The catalog address the Marketplace uses. It is locked to this value; the person cannot change it. A value that is not https with a host is ignored. |
 | `disableExport` | Boolean | Hides Export (the document menu and the toolbar), Screenshot of a selection, and "Share samples" in the calculator trainer. |
 | `requireAppLock` | Boolean | Requires the app lock. The person cannot switch it off. `false` switches it off and locks that switch. |
+| `disableRecording` | Boolean | Switches sound recording off. No recording can be started and the microphone is not asked for; recordings already in a notebook can still be played and deleted. |
 | `appLockDelay` | Integer, minutes | How long the app may be away before it asks for the device's check again. The choices are 0 (immediately), 1, 5 and 15. A value between them means the next shorter one (3 is 1), so the app never waits longer than asked, and a value above 15 means 15. The person's own delay is kept when it is stricter. |
 
 `disableExport` and `disableMarketplace` take effect in the app's screens at once; `disableExport` is also

@@ -23,6 +23,8 @@ enum Preferences {
   static let calculatorColor = "calculatorColorHex"
   static let calculatorWidth = "calculatorWidth"
   static let calculatorIntroSeen = "calculatorIntroSeen"
+  // The one-time line that others may have to agree before they are recorded.
+  static let recordingNoticeSeen = "recordingNoticeSeen"
   static let calculatorRecognition = "calculatorRecognition"
   static let tapeColor = "tapeColorHex"
   static let tapeWidth = "tapeWidth"
