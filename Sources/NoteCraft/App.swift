@@ -37,7 +37,7 @@ struct NoteDocument: FileDocument {
           LanguageStore.defaultsKey,
           "appearanceTheme", "appearanceMode", "appearanceAccent", "appearanceSecondary",
           "savedStorages", "activeStorageID", "vaultBookmark", "readingPositions",
-          "marketplaceAddress", "openDocuments",
+          "marketplaceAddress", "openDocuments", "openWindows",
         ] {
           UserDefaults.standard.removeObject(forKey: key)
         }
@@ -49,13 +49,16 @@ struct NoteDocument: FileDocument {
     #endif
   }
   var body: some Scene {
-    WindowGroup("NotesCraft") {
+    // A window may be opened for a document (`NewWindowButton`); the first one and ⌘N have no request.
+    WindowGroup("NotesCraft", id: NewWindowButton.windowID, for: WindowRequest.self) { $request in
       // The app lock covers the content as the app leaves the foreground, and asks for the device's
       // check on return (AppLock). A cold start is active without a change, hence the appearance too.
-      ThemedRoot { VaultRoot() }.readsCompactWidth().pinsWindowSizeForTests().pinsWindowWidthForTests()
+      // `scenePhase` read here is that of the whole app: active while any window is.
+      ThemedRoot { VaultRoot(request: request) }.readsCompactWidth().pinsWindowSizeForTests()
+        .pinsWindowWidthForTests()
         .onAppear { AppLock.shared.scenePhaseChanged(scenePhase) }
-        .onChange(of: scenePhase) { AppLock.shared.scenePhaseChanged(scenePhase) }
     }
+    .onChange(of: scenePhase) { AppLock.shared.scenePhaseChanged(scenePhase) }
     .commands { WorkspaceCommands() }
   }
 }

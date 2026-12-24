@@ -30,7 +30,9 @@ import Observation
   @ObservationIgnored private var known: Set<String> = []
   @ObservationIgnored private var pending: [String: Job] = [:]
   @ObservationIgnored private var writers: [String: Task<Void, Never>] = [:]
-  @ObservationIgnored private var leavingForeground = false
+  // How many windows are leaving the foreground at the moment; each one ends its own.
+  @ObservationIgnored private var leaving = 0
+  private var leavingForeground: Bool { leaving > 0 }
   // What was offered since the app was started: "Done" means later, not at every return to the library.
   @ObservationIgnored private var seen: Set<String> = []
 
@@ -75,20 +77,20 @@ import Observation
   // Runs what must finish when the app leaves the foreground (the saves, then the copies). The system is
   // asked for the time before the work starts: asked afterwards, it may already have suspended the app.
   func runWhileLeaving(_ work: @escaping @MainActor () async -> Void) {
-    leavingForeground = true
+    leaving += 1
     #if os(iOS)
       // The task is ended when the time runs out too: the system ends an app that still holds one then.
       let time = BackgroundTime()
       time.begin("NotesCraft leaving")
       Task {
         await work()
-        leavingForeground = false
+        leaving -= 1
         time.end()
       }
     #else
       Task {
         await work()
-        leavingForeground = false
+        leaving -= 1
       }
     #endif
   }
