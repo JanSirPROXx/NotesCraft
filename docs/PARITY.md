@@ -48,6 +48,11 @@ has not been established.
 - The bottom status/zoom bar is removed. A page indicator fades after navigation or strong scrolling. While the notebook is zoomed, a pill at the bottom left shows the zoom (100% is fit to width) with a button that fits the width again (⌘0 does the same). The scroll bar is a handle on the edge that appears while the notebook scrolls and can be dragged to run through the pages, with the page in a bubble beside it.
 - Password entry opens a separate unlocked PDF copy. Page-number navigation, bookmarks,
   PDF table of contents, export of the current page or the whole notebook (off the main actor, with progress and cancel, or as a final copy with everything drawn into the pages) and form filling with radio groups and drawn signatures are available.
+- Outline (table of contents) in the page sidebar and the navigator, exported as PDF bookmarks; links on
+  selections to pages, notebooks of the storage folder and web addresses with a marker and a Back pill; Open Quickly
+  (⌘K) over the storage folder; `notescraft://` addresses in and out. Not yet: a link on a text box while it is
+  being typed, links copied with a paste, a Pencil-only setting for the marker tap, `[[wiki links]]` in the preview,
+  page targets inside another notebook (it opens at its first page), and links or outline in flat final copies.
 - Export preserves outlines and remaps internal link destinations after page reordering;
   links/outline leaves targeting removed pages are disabled/omitted.
 

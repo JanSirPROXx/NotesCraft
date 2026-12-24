@@ -178,6 +178,14 @@ that is on several pages is read once. What is under a strip of tape is not foun
 **Stroke check** (Settings, on the iPad) counts what became of every touch of Apple Pencil since the app was started. If a stroke is missing, it tells whether the app lost it or never got it.
 
 Navigate document opens a page-number jump, bookmarks and a PDF table of contents.
+
+**Outline.** A table of contents for the notebook. Add a page with *Add page to outline* (the ⋯ menu, or a page's menu in the thumbnail column). The title is the first typed line of the page, or the top line of the handwriting when every word on it was read with certainty; otherwise it is "Page N". The outline shows in the page sidebar above the thumbnails (a tap goes to the page) and in *Navigate document* → Contents, beside the PDF's own table of contents. There you can reorder (Edit), indent or outdent by swiping, rename by long press and remove. Up to three levels. Pages that move keep their entry; a duplicated page gets an entry beside the original's; a deleted page's entry goes and its sub-entries move up. Edits are undone with ⌘Z. Exported PDFs carry the outline as bookmarks, merged with the source PDF's own bookmarks.
+
+**Links.** Select ink, pictures, shapes or text boxes with the lasso and choose *Link* from the selection's menu. The link goes to a page of this notebook, to another notebook of the storage folder (optionally a page; it is found again after a rename or a move inside the folder), or to a web address (http or https only). A small round marker with a link symbol appears beside the selection (44 points, a tap follows it). After following a link, a *Back* pill returns to the page or notebook you came from. A link to a notebook that is no longer in the storage folder says so calmly. Exported PDFs keep web links and links between pages; links to other notebooks are left out of the PDF.
+
+**Copy link to this page.** The ⋯ menu copies a `notescraft://open?…` address for the open page. Other apps can open it; it opens in the window in front. Addresses from other apps are checked: only a notebook of the storage folder opens, a path that leads out of the folder is ignored, and nothing happens while the app is locked (an address that arrives while locked opens after unlocking).
+
+**Open Quickly** (⌘K in the File menu, or the magnifier at the end of the tab bar): type a few letters of a title or a folder; the best matches come first, recent ones first among equal matches, and Return opens the first one as a tab. The storage folder is indexed in the background, so it stays quick with thousands of files.
 **Ink Replay** in the ⋯ menu redraws the current notebook or annotated PDF page stroke by
 stroke. Press Play, drag the timeline to any point, or change speed from ½× to 8×. It works
 with existing pages and estimates the pace from each stroke’s length. Erased strokes are

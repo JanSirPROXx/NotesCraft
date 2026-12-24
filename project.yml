@@ -87,6 +87,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        # `notescraft://` addresses (see docs/FORMAT.md and NotescraftAddress in NoteCraftCore).
+        CFBundleURLTypes:
+          - CFBundleURLName: ch.skyware.notescraft.address
+            CFBundleURLSchemes: [notescraft]
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, de, fr, es, it]
         LSApplicationCategoryType: public.app-category.productivity

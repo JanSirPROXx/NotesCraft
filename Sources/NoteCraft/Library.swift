@@ -18,11 +18,20 @@ struct VaultRoot: View {
     guard vault.root != nil else { return }
     await recovery.offer(open: vault.shared.sessions, storageID: vault.activeStorageID?.uuidString)
   }
-  private func answerQuickNote() async {
+  // What another app or a shortcut asked for while this one was starting or locked. Only once the documents
+  // of the last time are back: they would open in front of it.
+  private func answerRequests() async {
     guard !restoringStorage else { return }
+    AddressLinks.resume(receivedBy: vault)
     await QuickNoteRequest.shared.answer(in: vault, locked: AppLock.shared.policy.locked)
   }
   var body: some View {
+    rootContent.onOpenURL { AddressLinks.open($0, receivedBy: vault, starting: restoringStorage) }
+      .onChange(of: QuickNoteRequest.shared.asked) { Task { await answerRequests() } }
+      .onChange(of: AppLock.shared.policy.locked) { Task { await answerRequests() } }
+      .onChange(of: vault.root) { Task { await answerRequests() } }
+  }
+  @ViewBuilder private var rootContent: some View {
     Group {
       if restoringStorage {
         ProgressView("Opening your library…").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -86,11 +95,9 @@ struct VaultRoot: View {
       #endif
       restoringStorage = false
       await offerRecovery()
-      await answerQuickNote()
+      await answerRequests()
     }
     .onChange(of: vault.activeStorageID) { Task { await offerRecovery() } }
-    .onChange(of: QuickNoteRequest.shared.asked) { Task { await answerQuickNote() } }
-    .onChange(of: AppLock.shared.policy.locked) { Task { await answerQuickNote() } }
     .sheet(item: $vault.lockedPDF) { entry in PDFUnlockSheet(vault: vault, entry: entry) }
     .sheet(
       // Once, in the window that is used.

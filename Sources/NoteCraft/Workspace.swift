@@ -122,6 +122,9 @@ struct Workspace: View {
   @State private var signaturePad = false
   @State private var signatureManager = false
   @State private var templateSheet = false
+  @State private var quickOpen = false
+  @State private var linkEdit: LinkEdit?
+  @State private var linkReturn: LinkReturn?
   @State private var saveTemplateSheet = false
   @State private var cameraSheet = false
   @State private var paperSheet = false
@@ -586,10 +589,24 @@ struct Workspace: View {
         }
       }
     }
-    .sheet(isPresented: $navigator) {
-      DocumentNavigator(package: document.package, currentPage: activePage) { id in
-        if let i = notebook.pages.firstIndex(where: { $0.id == id }) { activePage = i }
+    .sheet(item: $linkEdit) { edit in
+      LinkSheet(
+        root: vault?.root, pages: notebook.pages.map(\.id), existing: edit.existing,
+        onSave: { storeLink(replacing: edit.existing, with: PageLink(anchors: edit.anchors, target: $0)) },
+        onRemove: { storeLink(replacing: edit.existing, with: nil) })
+    }
+    .sheet(isPresented: $quickOpen) {
+      if let root = vault?.root {
+        OpenQuicklySheet(root: root) { entry in Task { await vault?.open(entry) } }
       }
+    }
+    .sheet(isPresented: $navigator) {
+      DocumentNavigator(
+        package: document.package, currentPage: activePage,
+        onSelect: { id in
+          if let i = notebook.pages.firstIndex(where: { $0.id == id }) { activePage = i }
+        },
+        onOutlineChange: { outlineEdit($0) })
     }
     .sheet(isPresented: $pdfForms) {
       PDFFormsSheet(package: document.package, page: page) { assets, strokes in
@@ -718,6 +735,15 @@ struct Workspace: View {
       }
       Button("Navigate document", systemImage: Icon.name("list.bullet")) { navigator = true }
         .accessibilityIdentifier("documentNavigatorMenu")
+      Button(
+        isOutlined(page) ? "Remove from outline" : "Add page to outline",
+        systemImage: Icon.name("list.bullet.indent")
+      ) { toggleOutline(activePage) }
+      Button("Copy link to this page", systemImage: Icon.name("link")) {
+        if let session = vault?.active {
+          AddressLinks.copyLink(to: session, root: vault?.root, page: activePage + 1)
+        }
+      }.disabled(vault?.active == nil)
       if !key.whiteboard {
         Button("Ink Replay", systemImage: Icon.name("play.rectangle")) {
           replaySource = ReplaySource(page: page, assets: document.package.assets)
@@ -903,6 +929,13 @@ struct Workspace: View {
           }
         }
       }
+      Button {
+        quickOpen = true
+      } label: {
+        Symbol("magnifyingglass").font(.theme(17)).frame(width: 44, height: 40)
+          .contentShape(Rectangle())
+      }.buttonStyle(.plain).accessibilityLabel("Open quickly")
+        .accessibilityIdentifier("openQuicklyButton").disabled(vault?.root == nil)
       if !key.whiteboard {
         Button {
           templateSheet = true
@@ -955,6 +988,7 @@ struct Workspace: View {
       previousPage: { activePage = max(0, activePage - 1) },
       nextPage: { activePage = min(notebook.pages.count - 1, activePage + 1) },
       addPage: { insertPage(InkGestures.blankPage(matching: page), .after) },
+      openQuickly: { quickOpen = true },
       fitToWidth: { fitRequest += 1 },
       zoomBy: { zoomRequest = ZoomRequest(id: zoomRequest.id + 1, factor: $0) },
       canGoBack: activePage > 0,
@@ -1294,6 +1328,13 @@ struct Workspace: View {
   private var pageSidebar: some View {
     ScrollView {
       LazyVStack(spacing: 18) {
+        if let outline = notebook.outline, !outline.isEmpty {
+          OutlineSidebarList(
+            entries: outline, pages: notebook.pages, current: activePage,
+            onOpen: { activePage = $0 }, onChange: { outlineEdit($0) }
+          )
+          Divider()
+        }
         ForEach(Array(notebook.pages.enumerated()), id: \.element.id) { index, p in
           Button {
             activePage = index
@@ -1322,9 +1363,14 @@ struct Workspace: View {
                 activePage = index + 1
               }
               Button("Duplicate page") {
-                edit { $0.notebook.pages.insert(InkGestures.duplicatePage(p), at: index + 1) }
+                let copy = InkGestures.duplicatePage(p)
+                edit { $0.notebook.insertPageCopy(copy, after: index) }
                 activePage = index + 1
               }
+              Button(
+                isOutlined(p) ? "Remove from outline" : "Add page to outline",
+                systemImage: Icon.name("list.bullet.indent")
+              ) { toggleOutline(index) }
               Button("Move earlier") {
                 edit { $0.notebook.pages.swapAt(index, index - 1) }
                 activePage = index - 1
@@ -1608,6 +1654,18 @@ struct Workspace: View {
         pasteBar(index: index, pageWidth: w, boardHeight: boardHeight, scale: viewScale, page: p)
       }
       .overlay(alignment: .topLeading) {
+        LinkMarkerLayer(
+          links: p.links ?? [], rects: LinkRectCache.shared.rects(for: p, revision: notebook.revision),
+          scale: viewScale,
+          offset: boardHeight == nil ? Point(0, 0) : boardViewport.offset,
+          onFollow: { followUserLink($0) })
+      }
+      .overlay(alignment: .top) {
+        if index == activePage, linkReturn != nil {
+          LinkBackPill { goBackFromLink() }.padding(.top, 12)
+        }
+      }
+      .overlay(alignment: .topLeading) {
         if index == activePage, inlineText != nil {
           InlineTextEditor(
             draft: Binding(
@@ -1666,7 +1724,8 @@ struct Workspace: View {
         pasteSpot: pasteSpot.flatMap { $0.index == index ? $0.point : nil },
         canPaste: !(clipboard.isEmpty && clipboardImages.isEmpty && clipboardTexts.isEmpty && clipboardNotes.isEmpty),
         inlineText: active ? inlineText : nil,
-        popoverOpen: active && (selectionPalette || selectionMenuPresented)))
+        popoverOpen: active && (selectionPalette || selectionMenuPresented),
+        linkBack: active && linkReturn != nil))
   }
   private var lastPageHasContent: Bool {
     InkGestures.blankPageNeeded(after: notebook.pages) != nil
@@ -1836,6 +1895,10 @@ struct Workspace: View {
           reorderSelection(toFront: false)
         }
         Divider().padding(.vertical, 4)
+        menuRow("Link", "link") {
+          startLink()
+          selectionMenuPresented = false
+        }
         menuRow("Save as element", "star.square") {
           elementName = tr("Element \(elements.clips.count + 1)")
           selectionMenuPresented = false
@@ -2199,9 +2262,91 @@ struct Workspace: View {
     redoStack = []
     mutation(&document.package)
     dropOrphanedAnswers()
+    document.package.notebook.keepOutlineAndLinksConsistent(editedPage: activePage)
     document.package.notebook.revision += 1
   }
   // An answer whose writing was erased, cut or replaced answers nothing any more.
+  // Links: the selection gets a link, or the link it already has is changed.
+  private func startLink() {
+    let existing = page.links?.first { !Set($0.anchors).isDisjoint(with: selection) }
+    linkEdit = LinkEdit(anchors: Array(selection), existing: existing)
+  }
+  // Replaces a link of the active page (nil removes it), so the change is one undoable edit.
+  private func storeLink(replacing old: PageLink?, with new: PageLink?) {
+    let index = activePage
+    edit { package in
+      guard package.notebook.pages.indices.contains(index) else { return }
+      var links = package.notebook.pages[index].links ?? []
+      if let old { links.removeAll { $0.id == old.id } }
+      if let new { links.append(new) }
+      package.notebook.pages[index].links = links.isEmpty ? nil : links
+    }
+  }
+  // Following a link: a page of this notebook, a web address, or another notebook of the storage folder. The
+  // Back pill returns to where the reader was.
+  private func followUserLink(_ link: PageLink) {
+    let target = link.target
+    switch target.kind {
+    case .page:
+      guard let id = target.page, let i = notebook.pages.firstIndex(where: { $0.id == id }) else {
+        errorMessage = tr("This link goes to a page that is not in this notebook anymore.")
+        return
+      }
+      linkReturn = .page(activePage)
+      activePage = i
+    case .web:
+      guard let text = target.url, let url = LinkTarget.webURL(from: text) else { return }
+      openURL(url)
+    case .document:
+      guard let id = target.document, let path = target.path, let root = vault?.root,
+        let current = vault?.active
+      else { return }
+      let origin = VaultEntry(
+        url: current.url, kind: current.entryKind,
+        title: current.url.deletingPathExtension().lastPathComponent, modified: Date())
+      Task {
+        let found = await Task.detached(priority: .userInitiated) {
+          QuickFind.resolve(document: id, lastPath: path, root: root)
+        }.value
+        guard let found else {
+          errorMessage = tr("The linked document is not in the storage folder anymore.")
+          return
+        }
+        linkReturn = .document(origin)
+        await vault?.open(AddressLinks.entry(for: found))
+      }
+    }
+  }
+  private func goBackFromLink() {
+    guard let back = linkReturn else { return }
+    linkReturn = nil
+    switch back {
+    case .page(let i):
+      if notebook.pages.indices.contains(i) { activePage = i }
+    case .document(let entry):
+      Task { await vault?.open(entry) }
+    }
+  }
+  // The outline: an empty list is stored as no outline (see OutlineSupport).
+  private func outlineEdit(_ change: @escaping OutlineChange) {
+    edit { $0.notebook.outline = OutlineSupport.stored(change($0.notebook.outline ?? [])) }
+  }
+  private func isOutlined(_ p: Page) -> Bool {
+    (notebook.outline ?? []).contains { $0.page == p.id }
+  }
+  private func toggleOutline(_ index: Int) {
+    let pages = notebook.pages
+    guard pages.indices.contains(index) else { return }
+    let p = pages[index]
+    if isOutlined(p) {
+      outlineEdit { Outline.pagesRemoved($0, removed: [p.id]) }
+    } else {
+      let read = vault?.active.flatMap { vault?.handwriting?.pages(of: $0)[p.id] }
+      let title = OutlineSupport.proposedTitle(
+        for: p, number: index + 1, reading: read?.parts.handwriting?.lines ?? [])
+      outlineEdit { Outline.adding($0, page: p.id, title: title, pageOrder: pages.map(\.id)) ?? $0 }
+    }
+  }
   private func dropOrphanedAnswers() {
     for index in document.package.notebook.pages.indices
     where document.package.notebook.pages[index].texts.contains(where: { $0.calculation != nil }) {
@@ -2942,6 +3087,8 @@ struct ScribbleHint: Equatable {
     // The popovers of the selection bar show state of their own: while one is open on the page,
     // the page is always drawn again.
     var popoverOpen: Bool
+    // The Back pill after following a link is a part of the page's overlay: it must redraw the page.
+    var linkBack: Bool = false
   }
   func isSame(as drawn: PageViewState) -> Bool {
     !overlays.popoverOpen && overlays == drawn.overlays && canvas.sameState(as: drawn.canvas)

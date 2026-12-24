@@ -73,6 +73,9 @@ import SwiftUI
       return updated
     }
     let root = PDFOutline()
+    for node in NotebookPDFOutline.nodes(package, in: result) {
+      root.insertChild(node, at: root.numberOfChildren)
+    }
     func clone(_ outline: PDFOutline, source: PDFDocument, name: String, depth: Int) -> PDFOutline?
     {
       guard depth < 64 else { return nil }
@@ -135,6 +138,8 @@ import SwiftUI
         if pageMap[name]?[number] == nil { pageMap[name, default: [:]][number] = index }
       }
     }
+    // Links between pages of the notebook: the destinations exist once every page is in the document.
+    var pageLinks: [(PDFAnnotation, Int)] = []
     func build(_ index: Int, _ page: Page) throws {
       let source: PDFPage
       if let name = page.backgroundPDF {
@@ -253,6 +258,33 @@ import SwiftUI
         annotation.border = border
         source.addAnnotation(annotation)
       }
+      // Links on selections: web addresses go straight in, links to a page of the notebook once every page
+      // is there (see `pageLinks` below). A link to another notebook has no place in a PDF and is left out.
+      let linkRects = PageLinkGeometry.rects(of: page)
+      for link in page.links ?? [] {
+        guard let box = linkRects[link.id] else { continue }
+        let corners = [point(Point(box.x, box.y)), point(Point(box.x + box.width, box.y + box.height))]
+        let rect = CGRect(
+          x: min(corners[0].x, corners[1].x), y: min(corners[0].y, corners[1].y),
+          width: abs(corners[1].x - corners[0].x), height: abs(corners[1].y - corners[0].y))
+        let annotation = PDFAnnotation(bounds: rect, forType: .link, withProperties: nil)
+        let border = PDFBorder()
+        border.lineWidth = 0
+        annotation.border = border
+        switch link.target.kind {
+        case .web:
+          guard let text = link.target.url, let url = LinkTarget.webURL(from: text) else { continue }
+          annotation.action = PDFActionURL(url: url)
+        case .page:
+          guard let id = link.target.page,
+            let target = package.notebook.pages.firstIndex(where: { $0.id == id })
+          else { continue }
+          pageLinks.append((annotation, target))
+        case .document:
+          continue
+        }
+        source.addAnnotation(annotation)
+      }
       // Tape goes on last, over the text: what is covered in the notebook is covered in the PDF,
       // and a strip that is peeled back is a tint.
       for strip in page.strokes where strip.isTape { addInk(strip, alpha: strip.isCover ? 1 : 0.2) }
@@ -285,6 +317,11 @@ import SwiftUI
       // keeps them from piling up over a notebook of hundreds.
       try autoreleasepool { try build(index, page) }
       try afterPage?(ExportProgress(completed: index + 1, total: total))
+    }
+    for (annotation, target) in pageLinks {
+      guard let page = result.page(at: target) else { continue }
+      annotation.action = PDFActionGoTo(
+        destination: PDFDestination(page: page, at: CGPoint(x: 0, y: page.bounds(for: .mediaBox).height)))
     }
     for link in links {
       guard let page = result.page(at: link.output),

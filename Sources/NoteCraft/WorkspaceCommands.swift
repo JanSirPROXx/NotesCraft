@@ -22,6 +22,7 @@ struct WorkspaceActions {
   var previousPage: () -> Void
   var nextPage: () -> Void
   var addPage: () -> Void
+  var openQuickly: () -> Void
   var fitToWidth: () -> Void
   var zoomBy: (Double) -> Void
   var canGoBack: Bool
@@ -66,6 +67,11 @@ struct WorkspaceCommands: Commands {
   @FocusedValue(\.workspaceActions) private var actions
 
   var body: some Commands {
+    CommandGroup(after: .newItem) {
+      Button("Open Quickly") { actions?.openQuickly() }
+        .keyboardShortcut("k", modifiers: .command)
+        .disabled(actions == nil)
+    }
     #if DEBUG && targetEnvironment(macCatalyst)
       CommandMenu("Debug") {
         Button("Save Window Snapshot") { WindowSnapshot.save() }
