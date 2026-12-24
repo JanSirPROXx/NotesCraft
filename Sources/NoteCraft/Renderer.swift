@@ -18,6 +18,7 @@ private final class DecodedImages: @unchecked Sendable {
     return cache
   }()
   func image(for key: NSString) -> CGImage? { cache.object(forKey: key) }
+  func removeAll() { cache.removeAllObjects() }
   func store(_ image: CGImage, for key: NSString) {
     cache.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
   }
@@ -28,6 +29,15 @@ private final class DecodedImages: @unchecked Sendable {
     CGColor(red: ink.red, green: ink.green, blue: ink.blue, alpha: alpha)
   }
   private static var pdfCache: [(Data, PDFDocument)] = []
+  // The documents that the last pages came from. They are the largest thing kept between pages
+  // (a scanned PDF's bitmaps are read from its data), so a memory warning gives them back first.
+  static var cachedDocumentCount: Int { pdfCache.count }
+  // Called on a memory warning: what is only kept for speed is let go, and is read again when a
+  // page needs it. Nothing a page shows changes.
+  static func releaseCaches() {
+    pdfCache.removeAll()
+    decodedImages.removeAll()
+  }
   // The page cache asks for the background PDF on every rebuild; comparing a 50 MB document
   // byte by byte each time is wasted work when it is the very same buffer.
   private static func sameBytes(_ a: Data, _ b: Data) -> Bool {

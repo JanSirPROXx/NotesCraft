@@ -232,6 +232,11 @@ English, German, French, Spanish and Italian; the iPad's language by default, Se
 
 Open documents are closed from the ✕ on their tab (`closeTab`, id `closeTab`) and from the ✕ in the library's open-documents list (`closeOpenDocument`); closing saves first. Files are picked with `FilePicker` (a UIKit `UIDocumentPickerViewController`), not `.fileImporter`: a SwiftUI importer attached under another presentation (the library's sheets, a menu) is silently dropped, which is how "Import PDF" in the ⋯ menu once did nothing. Only macOS keeps `.fileImporter`.
 
+## Memory
+
+- A memory warning (`MemoryPressure`, App.swift) calls `PageRenderer.releaseCaches()`: the PDF documents kept for the pages and the decoded photos are let go, and read again when a page is drawn. Something new that keeps data between pages (a static cache, a document, a bitmap) goes into that function, or it stays in memory under pressure.
+- Autosave encodes the whole notebook (`PackageStore.save`, `manifestData()`): about 36 MB and 0.3 s of CPU for 20 full pages of handwriting. It runs off the main actor after the pen is idle. Measured in `commitCostOnAFullPage` and `manifestEncodingWithAndWithoutSortedKeys` (`NOTECRAFT_COST_BENCHMARK=1`).
+
 ## Platforms: iPad, iPhone, Mac
 
 One app target (`NoteCraft`, bundle ID `ch.skyware.notescraft`) for iPhone and iPad (`TARGETED_DEVICE_FAMILY` `1,2`) and for the Mac as Mac Catalyst, so one App Store Connect record sells all three (universal purchase). The iPad with Apple Pencil is the reference for ink feel and layout; do not trade it for the others.
