@@ -365,6 +365,8 @@ public struct Page: Codable, Equatable, Identifiable, Sendable {
   public var backgroundPage: Int?
   public var backgroundSize: Point?
   public var bookmarked = false
+  // Optional (absent = none): links on objects of this page, see `Links.swift`.
+  public var links: [PageLink]?
   public var dimensions: Point { backgroundSize ?? paper.dimensions }
   public init(paper: Paper = Paper()) { self.paper = paper }
 }
@@ -376,6 +378,8 @@ public struct Notebook: Codable, Equatable, Sendable {
   public var title: String
   public var pages: [Page]
   public var revision: UInt64 = 0
+  // Optional (absent = no outline): the table of contents, see `Outline.swift`.
+  public var outline: [OutlineEntry]?
   public init(title: String = coreText("Untitled notebook"), pages: [Page] = [Page()]) {
     self.title = title
     self.pages = pages

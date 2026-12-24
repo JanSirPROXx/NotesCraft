@@ -46,3 +46,13 @@ and an adjacent PDF sidecar when present. Restore checks vault containment and r
 collisions. Trash is not automatically purged. Moving a file and sidecar uses coordinated
 operations with rollback on ordinary errors; a provider failure or crash can still require
 recovery. Hidden Obsidian folders are not listed or rewritten by connecting a vault.
+
+Outline and links (optional, absent means none; older builds ignore both keys and drop them on the next save):
+the notebook's `outline` is a list of `{id, title, page, level}`: `page` is the page's `id`, `level` 0 to 2, and the
+list order is the outline order. An entry follows its page when pages move; moving a page changes nothing, duplicating
+a page gives the copy an entry after the original's, and deleting a page removes its entry and lifts its sub-entries.
+A page's `links` is a list of `{id, anchors, target}`: `anchors` are the ids of the strokes, text boxes and pictures the
+link sits on (the marker is drawn beside their combined bounds, and a link with no living anchor is removed).
+`target` has `kind` `page` (with `page`: a page id of this document), `document` (with `document`: the notebook's `id`,
+`path`: the last known path inside the storage folder, and an optional `page`) or `web` (with `url`, http or https only).
+A document is found by its `id` first, so a rename or a move inside the storage folder keeps the link working.

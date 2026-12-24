@@ -1,0 +1,153 @@
+import Foundation
+import Testing
+
+@testable import NoteCraftCore
+
+private func entry(_ title: String, _ page: UUID, _ level: Int = 0) -> OutlineEntry {
+  OutlineEntry(title: title, page: page, level: level)
+}
+
+@Test func aProposedTitleIsTheFirstTypedLineOrThePageNumber() {
+  #expect(Outline.proposedTitle(firstText: "  \nMeeting notes\nsecond", pageNumber: 4) == "Meeting notes")
+  #expect(Outline.proposedTitle(firstText: "   ", pageNumber: 12) == "Page 12")
+  #expect(Outline.proposedTitle(firstText: nil, pageNumber: 1) == "Page 1")
+  #expect(Outline.proposedTitle(firstText: String(repeating: "x", count: 200), pageNumber: 1).count == 80)
+}
+
+@Test func aTitleIsOneLineAndNeverEmpty() {
+  #expect(Outline.cleanTitle("  one\ntwo  ", fallback: "Page 3") == "one two")
+  #expect(Outline.cleanTitle("\n  ", fallback: "Page 3") == "Page 3")
+}
+
+@Test func levelsNeverJumpMoreThanOneStepAndStopAtTwo() {
+  let a = UUID(), b = UUID(), c = UUID()
+  let levels = Outline.normalised([entry("a", a, 2), entry("b", b, 0), entry("c", c, 2)]).map(\.level)
+  #expect(levels == [0, 0, 1])
+  #expect(OutlineEntry(title: "x", page: a, level: 9).level == OutlineEntry.maxLevel)
+  #expect(OutlineEntry(title: "x", page: a, level: -3).level == 0)
+}
+
+@Test func addingAPageKeepsPageOrderAndAddsEachPageOnce() {
+  let p1 = UUID(), p2 = UUID(), p3 = UUID()
+  let order = [p1, p2, p3]
+  var entries = [entry("one", p1), entry("three", p3)]
+  entries = Outline.adding(entries, page: p2, title: "two", pageOrder: order) ?? entries
+  #expect(entries.map(\.title) == ["one", "two", "three"])
+  #expect(Outline.adding(entries, page: p2, title: "again", pageOrder: order) == nil)
+}
+
+@Test func renamingFallsBackToThePageNumber() {
+  let p = UUID()
+  let e = entry("old", p)
+  let renamed = Outline.renaming([e], id: e.id, to: "  ", pageNumber: 7)
+  #expect(renamed.first?.title == "Page 7")
+  #expect(Outline.renaming([e], id: e.id, to: "New", pageNumber: 7).first?.title == "New")
+}
+
+@Test func movingAnEntryReordersTheOutline() {
+  let p1 = UUID(), p2 = UUID(), p3 = UUID()
+  let entries = [entry("one", p1), entry("two", p2), entry("three", p3)]
+  let moved = Outline.moving(entries, from: IndexSet(integer: 0), to: 3)
+  #expect(moved.map(\.title) == ["two", "three", "one"])
+}
+
+@Test func removingAnEntryLiftsItsSubEntries() {
+  let p1 = UUID(), p2 = UUID(), p3 = UUID()
+  let parent = entry("parent", p1, 0)
+  let entries = [parent, entry("child", p2, 1), entry("grandchild", p3, 2)]
+  let result = Outline.removing(entries, id: parent.id)
+  #expect(result.map(\.title) == ["child", "grandchild"])
+  #expect(result.map(\.level) == [0, 1])
+}
+
+@Test func indentingIsLimitedByThePreviousEntry() {
+  let p1 = UUID(), p2 = UUID()
+  let first = entry("a", p1, 0)
+  let second = entry("b", p2, 0)
+  let entries = [first, second]
+  #expect(Outline.changingLevel(entries, id: second.id, by: 1).map(\.level) == [0, 1])
+  #expect(Outline.changingLevel(entries, id: first.id, by: 1).map(\.level) == [0, 0])
+  #expect(Outline.changingLevel(entries, id: second.id, by: -1).map(\.level) == [0, 0])
+}
+
+@Test func deletingPagesRemovesTheirEntriesAndDuplicatingCopiesThem() {
+  let p1 = UUID(), p2 = UUID(), p3 = UUID(), copy = UUID()
+  let entries = [entry("one", p1), entry("two", p2, 1), entry("three", p3)]
+  let afterDelete = Outline.pagesRemoved(entries, removed: [p2])
+  #expect(afterDelete.map(\.title) == ["one", "three"])
+  let afterDuplicate = Outline.pageDuplicated(entries, original: p1, copy: copy)
+  #expect(afterDuplicate.map(\.title) == ["one", "one", "two", "three"])
+  #expect(afterDuplicate[1].page == copy)
+  #expect(Outline.pageDuplicated(entries, original: UUID(), copy: copy) == entries)
+}
+
+@Test func anOutlineFollowsItsPagesThroughTheirIDs() {
+  let p1 = UUID(), p2 = UUID(), p3 = UUID()
+  let entries = [entry("two", p2), entry("three", p3)]
+  // Pages moved: the order of the page list changed, the entries still point at the same pages.
+  let resolved = Outline.resolved(entries, pages: [p3, p1, p2])
+  #expect(resolved.map(\.index) == [2, 0])
+  #expect(resolved.map(\.entry.title) == ["two", "three"])
+}
+
+@Test func anOutlineEntryRoundTripsAndAnOldFileHasNone() throws {
+  let page = Page()
+  var notebook = Notebook(pages: [page])
+  notebook.outline = [entry("Intro", page.id)]
+  let data = try JSONEncoder().encode(notebook)
+  let back = try JSONDecoder().decode(Notebook.self, from: data)
+  #expect(back.outline?.first?.title == "Intro")
+  let plain = try JSONEncoder().encode(Notebook(pages: [page]))
+  #expect(!String(decoding: plain, as: UTF8.self).contains("outline"))
+  #expect(try JSONDecoder().decode(Notebook.self, from: plain).outline == nil)
+}
+
+@Test func aLinkWithoutLivingAnchorsIsRemoved() {
+  let a = UUID(), b = UUID()
+  let links = [
+    PageLink(anchors: [a, b], target: .web("https://example.com")),
+    PageLink(anchors: [b], target: .web("https://example.org")),
+  ]
+  let pruned = Links.pruned(links, liveObjects: [a])
+  #expect(pruned.count == 1)
+  #expect(pruned.first?.anchors == [a])
+}
+
+@Test func aLinkToADeletedPageIsRemovedButOtherTargetsStay() {
+  let gone = UUID(), keep = UUID()
+  let links = [
+    PageLink(anchors: [UUID()], target: .page(gone)),
+    PageLink(anchors: [UUID()], target: .page(keep)),
+    PageLink(anchors: [UUID()], target: .web("https://example.com")),
+  ]
+  #expect(Links.droppingTargets(links, deletedPages: [gone]).count == 2)
+}
+
+@Test func aDuplicatedPageCopiesItsLinksOntoTheNewObjects() {
+  let old = UUID(), new = UUID(), target = UUID()
+  let links = [PageLink(anchors: [old], target: .page(target))]
+  let copied = Links.copied(links, renamed: [old: new])
+  #expect(copied.first?.anchors == [new])
+  #expect(copied.first?.target.page == target)
+}
+
+@Test func onlyWebAddressesWithAHostAreLinks() {
+  #expect(LinkTarget.webURL(from: " https://example.com/a ") != nil)
+  #expect(LinkTarget.webURL(from: "http://example.com") != nil)
+  #expect(LinkTarget.webURL(from: "file:///etc/passwd") == nil)
+  #expect(LinkTarget.webURL(from: "javascript:alert(1)") == nil)
+  #expect(LinkTarget.webURL(from: "notescraft://open") == nil)
+  #expect(LinkTarget.webURL(from: "https://") == nil)
+}
+
+@Test func aPageLinkRoundTripsAndAnOldPageHasNone() throws {
+  let target = UUID(), doc = UUID()
+  var page = Page()
+  page.links = [
+    PageLink(anchors: [UUID()], target: .page(target)),
+    PageLink(anchors: [UUID()], target: .document(doc, path: "Work/Plan.notecraft", page: target)),
+  ]
+  let back = try JSONDecoder().decode(Page.self, from: try JSONEncoder().encode(page))
+  #expect(back.links == page.links)
+  #expect(try JSONDecoder().decode(Page.self, from: try JSONEncoder().encode(Page())).links == nil)
+}
