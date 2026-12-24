@@ -31,6 +31,7 @@ struct RecordingButton: View {
   let recorder: RecordingController
   let document: Binding<NoteDocument>
   let fileURL: URL?
+  let onPlay: (Recording) -> Void
   @State private var listing = false
 
   var body: some View {
@@ -56,7 +57,8 @@ struct RecordingButton: View {
       Button(tr("Recordings")) { listing = true }
     }
     .sheet(isPresented: $listing) {
-      RecordingsSheet(document: document, fileURL: fileURL)
+      RecordingsSheet(
+        document: document, fileURL: fileURL, recorderActive: recorder.isActive, onPlay: onPlay)
     }
   }
 
@@ -93,15 +95,23 @@ struct RecordingHost: ViewModifier {
       }
       .animation(.easeInOut(duration: 0.2), value: recorder.isActive)
       .onAppear {
+        // Leaving the notebook does not stop the recording: it belongs to the session, which stops it
+        // when the notebook is closed. The finished recording goes into the notebook it was made in.
         recorder.onFinished = { recording in
           RecordingEdit.update(document) { $0.append(recording) }
         }
       }
-      .task(id: document.wrappedValue.package.notebook.id) { await findLeftovers() }
-      // Leaving the notebook ends its recording: the audio is moved into the notebook, not left behind.
-      .onDisappear {
-        if recorder.isActive { Task { await recorder.stop() } }
+      .alert(
+        tr("The recording could not be saved"),
+        isPresented: Binding(
+          get: { !recorder.isActive && recorder.failure != nil },
+          set: { if !$0 { recorder.acknowledgeFailure() } })
+      ) {
+        Button(tr("OK"), role: .cancel) { recorder.acknowledgeFailure() }
+      } message: {
+        Text(recorder.failure?.message ?? "")
       }
+      .task(id: document.wrappedValue.package.notebook.id) { await findLeftovers() }
       .alert(
         tr("Recordings were not saved into this notebook"),
         isPresented: Binding(get: { !leftovers.isEmpty }, set: { if !$0 { leftovers = [] } })
@@ -266,8 +276,10 @@ struct LevelMeter: View {
 struct RecordingsSheet: View {
   let document: Binding<NoteDocument>
   let fileURL: URL?
+  // While a recording runs, the notebook's recordings cannot be played (the session is in use).
+  let recorderActive: Bool
+  let onPlay: (Recording) -> Void
   @Environment(\.dismiss) private var dismiss
-  @State private var player = RecordingPlayer()
   @State private var renaming: Recording?
   @State private var renameText = ""
   @State private var deleting: Recording?
@@ -296,13 +308,8 @@ struct RecordingsSheet: View {
       #endif
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button(tr("Done")) { player.close(); dismiss() }
+          Button(tr("Done")) { dismiss() }
             .accessibilityIdentifier("recordingsDone")
-        }
-      }
-      .safeAreaInset(edge: .bottom) {
-        if let loaded = recordings.first(where: { $0.id == player.loadedID }) {
-          PlaybackControls(player: player, title: loaded.title)
         }
       }
       .alert(tr("Rename recording"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -331,10 +338,11 @@ struct RecordingsSheet: View {
     let missing = fileURL.map { !RecordingFiles.exists(recording.fileName, in: $0) } ?? true
     HStack(spacing: 12) {
       Button {
-        player.load(recording, in: fileURL)
+        onPlay(recording)
+        dismiss()
       } label: {
         HStack(spacing: 12) {
-          Symbol(player.loadedID == recording.id && player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+          Symbol("play.circle.fill")
             .font(.theme(28)).foregroundStyle(Color.theme(.accent))
           VStack(alignment: .leading, spacing: 3) {
             Text(recording.title).font(.theme(15, .medium)).lineLimit(1)
@@ -346,7 +354,7 @@ struct RecordingsSheet: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .disabled(missing)
+      .disabled(missing || recorderActive)
       .accessibilityIdentifier("recordingRow")
       Menu {
         Button(tr("Rename")) {
@@ -388,7 +396,6 @@ struct RecordingsSheet: View {
   private func commitDelete() {
     guard let deleting else { return }
     self.deleting = nil
-    if player.loadedID == deleting.id { player.close() }
     RecordingEdit.update(document) { $0.removeAll { $0.id == deleting.id } }
     if let fileURL {
       let name = deleting.fileName
@@ -414,12 +421,12 @@ struct ShareFile: Identifiable {
 /// Play and pause, scrubbing, 10 second jumps and the speed. It sits at the bottom of the list.
 struct PlaybackControls: View {
   let player: RecordingPlayer
-  let title: String
+  let title: String?
 
   var body: some View {
     VStack(spacing: 6) {
       HStack {
-        Text(title).font(.theme(13, .medium)).lineLimit(1)
+        if let title { Text(title).font(.theme(13, .medium)).lineLimit(1) }
         Spacer()
         Menu {
           ForEach(RecordingPlayer.speeds, id: \.self) { speed in

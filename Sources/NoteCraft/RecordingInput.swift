@@ -23,9 +23,11 @@ enum RecordingFailure: Error, Equatable, Sendable {
   case disabled
   case noNotebook
   case couldNotSave
+  case anotherRecording
 
   var message: String {
     switch self {
+    case .anotherRecording: tr("A recording is already running in another window. Stop it first.")
     case .disabled: tr("Recording is turned off by your organization.")
     case .noNotebook: tr("Save the notebook before recording in it.")
     case .couldNotSave:
@@ -53,9 +55,7 @@ final class MicrophoneSource: RecordingSource {
     let input = engine.inputNode
     let format = input.outputFormat(forBus: 0)
     guard format.sampleRate > 0, format.channelCount > 0 else { throw RecordingFailure.noInput }
-    input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
-      if let copy = Self.copy(buffer) { deliver(copy) }
-    }
+    Self.installTap(on: input, format: format, deliver: deliver)
     engine.prepare()
     try engine.start()
     self.engine = engine
@@ -80,6 +80,18 @@ final class MicrophoneSource: RecordingSource {
   private func stopByItself(_ failure: RecordingFailure) {
     stop()
     onStopped?(failure)
+  }
+
+  // Built outside the main actor and with an explicitly @Sendable block: the engine calls it on its own
+  // thread, and a closure formed in a main-actor method would be isolated to the main actor there.
+  nonisolated static func installTap(
+    on input: AVAudioInputNode, format: AVAudioFormat,
+    deliver: @escaping @Sendable (AVAudioPCMBuffer) -> Void
+  ) {
+    let block: @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void = { buffer, _ in
+      if let copy = MicrophoneSource.copy(buffer) { deliver(copy) }
+    }
+    input.installTap(onBus: 0, bufferSize: 4096, format: format, block: block)
   }
 
   nonisolated static func copy(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {

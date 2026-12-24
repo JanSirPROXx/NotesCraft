@@ -45,7 +45,12 @@ struct Workspace: View {
   @State private var previousTool: InkTool = .pen
   @State private var calculator = CalculatorCoordinator()
   // Sound recording of this notebook (RecordingController); the recordings themselves are in the manifest.
-  @State private var recorder = RecordingController()
+  let recorder: RecordingController
+  @State private var player = RecordingPlayer()
+  @State private var tracker = PlaybackTracker()
+  // The strokes the playhead has not reached yet: drawn faded while a recording plays.
+  @State private var playbackDimmed: Set<UUID> = []
+  @State private var playbackFailed = false
   @State private var calculationEdit: CalculationEdit?
   @AppStorage("inkColorHex") private var colorHex = "#1F2B3D"
   @AppStorage(Preferences.calculatorColor) private var calculatorColorHex = InkColor.blue.hex
@@ -285,7 +290,10 @@ struct Workspace: View {
         canPull: !horizontal && !infinite && pullToAddPage,
         showsPageIndicator: showPageIndicator, showsZoomIndicator: showZoomIndicator,
         onCurrentPage: { index in
-          if index < notebook.pages.count, index != activePage { activePage = index }
+          guard index < notebook.pages.count, index != activePage else { return }
+          // A page the person turned to while the ink is followed: playback stops following.
+          if tracker.recording != nil { tracker.pageChangedByHand() }
+          activePage = index
         },
         onZoom: { documentZoom = $0 },
         onPull: { pagePullProgress = $0 },
@@ -379,6 +387,13 @@ struct Workspace: View {
     .background(Color.theme(.background)).foregroundStyle(Color.theme(.textPrimary)).tint(accent)
     .frame(minHeight: 500)
     .modifier(RecordingHost(recorder: recorder, document: $document, fileURL: fileURL))
+    .modifier(
+      PlaybackHost(
+        player: player, tracker: tracker, recordingIDs: (notebook.recordings ?? []).map(\.id),
+        dimmed: $playbackDimmed,
+        pageOf: { [notebook] id in notebook.pages.firstIndex { $0.strokes.contains { $0.id == id } } },
+        showPage: { index in if index != activePage { activePage = index } })
+    )
   }
   // What the bars above the page show (`RedrawGate`). Every value a bar reads for its looks has to
   // be here; its actions read the workspace's state when they run.
@@ -908,8 +923,9 @@ struct Workspace: View {
                 .adaptiveWidth(320).frame(maxHeight: 640)
             }
           }
+          RecordingButton(
+            recorder: recorder, document: $document, fileURL: fileURL, onPlay: startPlayback)
           Spacer(minLength: 8)
-          RecordingButton(recorder: recorder, document: $document, fileURL: fileURL)
           if key.exportAllowed { exportButton }
           documentMenu(key)
         }.buttonStyle(.plain).frame(minWidth: max(0, geometry.size.width - 32)).padding(
@@ -1261,6 +1277,18 @@ struct Workspace: View {
     if activePage != index { activePage = index }
     return true
   }
+  // Plays a recording over the page. Not while recording: the microphone and the playback session
+  // cannot both be used, so the list says so and this refuses too.
+  private func startPlayback(_ recording: Recording) {
+    guard !recorder.isActive else { return }
+    player.load(recording, in: fileURL)
+    guard !player.failed else {
+      playbackFailed = true
+      return
+    }
+    playbackDimmed = tracker.begin(recording)
+    player.togglePlaying()
+  }
   // Kept out of `pageView`: one expression holding every canvas callback is too big for the type checker.
   private func canvasConfiguration(
     _ p: Page, index: Int, boardHeight: Double?, viewScale: Double
@@ -1580,6 +1608,12 @@ struct Workspace: View {
   private func displayPage(_ page: Page, index: Int) -> Page {
     var result = page
     if index == activePage, let id = inlineText?.id { result.texts.removeAll { $0.id == id } }
+    // Ink that the recording has not reached yet is faded while it plays.
+    if !playbackDimmed.isEmpty {
+      for i in result.strokes.indices where playbackDimmed.contains(result.strokes[i].id) {
+        result.strokes[i].color = result.strokes[i].color.faded(by: 0.75)
+      }
+    }
     return result
   }
   private func menuRow(

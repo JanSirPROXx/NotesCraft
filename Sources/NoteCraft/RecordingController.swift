@@ -7,22 +7,6 @@ import Observation
 // ADTS stream carries its own header, so a recording that never reached `finish` (a crash, a flat battery)
 // still opens with the audio written so far. A CAF or M4A file keeps its index until it is closed and reads
 // as empty without it, which is why those are not used here.
-// A buffer handed from the audio thread to the writer's queue. The engine does not reuse it before the
-// copy made by the source has been written, so the hand-over is safe.
-private struct HandedBuffer: @unchecked Sendable {
-  let buffer: AVAudioPCMBuffer
-}
-
-// Gives the converter its one buffer per call, from the writer's queue only.
-private final class SupplyOnce: @unchecked Sendable {
-  private var buffer: AVAudioPCMBuffer?
-  init(buffer: AVAudioPCMBuffer) { self.buffer = buffer }
-  func next() -> AVAudioPCMBuffer? {
-    defer { buffer = nil }
-    return buffer
-  }
-}
-
 final class RecordingWriter: @unchecked Sendable {
   static let rate = 44_100.0
   let url: URL
@@ -151,9 +135,49 @@ final class RecordingWriter: @unchecked Sendable {
   }
 }
 
-/// Owns the recording of the open notebook: from the first tap on the microphone to the audio being
-/// in the notebook's package. It is the only place that touches the microphone, the session and the
-/// container's journal.
+// A buffer handed from the audio thread to the writer's queue. The engine does not reuse it before the
+// copy made by the source has been written, so the hand-over is safe.
+private struct HandedBuffer: @unchecked Sendable {
+  let buffer: AVAudioPCMBuffer
+}
+
+// Gives the converter its one buffer per call, from the writer's queue only.
+private final class SupplyOnce: @unchecked Sendable {
+  private var buffer: AVAudioPCMBuffer?
+  init(buffer: AVAudioPCMBuffer) { self.buffer = buffer }
+  func next() -> AVAudioPCMBuffer? {
+    defer { buffer = nil }
+    return buffer
+  }
+}
+
+/// The one recording the app runs, across windows: a second one cannot start, and the leftovers of the
+/// running one are not offered as interrupted ones.
+@MainActor
+final class RecordingRegistry {
+  static let shared = RecordingRegistry()
+  private(set) weak var active: RecordingController?
+
+  func claim(_ controller: RecordingController) -> Bool {
+    if let active, active !== controller { return false }
+    active = controller
+    return true
+  }
+
+  func release(_ controller: RecordingController) {
+    if active === controller { active = nil }
+  }
+
+  /// Marks strokes of a notebook that a recording in any window is writing down.
+  func noteStrokes(notebookID: UUID, _ ids: [UUID]) {
+    guard let active, active.notebookID == notebookID else { return }
+    active.noteStrokes(ids)
+  }
+}
+
+/// Owns the recording of one open notebook, from the first tap on the microphone to the audio being in
+/// the notebook's package. It lives in the document's session, so leaving the notebook (a tab, the
+/// library) does not end it, and it is the only place that touches the microphone and the journal.
 @MainActor @Observable final class RecordingController {
   enum State: Equatable, Sendable {
     case idle
@@ -162,13 +186,14 @@ final class RecordingWriter: @unchecked Sendable {
   }
 
   private(set) var state: State = .idle
-  /// Seconds of audio in the current recording, as the file holds them.
+  /// Seconds of audio in the current recording, as the file holds them. Ticks ten times a second: only
+  /// the pill and the level meter read it.
   private(set) var elapsed: Double = 0
   /// Loudness 0 to 1, updated ten times a second while recording.
   private(set) var level: Float = 0
-  /// Why the recording stopped by itself or could not start; shown until the next action.
+  /// Why a recording stopped or could not start; shown as an alert while idle, in the pill while active.
   private(set) var failure: RecordingFailure?
-  /// Set when the notebook is in use by the controller; the notebook's stroke marks are kept here.
+  /// The notebook the running recording belongs to (`Notebook.id`).
   private(set) var notebookID: UUID?
   var isActive: Bool { state != .idle }
 
@@ -180,8 +205,15 @@ final class RecordingWriter: @unchecked Sendable {
   @ObservationIgnored private var writer: RecordingWriter?
   @ObservationIgnored private var recording: Recording?
   @ObservationIgnored private var package: URL?
+  // The strokes that already have a mark, so a stroke is marked once.
+  @ObservationIgnored private var marked: Set<UUID> = []
   @ObservationIgnored private var journaledMarks = 0
+  @ObservationIgnored private var lastJournal = Date.distantPast
   @ObservationIgnored private var ticker: Task<Void, Never>?
+  @ObservationIgnored private var interruption: NSObjectProtocol?
+  // Journals are encoded and written here, never on the main actor.
+  @ObservationIgnored private let journalQueue = DispatchQueue(
+    label: "app.notecraft.recording-journal", qos: .utility)
 
   init(
     journalDirectory: URL = RecordingController.defaultJournalDirectory,
@@ -189,7 +221,6 @@ final class RecordingWriter: @unchecked Sendable {
   ) {
     self.journalDirectory = journalDirectory
     self.makeSource = makeSource
-    _ = AudioSessionControl.observeInterruptions { [weak self] in self?.interrupted() }
   }
 
   /// `Application Support/Recordings`: journals and audio of recordings that are not in a notebook yet.
@@ -197,6 +228,9 @@ final class RecordingWriter: @unchecked Sendable {
     let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     return base.appendingPathComponent("Recordings", isDirectory: true)
   }
+
+  /// The id of the recording that is running or paused in this controller.
+  var recordingID: UUID? { recording?.id }
 
   /// Starts a recording in the notebook at `package`. Asks for the microphone the first time.
   func start(notebookID: UUID, package: URL?, title: String) async {
@@ -210,12 +244,20 @@ final class RecordingWriter: @unchecked Sendable {
       failure = .noNotebook
       return
     }
+    guard RecordingRegistry.shared.active == nil else {
+      failure = .anotherRecording
+      return
+    }
     guard await AudioSessionControl.microphoneAllowed() else {
       failure = .microphoneDenied
       return
     }
+    // Asked for the microphone while another window started one: that one wins.
+    guard state == .idle, RecordingRegistry.shared.claim(self) else {
+      failure = .anotherRecording
+      return
+    }
     let id = UUID()
-    let started = Date()
     let audio = RecordingJournal.audioURL(for: id, in: journalDirectory)
     do {
       try FileManager.default.createDirectory(at: journalDirectory, withIntermediateDirectories: true)
@@ -228,11 +270,13 @@ final class RecordingWriter: @unchecked Sendable {
       self.notebookID = notebookID
       self.package = package
       recording = Recording(
-        id: id, title: title, fileName: RecordingFiles.fileName(for: id), startedAt: started,
+        id: id, title: title, fileName: RecordingFiles.fileName(for: id), startedAt: Date(),
         duration: 0)
+      marked = []
       journaledMarks = 0
       state = .recording
-      try journal()
+      observeInterruptions()
+      journal(force: true)
       startTicker()
     } catch let error as RecordingFailure {
       failure = error
@@ -247,7 +291,7 @@ final class RecordingWriter: @unchecked Sendable {
     guard state == .recording else { return }
     source?.stop()
     state = .paused
-    try? journal()
+    journal(force: true)
   }
 
   func resume() {
@@ -261,16 +305,22 @@ final class RecordingWriter: @unchecked Sendable {
     }
   }
 
-  /// Notes that these strokes were written now. A stroke keeps the first moment it was noted.
+  /// Notes that these strokes were written now. A stroke keeps the first moment it was noted. Cheap per
+  /// stroke: an append, and a set lookup.
   func noteStrokes(_ ids: [UUID]) {
-    guard state != .idle, let writer, !ids.isEmpty else { return }
-    recording?.mark(ids, at: writer.seconds)
+    guard state != .idle, let writer, recording != nil else { return }
+    let seconds = writer.seconds
+    for id in ids where !marked.contains(id) {
+      marked.insert(id)
+      recording?.append(stroke: id, at: seconds)
+    }
   }
 
   /// Ends the recording and moves its audio into the notebook. The audio stays in the journal
   /// directory until it is in the package, so a failure here loses nothing.
   func stop() async {
-    guard state != .idle, let writer, var finished = recording, let package, let source = self.source
+    guard state != .idle, let writer, var finished = recording, let package, let source,
+      let notebookID
     else { return }
     source.stop()
     self.source = nil
@@ -278,30 +328,39 @@ final class RecordingWriter: @unchecked Sendable {
     ticker = nil
     let seconds = await writer.finish()
     finished.duration = seconds
-    self.writer = nil
-    recording = nil
-    state = .idle
-    elapsed = 0
-    level = 0
     let audio = RecordingJournal.audioURL(for: finished.id, in: journalDirectory)
-    let journal = RecordingJournal(notebookID: notebookID ?? UUID(), recording: finished)
-    try? journal.write(in: journalDirectory)
-    notebookID = nil
+    // The journal is written before the audio moves, so a crash in between keeps both.
+    journal(force: true, snapshot: RecordingJournal(notebookID: notebookID, recording: finished), wait: true)
+    teardown()
     if writer.hasFailed { failure = .couldNotWrite }
     do {
       try await Self.attach(audio, as: finished.fileName, to: package)
-      journal.remove(in: journalDirectory)
+      RecordingJournal(notebookID: notebookID, recording: finished).remove(in: journalDirectory)
       onFinished?(finished)
     } catch {
       failure = .couldNotSave
     }
-    deactivateSession()
   }
 
-  /// A recording that did not reach its notebook (a crash, a flat battery, a failed save). Offered when
-  /// the notebook is opened again.
+  /// Ends the recording without a notebook to put it in (the document is gone). Its journal and audio
+  /// stay where they are and are offered when the notebook opens again.
+  func suspendKeepingJournal() async {
+    guard state != .idle, let writer, let source, let notebookID, var finished = recording else { return }
+    source.stop()
+    self.source = nil
+    ticker?.cancel()
+    finished.duration = await writer.finish()
+    journal(force: true, snapshot: RecordingJournal(notebookID: notebookID, recording: finished), wait: true)
+    teardown()
+  }
+
+  /// A recording that did not reach its notebook (a crash, a flat battery, a failed save), except the
+  /// one this app is running in any window. Offered when the notebook is opened.
   func leftovers(for notebookID: UUID) -> [RecordingJournal] {
-    RecordingJournal.pending(in: journalDirectory).filter { $0.notebookID == notebookID }
+    let running = RecordingRegistry.shared.active?.recordingID
+    return RecordingJournal.pending(in: journalDirectory).filter {
+      $0.notebookID == notebookID && $0.recording.id != running
+    }
   }
 
   /// Puts a leftover recording into the notebook at `package`. The length comes from the file, which
@@ -327,6 +386,11 @@ final class RecordingWriter: @unchecked Sendable {
     journal.remove(in: journalDirectory)
   }
 
+  /// Clears the failure shown in the alert.
+  func acknowledgeFailure() {
+    failure = nil
+  }
+
   private func interrupted() {
     guard state == .recording else { return }
     pause()
@@ -338,7 +402,7 @@ final class RecordingWriter: @unchecked Sendable {
     source?.stop()
     state = .paused
     self.failure = failure
-    try? journal()
+    journal(force: true)
   }
 
   private func abandon() {
@@ -348,7 +412,27 @@ final class RecordingWriter: @unchecked Sendable {
     recording = nil
     notebookID = nil
     state = .idle
-    deactivateSession()
+    teardown()
+  }
+
+  // Everything a running recording holds is given back: the microphone, the session, the observer and
+  // the claim on the app's one recording.
+  private func teardown() {
+    if let interruption { NotificationCenter.default.removeObserver(interruption) }
+    interruption = nil
+    RecordingRegistry.shared.release(self)
+    writer = nil
+    recording = nil
+    notebookID = nil
+    state = .idle
+    elapsed = 0
+    level = 0
+    AudioSessionControl.deactivate()
+  }
+
+  private func observeInterruptions() {
+    if let interruption { NotificationCenter.default.removeObserver(interruption) }
+    interruption = AudioSessionControl.observeInterruptions { [weak self] in self?.interrupted() }
   }
 
   private func startTicker() {
@@ -362,27 +446,44 @@ final class RecordingWriter: @unchecked Sendable {
     }
   }
 
+  // Only the pill reads `elapsed` and `level`; nothing else in the workspace depends on them.
   private func tick() {
     guard let writer else { return }
     elapsed = writer.seconds
     level = state == .recording ? writer.level : 0
     if writer.hasFailed, state == .recording {
       stopByItself(.couldNotWrite)
+      return
     }
-    // Marks reach the journal every few strokes, so a crash keeps them.
-    if let recording, recording.marks.count >= journaledMarks + 8 {
-      try? journal()
+    // Marks reach the journal every few seconds, so a crash keeps them.
+    if let recording, recording.marks.count != journaledMarks,
+      Date().timeIntervalSince(lastJournal) > 3
+    {
+      journal(force: false)
     }
   }
 
-  private func journal() throws {
-    guard let recording, let notebookID else { return }
-    try RecordingJournal(notebookID: notebookID, recording: recording).write(in: journalDirectory)
-    journaledMarks = recording.marks.count
-  }
-
-  private func deactivateSession() {
-    AudioSessionControl.deactivate()
+  // Writes the journal off the main actor. A throttled write skips when it was done a moment ago;
+  // `wait` is for the end of a recording, when the journal must be on disk before the audio moves.
+  private func journal(force: Bool, snapshot: RecordingJournal? = nil, wait: Bool = false) {
+    let value: RecordingJournal?
+    if let snapshot {
+      value = snapshot
+    } else if let recording, let notebookID {
+      value = RecordingJournal(notebookID: notebookID, recording: recording)
+    } else {
+      value = nil
+    }
+    guard let value else { return }
+    if !force, Date().timeIntervalSince(lastJournal) <= 3 { return }
+    lastJournal = Date()
+    journaledMarks = value.recording.marks.count
+    let directory = journalDirectory
+    if wait {
+      journalQueue.sync { try? value.write(in: directory) }
+    } else {
+      journalQueue.async { try? value.write(in: directory) }
+    }
   }
 
   // Moves the audio into the package off the main actor: coordinated file work can wait on iCloud.

@@ -45,7 +45,7 @@ struct VaultRoot: View {
             onBack: { Task { await vault.library() } }, tabs: vault.tabs,
             onSelectTab: { id in Task { await vault.selectTab(id) } },
             onCloseTab: { id in Task { await vault.closeTab(id) } },
-            history: session.history, vault: vault
+            history: session.history, vault: vault, recorder: session.recorder
           )
           .id(session.id)
         }

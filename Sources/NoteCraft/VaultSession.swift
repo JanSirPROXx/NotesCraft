@@ -42,6 +42,8 @@ struct WorkspaceTab: Identifiable, Equatable {
 @MainActor @Observable final class VaultSession: Identifiable {
   let id = UUID()
   let history = EditHistory()
+  // The recording of this notebook belongs to the session: it goes on while the tab is in the background.
+  let recorder = RecordingController()
   var url: URL
   let entryKind: VaultEntryKind
   var document: NoteDocument
@@ -679,6 +681,8 @@ struct WorkspaceTab: Identifiable, Equatable {
       return
     }
     let position = sessions.firstIndex { $0.id == id } ?? 0
+    // Closing the notebook ends its recording: the audio goes into the notebook before it is let go.
+    await session.recorder.stop()
     sessions.removeAll { $0.id == id }
     places[id] = nil
     await released(session)
@@ -700,6 +704,9 @@ struct WorkspaceTab: Identifiable, Equatable {
   // Takes away the tabs of documents that are gone, without saving them.
   func drop(_ ids: Set<UUID>) {
     guard sessions.contains(where: { ids.contains($0.id) }) else { return }
+    for session in sessions where ids.contains(session.id) {
+      Task { await session.recorder.stop() }
+    }
     sessions.removeAll { ids.contains($0.id) }
     for id in ids { places[id] = nil }
     if let activeID, ids.contains(activeID) {
@@ -713,6 +720,7 @@ struct WorkspaceTab: Identifiable, Equatable {
   func windowClosed() async {
     for session in sessions {
       rememberPage(session, index: page(of: session))
+      await session.recorder.stop()
       while session.saving { try? await Task.sleep(for: .milliseconds(20)) }
       if session.dirty { await save(session) }
     }
