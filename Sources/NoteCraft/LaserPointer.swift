@@ -94,7 +94,13 @@
     // dot leads the trail less than a frame behind the pen.
     func move(to points: [CGPoint], predicted: CGPoint? = nil) {
       guard let trail = current, let last = points.last else { return }
-      trail.points.append(contentsOf: points.map { Point(Double($0.x), Double($0.y)) })
+      // The trail is drawn anew with every move: points that add nothing to its look are left out, so
+      // a long one stays cheap.
+      for point in points {
+        let point = Point(Double(point.x), Double(point.y))
+        if let previous = trail.points.last, previous.distance(to: point) < 1.5 { continue }
+        trail.points.append(point)
+      }
       rebuildPath(of: trail)
       showDot(at: predicted ?? last)
     }

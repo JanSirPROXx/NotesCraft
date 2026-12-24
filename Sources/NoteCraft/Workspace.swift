@@ -77,7 +77,7 @@ struct Workspace: View {
   // The shape the shapes tool inserts; nil keeps freehand drawing that snaps to exact shapes.
   @State private var shapePreset: ShapeChoice?
   @State private var shapesPalette = false
-  // The ruler lies over the window (RulerOverlay.swift); this mirrors it for the shapes bar.
+  // The ruler that lies over this document (`RulerHost`).
   @State private var rulerShown = false
   @State private var hexColor = "#1F2B3D"
   @AppStorage("penStyle") private var penStyle: PenStyle = .ballpoint
@@ -444,6 +444,9 @@ struct Workspace: View {
     pageSyncedContent
     .onChange(of: selection) { returnFromCircleLasso() }
     .onChange(of: tool) { if tool != .lasso { lassoReturnTool = nil } }
+    #if os(iOS)
+      .background(RulerHost(shown: rulerShown, zoom: documentZoom))
+    #endif
   }
   private var pageSyncedContent: some View {
     // Split into stages: one chained expression this long exceeds the type checker.
@@ -928,27 +931,27 @@ struct Workspace: View {
         "z", modifiers: [.command, .shift])
     }
   }
+  private func rulerButton(_ key: QuickBarKey) -> some View {
+    Button {
+      rulerShown.toggle()
+    } label: {
+      Symbol("ruler").font(.theme(18)).hitTarget()
+        .background(
+          key.ruler ? Color.theme(.secondaryAccent).opacity(0.35) : .clear,
+          in: RoundedRectangle(cornerRadius: .corner(7)))
+    }
+    .accessibilityLabel(tr("Ruler"))
+    .accessibilityValue(key.ruler ? tr("On") : tr("Off"))
+    .accessibilityIdentifier("rulerButton")
+  }
   private func contextualToolBar(_ key: QuickBarKey) -> some View {
     HStack(spacing: 12) {
       if undoRedoPosition == .left { undoRedoButtons(key) }
 
       if [.pen, .highlighter, .shapes, .calculator].contains(tool) {
         Divider().frame(height: 24)
+        if tool != .calculator && !Device.isMac { rulerButton(key) }
         if tool == .shapes {
-          Button {
-            rulerShown.toggle()
-            #if os(iOS)
-              RulerController.shared.setShown(rulerShown)
-            #endif
-          } label: {
-            Symbol("ruler").font(.theme(18)).hitTarget()
-              .background(
-                key.ruler ? Color.theme(.secondaryAccent).opacity(0.35) : .clear,
-                in: RoundedRectangle(cornerRadius: .corner(7)))
-          }
-          .accessibilityLabel(tr("Ruler"))
-          .accessibilityValue(key.ruler ? tr("On") : tr("Off"))
-          .accessibilityIdentifier("rulerButton")
           Button {
             shapesPalette.toggle()
           } label: {

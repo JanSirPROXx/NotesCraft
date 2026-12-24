@@ -61,6 +61,8 @@ import SwiftUI
   var laserColor = InkColor.red
 }
 extension CanvasConfiguration {
+  // Drawing by hand runs along the ruler; a shape that is dragged open has no line to lay on it.
+  var followsRuler: Bool { tool.isSteadied || (tool == .shapes && shapePreset == nil) }
   // Whether two configurations draw and behave alike: every value is equal and the same optional
   // callbacks are there. The callbacks themselves cannot be compared; the owner makes them from the
   // same state, which these values describe. The notebook view does not update a page whose
@@ -698,7 +700,7 @@ enum PencilAction {
       guard activeTouch == nil,
         let touch = touches.first(where: {
           Self.isFingerLike($0) && !PalmGuard.shared.isHand($0)
-            && !RulerController.shared.covers(windowPoint: $0.location(in: nil))
+            && RulerController.of(window)?.covers(windowPoint: $0.location(in: nil)) != true
         })
       else { return }
       let operatesObjects =
@@ -738,7 +740,7 @@ enum PencilAction {
       }
       activeTouch = touch
       InkActivity.shared.began()
-      if let configuration, configuration.tool.isSteadied || configuration.tool == .pen {
+      if let configuration, configuration.followsRuler {
         input.snapLine = rulerEdge(beside: touch)
       }
       append(touch)
@@ -2523,7 +2525,7 @@ extension DrawingView {
   // The ruler's edge a stroke starting at this touch runs along, in document points.
   private func rulerEdge(beside touch: UITouch) -> RulerEdge? {
     let point = convert(touch.location(in: self), to: nil)
-    guard let edge = RulerController.shared.snapEdge(nearWindowPoint: point) else { return nil }
+    guard let edge = RulerController.of(window)?.snapEdge(nearWindowPoint: point) else { return nil }
     return RulerEdge(
       documentPoint(fromWindow: CGPoint(x: edge.a.x, y: edge.a.y)),
       documentPoint(fromWindow: CGPoint(x: edge.b.x, y: edge.b.y)))

@@ -1,5 +1,6 @@
 #if os(iOS)
   import NoteCraftCore
+  import SwiftUI
   import UIKit
 
   // The ruler is a translucent strip laid over the window, like the laser pointer: it is not part
@@ -10,40 +11,36 @@
   // Strokes that start beside one of its long edges are laid along that edge (`snapEdge`, used by
   // `DrawingView`), so the ink and the ruler are the same line.
   @MainActor final class RulerController {
-    static let shared = RulerController()
-    private(set) var isShown = false
-    private var ruler: RulerView?
-    private var observer: RulerTouchObserver?
+    // One ruler per window: two windows next to each other can each have one.
+    private static let shown = NSMapTable<UIWindow, RulerController>.weakToStrongObjects()
+    static func of(_ window: UIWindow?) -> RulerController? {
+      window.flatMap { shown.object(forKey: $0) }
+    }
+    private let ruler: RulerView
+    private let observer: RulerTouchObserver
 
-    // Shows or hides the ruler on the key window; it starts in the middle of the window, at zero
-    // degrees, at the scale of the page under its middle.
-    func setShown(_ shown: Bool) {
-      guard shown != isShown || (shown && ruler == nil) else { return }
-      guard shown else {
-        isShown = false
-        if let observer { observer.view?.removeGestureRecognizer(observer) }
-        observer = nil
-        ruler?.removeFromSuperview()
-        ruler = nil
-        PalmGuard.shared.rulerIsHeld = false
-        return
-      }
-      guard let window = Self.keyWindow() else { return }
-      let view = RulerView(frame: window.bounds)
-      window.addSubview(view)
-      ruler = view
-      isShown = true
-      let touches = RulerTouchObserver(ruler: view)
-      window.addGestureRecognizer(touches)
-      observer = touches
-      view.midpoint = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
+    // Lays the ruler on the window, in its middle at zero degrees, at the scale of the page under it.
+    init(in window: UIWindow) {
+      ruler = RulerView(frame: window.bounds)
+      ruler.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      observer = RulerTouchObserver(ruler: ruler)
+      window.addSubview(ruler)
+      window.addGestureRecognizer(observer)
+      ruler.midpoint = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
+      Self.shown.setObject(self, forKey: window)
       refreshScale()
+    }
+    func remove() {
+      if let window = ruler.window, Self.of(window) === self { Self.shown.removeObject(forKey: window) }
+      observer.view?.removeGestureRecognizer(observer)
+      ruler.removeFromSuperview()
+      PalmGuard.shared.rulerIsHeld = false
     }
 
     // Asks the page under the middle of the ruler for its scale, so its ticks show real centimetres
-    // at the zoom the page is seen at. Called when the ruler is shown and when a touch on it ends.
+    // at the zoom the page is seen at. Called when it is shown, let go of, and after the page zoomed.
     func refreshScale() {
-      guard let ruler, let window = ruler.window else { return }
+      guard let window = ruler.window else { return }
       var view = window.hitTest(ruler.midpoint, with: nil)
       while let current = view, !(current is DrawingView) { view = current.superview }
       if let page = view as? DrawingView {
@@ -52,26 +49,74 @@
     }
 
     // Whether a finger at this window point is on the ruler (it then moves the ruler, never inks).
-    func covers(windowPoint point: CGPoint) -> Bool {
-      ruler?.contains(point) ?? false
-    }
+    func covers(windowPoint point: CGPoint) -> Bool { ruler.contains(point) }
 
     // The long edge of the ruler a stroke starting at this window point runs along, in window
     // coordinates; nil when the point is not beside an edge.
-    func snapEdge(nearWindowPoint point: CGPoint) -> RulerEdge? {
-      ruler?.edge(near: point, within: 18)
-    }
+    func snapEdge(nearWindowPoint point: CGPoint) -> RulerEdge? { ruler.edge(near: point, within: 18) }
+  }
 
-    static func keyWindow() -> UIWindow? {
-      UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        .flatMap(\.windows).first(where: \.isKeyWindow)
+  // The ruler of an open document. Being part of the document's view it knows its window, and the
+  // ruler goes when the document does: another tab, the library or a closed window has none.
+  struct RulerHost: UIViewRepresentable {
+    var shown: Bool
+    var zoom: Double
+
+    @MainActor final class Probe: UIView {
+      var shown = false
+      private var controller: RulerController?
+      override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+      }
+      func apply() {
+        if shown, let window {
+          if controller == nil { controller = RulerController(in: window) }
+        } else {
+          controller?.remove()
+          controller = nil
+        }
+      }
+      func zoomed() { controller?.refreshScale() }
+    }
+    final class Coordinator { var zoom = 0.0 }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIView(context: Context) -> Probe {
+      let probe = Probe()
+      probe.isUserInteractionEnabled = false
+      return probe
+    }
+    func updateUIView(_ probe: Probe, context: Context) {
+      probe.shown = shown
+      probe.apply()
+      if context.coordinator.zoom != zoom {
+        context.coordinator.zoom = zoom
+        // The page is laid out at its new size after this update.
+        Task { probe.zoomed() }
+      }
+    }
+    static func dismantleUIView(_ probe: Probe, coordinator: Coordinator) {
+      probe.shown = false
+      probe.apply()
     }
   }
 
   @MainActor final class RulerView: UIView {
     static let bodyHeight: CGFloat = 60
     var midpoint = CGPoint.zero {
-      didSet { placeRotor() }
+      didSet {
+        // Its middle stays in the window, so it can always be reached again.
+        let area = bounds.insetBy(dx: min(30, bounds.width / 2), dy: min(30, bounds.height / 2))
+        midpoint = CGPoint(
+          x: min(max(midpoint.x, area.minX), area.maxX), y: min(max(midpoint.y, area.minY), area.maxY))
+        placeRotor()
+      }
+    }
+    override func layoutSubviews() {
+      super.layoutSubviews()
+      // The window was made smaller (Split View, Stage Manager).
+      let place = midpoint
+      midpoint = place
     }
     // Radians, measured as the x axis of the ruler turns from the horizontal (y points down).
     var angle = 0.0 {
@@ -99,24 +144,20 @@
       super.init(frame: frame)
       isUserInteractionEnabled = false
       backgroundColor = .clear
+      isAccessibilityElement = true
+      accessibilityIdentifier = "ruler"
+      accessibilityLabel = tr("Ruler")
       layer.addSublayer(rotor)
       rotor.addSublayer(body)
       rotor.addSublayer(ticks)
-      body.fillColor = UIColor { trait in
-        trait.userInterfaceStyle == .dark
-          ? UIColor(white: 0.18, alpha: 0.62) : UIColor(white: 1, alpha: 0.55)
-      }.cgColor
-      body.strokeColor = UIColor { trait in
-        trait.userInterfaceStyle == .dark
-          ? UIColor(white: 1, alpha: 0.25) : UIColor(white: 0, alpha: 0.2)
-      }.cgColor
       body.lineWidth = 0.75
       ticks.fillColor = nil
-      ticks.strokeColor = UIColor { trait in
-        trait.userInterfaceStyle == .dark
-          ? UIColor(white: 1, alpha: 0.7) : UIColor(white: 0, alpha: 0.6)
-      }.cgColor
       ticks.lineWidth = 0.9
+      applyColors()
+      registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (ruler: RulerView, _) in
+        ruler.applyColors()
+        ruler.rebuildScale()
+      }
       bubble.fontSize = 15
       bubble.font = UIFont.monospacedDigitSystemFont(ofSize: 15, weight: .semibold)
       bubble.alignmentMode = .center
@@ -131,6 +172,26 @@
       placeRotor()
     }
     required init?(coder: NSCoder) { fatalError("not used") }
+
+    // Layers keep a plain colour: it is chosen again when the app turns light or dark.
+    private func applyColors() {
+      let dark = traitCollection.userInterfaceStyle == .dark
+      body.fillColor = (dark ? UIColor(white: 0.18, alpha: 0.62) : UIColor(white: 1, alpha: 0.55)).cgColor
+      body.strokeColor = (dark ? UIColor(white: 1, alpha: 0.3) : UIColor(white: 0, alpha: 0.25)).cgColor
+      ticks.strokeColor = (dark ? UIColor(white: 1, alpha: 0.7) : UIColor(white: 0, alpha: 0.6)).cgColor
+    }
+
+    // The box around the ruler as it lies, not the window it is drawn in.
+    override var accessibilityFrame: CGRect {
+      get {
+        let (c, s) = (abs(cos(angle)), abs(sin(angle)))
+        let (width, height) = (length * c + Self.bodyHeight * s, length * s + Self.bodyHeight * c)
+        let box = CGRect(
+          x: midpoint.x - width / 2, y: midpoint.y - height / 2, width: width, height: height)
+        return UIAccessibility.convertToScreenCoordinates(box, in: self)
+      }
+      set {}
+    }
 
     var length: CGFloat { CGFloat(Double(unit.length) * unit.pointsPerUnit * scale) }
 
@@ -211,7 +272,8 @@
         text.font = UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
         text.fontSize = 10
         text.alignmentMode = .center
-        text.foregroundColor = UIColor.label.withAlphaComponent(0.8).cgColor
+        text.foregroundColor =
+          UIColor.label.withAlphaComponent(0.8).resolvedColor(with: traitCollection).cgColor
         text.contentsScale = UIScreen.main.scale
         let x = -half + CGFloat(i) * perUnit
         let width: CGFloat = i == unit.length ? 36 : 18
@@ -308,15 +370,21 @@
         let oldB = before[ids[1]] ?? b
         let oldAngle = atan2(oldA.y - oldB.y, oldA.x - oldB.x)
         let newAngle = atan2(a.y - b.y, a.x - b.x)
-        let base = turning?.raw ?? ruler.angle
-        let raw = base + RulerAngle.normalized(Double(newAngle - oldAngle))
-        turning = (raw, nil)
+        // It turns around the middle of the two fingers and moves with it, as paper would.
+        let turn = RulerAngle.normalized(Double(newAngle - oldAngle))
+        let raw = (turning?.raw ?? ruler.angle) + turn
         let snapped = RulerAngle.snapped(raw)
         if snapped.stop != nil, snapped.stop != turning?.stop {
           feedback.selectionChanged()
         }
         turning = (raw, snapped.stop)
+        let applied = RulerAngle.normalized(snapped.angle - ruler.angle)
         ruler.angle = snapped.angle
+        let old = CGPoint(x: (oldA.x + oldB.x) / 2, y: (oldA.y + oldB.y) / 2)
+        let new = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        let (c, s) = (CGFloat(cos(applied)), CGFloat(sin(applied)))
+        let (x, y) = (ruler.midpoint.x - old.x, ruler.midpoint.y - old.y)
+        ruler.midpoint = CGPoint(x: new.x + x * c - y * s, y: new.y + x * s + y * c)
       }
     }
 
@@ -328,10 +396,10 @@
     }
     private func release(_ touches: Set<UITouch>) {
       for touch in touches { tracked[ObjectIdentifier(touch)] = nil }
+      turning = nil
       if tracked.isEmpty {
-        turning = nil
         PalmGuard.shared.rulerIsHeld = false
-        RulerController.shared.refreshScale()
+        RulerController.of(ruler?.window)?.refreshScale()
         state = .failed
       }
     }

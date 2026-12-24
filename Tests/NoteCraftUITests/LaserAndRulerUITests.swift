@@ -36,25 +36,43 @@ final class LaserAndRulerUITests: XCTestCase {
     XCTAssertEqual(canvas.value as? String, "0 strokes", "a laser trail is never ink")
   }
 
-  @MainActor func testTheRulerIsSwitchedOnAndOffInTheShapesBar() throws {
+  @MainActor private func keep(_ name: String) {
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = name
+    shot.lifetime = .keepAlways
+    add(shot)
+  }
+
+  // The ruler lies over the document while one writes with the pen, and goes with the document.
+  @MainActor func testARulerLiesOnThePageAndLeavesWithTheDocument() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-reset-input"]
     launchWithFreshStorage(app)
-    _ = openNotebook(app)
-    app.buttons["Shapes"].tap()
+    let canvas = openNotebook(app)
     let ruler = app.buttons["rulerButton"]
-    XCTAssertTrue(ruler.waitForExistence(timeout: 5), "The ruler is in the Shapes bar")
+    XCTAssertTrue(ruler.waitForExistence(timeout: 5), "The ruler is in the bar of the pen")
     XCTAssertEqual(ruler.value as? String, "Off")
     ruler.tap()
-    XCTAssertTrue(
-      app.buttons["rulerButton"].waitForExistence(timeout: 2))
-    let on = NSPredicate(format: "value == %@", "On")
-    expectation(for: on, evaluatedWith: app.buttons["rulerButton"])
-    waitForExpectations(timeout: 5) { _ in }
-    app.buttons["rulerButton"].tap()
-    let off = NSPredicate(format: "value == %@", "Off")
-    expectation(for: off, evaluatedWith: app.buttons["rulerButton"])
-    waitForExpectations(timeout: 5) { _ in }
+    XCTAssertTrue(app.otherElements["ruler"].waitForExistence(timeout: 5), "the ruler lies on the page")
+    let frame = app.otherElements["ruler"].frame
+    // Just above its upper edge, and not level: the line is laid on the edge.
+    let window = app.windows.firstMatch
+    func at(_ x: Double, _ y: Double) -> XCUICoordinate {
+      window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+    }
+    at(frame.minX + 60, frame.minY - 8).press(
+      forDuration: 0.05, thenDragTo: at(frame.maxX - 60, frame.minY - 40))
+    expectation(for: NSPredicate(format: "value == %@", "1 strokes"), evaluatedWith: canvas)
+    waitForExpectations(timeout: 10)
+    keep("ruler-line")
+    // A finger on it moves it and writes nothing.
+    at(frame.midX, frame.midY).press(forDuration: 0.05, thenDragTo: at(frame.midX + 30, frame.midY + 160))
+    XCTAssertGreaterThan(app.otherElements["ruler"].frame.midY, frame.midY + 80, "the finger moves it")
+    XCTAssertEqual(canvas.value as? String, "1 strokes")
+    keep("ruler-moved")
+    app.buttons["Documents"].firstMatch.tap()
+    XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 10))
+    XCTAssertFalse(app.otherElements["ruler"].exists, "no ruler over the library")
   }
 }
