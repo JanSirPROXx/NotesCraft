@@ -35,6 +35,13 @@ extension VaultController {
           String(url.vaultPath.dropFirst(source.vaultPath.count + 1)))
     }
     relocateReadingPositions(source, to: destination)
+    let study = StudyIndex.shared
+    let from = StudyPath.relative(source, root: root)
+    let to = StudyPath.relative(destination, root: root)
+    Task {
+      await study.store.move(from: from, to: to)
+      study.refresh()
+    }
     for session in affected(by: source) {
       session.url = update(session.url)
       if session.entryKind == .pdf || session.entryKind == .image {
@@ -177,8 +184,9 @@ extension VaultController {
     defer { busy = false }
     do {
       try await files.permanentlyDelete(item, in: root)
-      StudyIndex.shared.store.removeRecords(atPath: item.originalPath)
-      StudyIndex.shared.refresh()
+      let study = StudyIndex.shared
+      await study.store.removeRecords(atPath: item.originalPath)
+      study.refresh()
       await refresh()
     } catch { self.error = error.localizedDescription }
   }

@@ -6,6 +6,17 @@ import Foundation
 // by the record's key. The record is the learner's progress of weeks and cannot be made again from the notebook,
 // so it is kept in backups like the rest of the app's data; a missing or damaged file means the cards start
 // again, and nothing the notebook holds is lost.
+// A document's place for the study records: its path inside the storage folder. Absolute paths change when the
+// app is updated or restored (the container's path changes), so the folder itself is not part of a record.
+public enum StudyPath {
+  public static func relative(_ url: URL, root: URL?) -> String {
+    let path = url.vaultPath
+    guard let root else { return path }
+    let base = root.vaultPath
+    return path.hasPrefix(base + "/") ? String(path.dropFirst(base.count + 1)) : path
+  }
+}
+
 public actor StudyStore {
   private let root: URL
   private let manager = FileManager.default
@@ -65,8 +76,18 @@ public actor StudyStore {
 
   // A document that was deleted for good: its record goes too. A document in the trash keeps its record.
   public func removeRecords(atPath path: String) {
-    for record in allRecords() where record.path == path {
+    for record in allRecords() where record.path == path || record.path.hasPrefix(path + "/") {
       remove(record.key)
+    }
+  }
+
+  // A document or a folder was moved or renamed inside the storage folder: its records follow it, so the badge is
+  // right at once. A copy does not come here: it starts with records of its own.
+  public func move(from source: String, to destination: String) {
+    for var record in allRecords()
+    where record.path == source || record.path.hasPrefix(source + "/") {
+      record.path = destination + record.path.dropFirst(source.count)
+      try? save(record)
     }
   }
 }

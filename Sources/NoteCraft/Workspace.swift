@@ -493,7 +493,7 @@ struct Workspace: View {
     .sheet(isPresented: $studySheet) {
       let source = StudySource(
         notebook: notebook, assets: document.package.assets,
-        path: vault?.active?.url.vaultPath ?? notebook.title,
+        path: (vault?.active?.url).map { StudyPath.relative($0, root: vault?.root) } ?? notebook.title,
         exists: StudySource.inFolder(vault?.root))
       StudySheet(title: "Study") { cramming in
         await StudySession.make(source, cramming: cramming, store: StudyIndex.shared.store)

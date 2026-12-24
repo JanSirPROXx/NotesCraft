@@ -15278,30 +15278,30 @@
         }
       }
     },
-    "The next card is due in %@.": {
+    "The next card comes back %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die nächste Karte ist in %@ fällig."
+            "value": "Die nächste Karte kommt %@ wieder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La siguiente tarjeta toca en %@."
+            "value": "La siguiente tarjeta vuelve %@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La prochaine carte est à revoir dans %@."
+            "value": "La prochaine carte revient %@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La prossima scheda è da ripassare tra %@."
+            "value": "La prossima scheda torna %@."
           }
         }
       }

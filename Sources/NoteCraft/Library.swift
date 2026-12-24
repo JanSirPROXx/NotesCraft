@@ -696,7 +696,7 @@ struct Library: View {
         Text(entry.kind.title).font(
           .system(size: 11)
         ).foregroundStyle(secondary)
-        StudyBadge(count: StudyIndex.shared.dueCount(for: entry.url.vaultPath))
+        StudyBadge(count: StudyIndex.shared.dueCount(for: StudyPath.relative(entry.url, root: vault.root)))
         entryMenu(entry)
       }
       Text(entry.modified.formatted(date: .abbreviated, time: .shortened)).font(.theme(11))
@@ -714,7 +714,7 @@ struct Library: View {
             Text(entry.title).font(.theme(16))
             HStack(spacing: 8) {
               Text(entry.kind.title).font(.theme(.caption)).foregroundStyle(secondary)
-              StudyBadge(count: StudyIndex.shared.dueCount(for: entry.url.vaultPath))
+              StudyBadge(count: StudyIndex.shared.dueCount(for: StudyPath.relative(entry.url, root: vault.root)))
             }
           }
           Spacer()

@@ -10,7 +10,8 @@ extension StudySession {
       return .empty(store: store)
     }
     let source = StudySource(
-      notebook: package.notebook, assets: package.assets, path: entry.url.vaultPath,
+      notebook: package.notebook, assets: package.assets,
+      path: StudyPath.relative(entry.url, root: vault.root),
       exists: StudySource.inFolder(vault.root))
     return await make(source, cramming: cramming, store: store)
   }
