@@ -120,6 +120,16 @@ writing it hid stays, a peeled strip lets the eraser through to the writing. Str
 recolored and deleted with the lasso, and "Remove all tape on this page" is in the tool's
 settings. An exported PDF shows what the notebook shows: covered stays covered.
 
+Sticky notes hold writing that belongs together. Pick Sticky note in the Shapes palette (the
+shape button in the bar) and tap the page: a square of coloured paper lands there, with a soft
+shadow. Write on it with the pen and type on it with the text tool, inside its paper; ink that
+starts on a note belongs to it. The small turned corner at its top right folds it into a marker
+(a tap on the corner), and a tap on the marker opens it again, also in read-only mode. A folded
+note hides what is on it, in the notebook, in the thumbnails and in an exported PDF. A note is
+drawn above the page's own ink, under tape, and a final copy draws it as it is.
+Not yet: moving a note with its writing, and deleting one with what is on it, are not in the
+app yet; the model does both (see docs/FORMAT.md) and the gesture is the next step.
+
 Infinite scrolling (Settings, off by default) turns a notebook into one continuous vertical
 sheet: pages join without gaps, and a blank page is quietly appended below as soon as the last
 page holds anything, so writing never runs out of room. Page zoom is disabled in this mode.
