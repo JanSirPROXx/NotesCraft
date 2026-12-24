@@ -878,6 +878,26 @@ struct WorkspaceTab: Identifiable, Equatable {
             }, width: 2)
         }
       }
+      // Two pages of ink, each with a strip of tape under the line: two cards for the study flow.
+      if !whiteboard && CommandLine.arguments.contains("--ui-test-study") {
+        notebook.pages = (0..<2).map { _ in Page(paper: paper) }
+        for index in notebook.pages.indices {
+          var strokes = (0..<6).map { word in
+            Stroke(
+              samples: (0..<20).map { i in
+                let t = Double(i) / 19
+                return Sample(point: Point(90 + Double(word) * 60 + 40 * t, 200 + 12 * sin(t * 6.28)))
+              }, width: 2)
+          }
+          if let strip = Stroke.tape(
+            along: [Point(80, 260), Point(480, 260)], color: .yellow, width: 40, pattern: .stripes,
+            straight: true)
+          {
+            strokes.append(strip)
+          }
+          notebook.pages[index].strokes = strokes
+        }
+      }
       // A short word with a ring drawn around it, for the Circle to Lasso flow.
       if !whiteboard && CommandLine.arguments.contains("--ui-test-ring-notebook") {
         func stroke(_ a: Point, _ b: Point) -> Stroke {

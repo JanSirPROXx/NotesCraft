@@ -142,6 +142,7 @@ struct Workspace: View {
   // nil offers the notebook's title (the screenshot's name); a PDF export names the page it holds.
   @State private var exportName: String?
   @State private var exportSheet = false
+  @State private var studySheet = false
   // Convert to text (Selection) and the text of the page or notebook (⋯ menu), see HandwritingConvert.swift.
   @State private var convertRequest: ConvertRequest?
   @State private var transcriptRequest: TranscriptExport.Request?
@@ -541,6 +542,19 @@ struct Workspace: View {
   var body: some View {
     syncedContent
     .sheet(isPresented: $appSettings) { SettingsView(vault: vault) }
+    .sheet(isPresented: $studySheet) {
+      let storage = vault?.activeStorageID?.uuidString
+      let source = StudySource(
+        notebook: notebook, assets: document.package.assets,
+        path: (vault?.active?.url).map { StudyPath.relative($0, root: vault?.root) } ?? notebook.title,
+        storage: storage,
+        isGone: StudySource.gone(
+          root: vault?.root, storage: storage,
+          storages: Set((vault?.storages ?? []).map { $0.id.uuidString })))
+      StudySheet(title: "Study") { cramming in
+        await StudySession.make(source, cramming: cramming, store: StudyIndex.shared.store)
+      }
+    }
     .sheet(item: $replaySource) { source in
       InkReplaySheet(page: source.page, assets: source.assets)
     }
@@ -773,6 +787,8 @@ struct Workspace: View {
       Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
         saveTemplateSheet = true
       }.disabled(vault == nil)
+      Button("Study", systemImage: Icon.name("rectangle.on.rectangle.angled")) { studySheet = true }
+        .accessibilityIdentifier("studyMenu")
       Divider()
       Button("Import PDF", systemImage: Icon.name("doc")) {
         importType = .pdf

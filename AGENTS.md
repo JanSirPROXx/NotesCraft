@@ -207,6 +207,17 @@ Rules that hold the feature together:
 - `notescraft://` addresses are parsed by `NotescraftAddress` and are untrusted. They open only in the window in front
   (`AddressLinks.open`), wait for unlocking while the app is locked, and never import a file.
 - Texts for all of this are in the block "Outline, links, open quickly and addresses" in `scripts/l10n/translations.txt`.
+## Study
+
+Every strip of tape is a card (`Study/`, Core): the question is what it covers, the answer is the same picture with that strip peeled back. Pieces: Core `Study/SpacedRepetition.swift` (SM-2 with our spread for the first answers, due at 04:00 local time for intervals of a day or more), `Study/StudyCards.swift` (`StudyCard`, `StudyRecord`, `StudyDeck`), `Study/StudySitting.swift` (the order of one sitting; Again comes back in it), `Study/StudyStore.swift` (an actor, one file per record in the app's container); the app has `StudySession.swift` (the model, pictures made off the main actor by `PageRenderer.screenshot`, `StudyIndex` for the library's counts) and `StudyViews.swift`.
+
+Rules that hold the feature together:
+- The record is never in the notebook: an answer changes only the record, so it does not autosave, is not in undo, and an older build does not see it. Records are found by path first (`StudyStore.resolve`): a copy made in the Files app keeps the notebook id, so the id only takes over a record of a document that is gone from its path.
+- A card is a strip, identified by its stroke id: moving, recolouring or resizing a strip keeps the card. Peeling a strip by hand is not an answer. Cramming ("Study everything anyway") does not change the schedule.
+- Saves of answers run one after the other, so the newest record is written last; a failed save is shown in the sheet.
+- Interval rules: the paper's SM-2 easiness update, but a wrong answer leaves the easiness alone. Hard, Good and Easy are spread by us from the second answer on (`SpacedRepetition.days`), so the three buttons differ.
+- Library badges come from the records only (`StudyStore.dueCounts`, off the main actor), so no notebook is opened to count. A notebook that has tape but was never studied has no record and shows no badge yet.
+- UI tests: `--ui-test-study` seeds two pages with ink above a strip; `StudyUITests` studies both cards and reads the summary.
 
 ## Localization
 

@@ -126,6 +126,7 @@ writing it hid stays, a peeled strip lets the eraser through to the writing. Str
 recolored and deleted with the lasso, and "Remove all tape on this page" is in the tool's
 settings. An exported PDF shows what the notebook shows: covered stays covered.
 
+**Study.** A strip of tape is also a card. Open the notebook's ⋯ menu and choose *Study*: the strips that are due come one after the other. The card shows the page around its strip, large, with every strip covered. A tap on it or *Show answer* peels the asked strip back; then *Again*, *Hard*, *Good* or *Easy*, each with the time until the card comes back (*Again* ten minutes, the others days, from the morning of the day they are due). Space and 1 to 4 on a keyboard do the same. *Again* brings the card back a few cards later in the same sitting. The sitting ends with a short summary and the time until the next card is due. When nothing is due, *Study everything anyway* goes through all cards; that does not change their schedule. Peeling a strip by hand is still just reading and never counts as an answer. The schedule is SM-2 with a spread for the first answers, see [AGENTS.md](../AGENTS.md#study). The progress is kept on this device only and is not in the notebook.
 Sticky notes hold writing that belongs together. Pick Sticky note in the Shapes palette (the
 shape button in the bar) and tap the page: a square of coloured paper lands there, with a soft
 shadow. Write on it with the pen and type on it with the text tool, inside its paper; ink that

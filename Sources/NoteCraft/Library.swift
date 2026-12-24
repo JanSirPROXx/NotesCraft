@@ -205,6 +205,8 @@ struct Library: View {
   @State private var trashVisible = false
   @State private var marketplaceVisible = false
   @State private var renameEntry: VaultEntry?
+  @State private var studyEntry: VaultEntry?
+  @State private var studyAll = false
   @State private var moveEntry: VaultEntry?
   @State private var templateEntry: VaultEntry?
   @State private var lastTrashed: TrashItem?
@@ -283,6 +285,16 @@ struct Library: View {
           addFolder: chooseFolder), vault: vault)
     }
     .sheet(item: $renameEntry) { entry in LibraryRenameSheet(vault: vault, entry: entry) }
+    .sheet(item: $studyEntry) { entry in
+      StudySheet(title: "Study") { cramming in
+        await StudySession.forEntry(entry, vault: vault, cramming: cramming)
+      }
+    }
+    .sheet(isPresented: $studyAll) {
+      StudySheet(title: "Study") { cramming in
+        await StudySession.allDocuments(vault: vault, cramming: cramming)
+      }
+    }
     .sheet(item: $moveEntry) { entry in LibraryMoveSheet(vault: vault, entry: entry) }
     .sheet(item: $templateEntry) { entry in
       SaveTemplateSheet(vault: vault, title: entry.title) {
@@ -305,7 +317,10 @@ struct Library: View {
       search = ""
       lastTrashed = nil
     }
-    .task { await vault.refresh() }
+    .task {
+      await vault.refresh()
+      StudyIndex.shared.select(storage: vault.activeStorageID?.uuidString)
+    }
     .task(
       id: WrittenSearch(
         text: search, saves: search.isEmpty ? 0 : (vault.handwriting?.saves ?? 0) + (vault.library?.saves ?? 0))
@@ -419,6 +434,9 @@ struct Library: View {
         marketplaceVisible = false
         Task { await vault.refresh() }
       }
+      navigationItem("Study", symbol: "rectangle.on.rectangle.angled", selected: false) {
+        studyAll = true
+      }.accessibilityIdentifier("studyAllDocuments")
       if !ManagedSettings.shared.marketplaceDisabled {
         navigationItem("Marketplace", symbol: "storefront", selected: marketplaceVisible) {
           marketplaceVisible = true
@@ -714,6 +732,7 @@ struct Library: View {
         Text(entry.kind.title).font(
           .system(size: 11)
         ).foregroundStyle(secondary)
+        StudyBadge(count: StudyIndex.shared.dueCount(for: StudyPath.relative(entry.url, root: vault.root)))
         entryMenu(entry)
       }
       Text(entry.modified.formatted(date: .abbreviated, time: .shortened)).font(.theme(11))
@@ -729,7 +748,10 @@ struct Library: View {
           VaultCover(entry: entry).frame(width: 48, height: 54)
           VStack(alignment: .leading, spacing: 5) {
             Text(entry.title).font(.theme(16))
-            Text(entry.kind.title).font(.theme(.caption)).foregroundStyle(secondary)
+            HStack(spacing: 8) {
+              Text(entry.kind.title).font(.theme(.caption)).foregroundStyle(secondary)
+              StudyBadge(count: StudyIndex.shared.dueCount(for: StudyPath.relative(entry.url, root: vault.root)))
+            }
           }
           Spacer()
           Text(entry.modified.formatted(date: .abbreviated, time: .shortened)).font(.theme(.caption))
@@ -779,6 +801,9 @@ struct Library: View {
       NewWindowButton { WindowRequest(storageID: vault.activeStorageID, path: entry.url.vaultPath) }
     }
     Button("Rename", systemImage: Icon.name("pencil")) { renameEntry = entry }
+    if entry.kind == .notebook {
+      Button("Study", systemImage: Icon.name("rectangle.on.rectangle.angled")) { studyEntry = entry }
+    }
     Button("Move", systemImage: Icon.name("folder")) { moveEntry = entry }
     Button("Duplicate", systemImage: Icon.name("doc.on.doc")) { Task { await vault.duplicate(entry) } }
     if entry.kind == .notebook || entry.kind == .whiteboard {

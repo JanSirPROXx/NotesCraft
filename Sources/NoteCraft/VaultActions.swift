@@ -35,6 +35,14 @@ extension VaultController {
           String(url.vaultPath.dropFirst(source.vaultPath.count + 1)))
     }
     relocateReadingPositions(source, to: destination)
+    let study = StudyIndex.shared
+    let from = StudyPath.relative(source, root: root)
+    let to = StudyPath.relative(destination, root: root)
+    let storage = activeStorageID?.uuidString
+    Task {
+      await study.store.move(from: from, to: to, storage: storage)
+      study.refresh()
+    }
     for session in affected(by: source) {
       session.url = update(session.url)
       if session.entryKind == .pdf || session.entryKind == .image {
@@ -145,7 +153,14 @@ extension VaultController {
       // A recording of a notebook that goes to the trash ends first; its audio and journal are kept and
       // offered again when the notebook is restored and opened.
       for session in affected(by: entry.url) { await session.recorder.suspendKeepingJournal() }
-      _ = try await files.trash(entry.url, in: root, favorites: Array(favorites))
+      let item = try await files.trash(entry.url, in: root, favorites: Array(favorites))
+      // The study records wait in the trash with the document: a restore brings them back.
+      let study = StudyIndex.shared
+      await study.store.move(
+        from: StudyPath.relative(entry.url, root: root),
+        to: StudyPath.trashed(item.id, originalPath: item.originalPath),
+        storage: activeStorageID?.uuidString)
+      study.refresh()
       let closing = affected(by: entry.url)
       let removed = Set(closing.map(\.id))
       for window in shared.windows { window.drop(removed) }
@@ -165,7 +180,12 @@ extension VaultController {
     busy = true
     defer { busy = false }
     do {
-      _ = try await files.restore(item, in: root)
+      let restored = try await files.restore(item, in: root)
+      let study = StudyIndex.shared
+      await study.store.move(
+        from: StudyPath.trashed(item.id, originalPath: item.originalPath),
+        to: StudyPath.relative(restored, root: root), storage: activeStorageID?.uuidString)
+      study.refresh()
       for path in item.favoritePaths ?? [] {
         let restored = root.appendingPathComponent(path).vaultPath
         if restored.hasPrefix(root.vaultPath + "/") { favorites.insert(restored) }
@@ -180,6 +200,11 @@ extension VaultController {
     defer { busy = false }
     do {
       try await files.permanentlyDelete(item, in: root)
+      // Only the records of this trash item: a new document with the same name keeps its own.
+      let study = StudyIndex.shared
+      await study.store.removeRecords(
+        atPath: StudyPath.trashPrefix + item.id.uuidString, storage: activeStorageID?.uuidString)
+      study.refresh()
       await refresh()
     } catch { self.error = error.localizedDescription }
   }
