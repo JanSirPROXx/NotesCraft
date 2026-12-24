@@ -666,3 +666,45 @@ import UniformTypeIdentifiers
   let untouched = try pixels(clipped, in: outside)
   #expect(untouched.allSatisfy { $0 == 0 }, "Pixels outside the dirty rect must not be redrawn")
 }
+
+// PDFKit on macOS sets itself up with the main thread's help the first time it is used. When that first time is on
+// another thread while a test on the main thread waits for the same thing, both wait forever. A test that reads
+// PDFs away from the main thread calls this first.
+@MainActor func wakePDFKit() { _ = PDFDocument() }
+
+// Scanners and slide programs write pages with a rotation beside them, and cropped files have a media box that
+// does not start at zero. The page has to lie where the text layer and the export have it, with its
+// annotations as without them.
+@Test(arguments: [(0, 0.0), (90, 0), (180, 0), (270, 0), (0, 60), (90, 60)])
+@MainActor func aTurnedOrShiftedPDFPageIsDrawnWhereItBelongs(_ rotation: Int, _ origin: Double) throws {
+  let data = NSMutableData()
+  var box = CGRect(x: origin, y: origin / 2, width: 400, height: 300)
+  let context = try #require(CGContext(consumer: CGDataConsumer(data: data)!, mediaBox: &box, nil))
+  context.beginPDFPage(nil)
+  context.setFillColor(CGColor(gray: 0, alpha: 1))
+  context.fill(CGRect(x: origin + 40, y: origin / 2 + 200, width: 120, height: 50))
+  context.endPDFPage()
+  context.closePDF()
+  let source = try #require(PDFDocument(data: data as Data))
+  source.page(at: 0)?.rotation = rotation
+  let file = try #require(source.dataRepresentation())
+  var page = try #require(try PageRenderer.importPDF(file).first)
+  page.backgroundPDF = "page.pdf"
+  let document = try #require(PDFDocument(data: file))
+  let size = page.dimensions
+  func drawn(annotations: Bool) throws -> [UInt8] {
+    let c = try #require(
+      CGContext(
+        data: nil, width: Int(size.x), height: Int(size.y), bitsPerComponent: 8, bytesPerRow: Int(size.x),
+        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+    c.translateBy(x: 0, y: size.y)
+    c.scaleBy(x: 1, y: -1)
+    PageRenderer.renderContent(
+      page, assets: ["page.pdf": file], in: c, backgroundDocument: document, includePDFAnnotations: annotations)
+    return Array(try #require(c.makeImage()?.dataProvider?.data as Data?))
+  }
+  let plain = try drawn(annotations: false), full = try drawn(annotations: true)
+  #expect(plain.filter { $0 < 100 }.count > 5500, "the bar of 120 by 50 is on the page")
+  let different = zip(plain, full).filter { abs(Int($0) - Int($1)) > 60 }.count
+  #expect(different < 400, "\(different) pixels differ at \(rotation) degrees, origin \(origin)")
+}

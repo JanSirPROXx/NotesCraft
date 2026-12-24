@@ -2,27 +2,46 @@ import Foundation
 import NoteCraftCore
 import Observation
 
-// Reads the handwriting of the open documents in the background, so that search can find it, and keeps
-// what was read (`HandwritingStore`). Reading a page costs a second or more of work, so most of this is
-// about when not to:
+// Reads the handwriting and the printed text of the open documents in the background, so that search can
+// find it, and keeps what was read (`HandwritingStore`). Reading a page costs a second or more of work, so
+// most of this is about when not to:
 //   - never while somebody writes: it starts when the pen has been up for a moment, and a reading under
 //     way is given up as soon as the pen comes down (`InkActivity`),
 //   - never on the main thread, which only hands over a copy of the page,
 //   - only ink that changed, and a page that is being written on not after every word,
 //   - in between it rests as long as it worked, and it stops for a hot device or Low Power Mode, unless
 //     somebody is searching and waits for it.
-// A reading belongs to the exact ink it was made from (`Handwriting.fingerprint`). What does not match
-// the page any more is not searched.
+// A reading belongs to the exact ink (`Handwriting.fingerprint`) and the exact print (`PrintReader.key`) it
+// was made from. The two are kept apart: changing the writing on a scanned page reads the writing again and
+// not the scan, and a picture is read once for its file (`ContentDigest`).
 @MainActor @Observable final class HandwritingIndex {
   static let shared = HandwritingIndex(
     store: HandwritingStore(root: defaultRoot), recognizer: defaultRecognizer(),
     isOn: UserDefaults.standard.object(forKey: Preferences.findHandwriting) as? Bool ?? true)
 
+  // What was read of one page: the handwriting and the print, each with the key it was made from.
+  struct Parts: Sendable {
+    var handwriting: PageReading?
+    var printed: PrintedReading?
+    var isEmpty: Bool { handwriting == nil && printed == nil }
+  }
   // A page as it was read: the strokes are the page's own array, so whether it is still the same is
   // settled without looking at the samples.
   struct ReadPage: Sendable {
     let strokes: [Stroke]
+    // Handwriting and print together: what search looks through.
     let page: SearchablePage
+    let parts: Parts
+
+    static func make(strokes: [Stroke], parts: Parts) -> ReadPage {
+      // What is under a strip of tape is not found.
+      let lines = HandwritingText.uncovered(
+        (parts.handwriting?.lines ?? []) + (parts.printed?.lines ?? []), under: strokes)
+      let reading = PageReading(
+        ink: parts.handwriting?.ink ?? "", reader: parts.handwriting?.reader ?? parts.printed?.reader ?? "",
+        lines: lines)
+      return ReadPage(strokes: strokes, page: SearchablePage(reading), parts: parts)
+    }
   }
   struct Progress: Equatable {
     // Pages still to be read, and pages Vision gave an error for.
@@ -35,6 +54,11 @@ import Observation
     // How long a page that is written on is left alone after it was read.
     var rest = Duration.seconds(20)
     var rests = true
+  }
+  // What a page still needs: its writing, its print, or both.
+  struct Need: Sendable {
+    var handwriting: Bool
+    var printing: Bool
   }
 
   private(set) var isOn: Bool
@@ -51,7 +75,7 @@ import Observation
   @ObservationIgnored private var entries: [UUID: Entry] = [:]
   @ObservationIgnored private var worker: Task<Void, Never>?
   @ObservationIgnored private var searching: Set<UUID> = []
-  @ObservationIgnored private var reading: Task<ReadPage, Error>?
+  @ObservationIgnored private var reading: Task<Fresh, Error>?
   // The open document that is in front: its pages come first.
   @ObservationIgnored var front: () -> UUID? = { nil }
   // The system takes the GPU away from an app in the background.
@@ -69,15 +93,29 @@ import Observation
     var changed = true
     var unsaved = false
     var read: [UUID: ReadPage] = [:]
-    // Pages that could not be read, by the ink that failed: not tried again until it changes.
+    // The parts that were read, kept until the page's ink or print changes (validated by key).
+    var parts: [UUID: Parts] = [:]
+    // Pictures by the digest of their file, and the digests of the files of the document.
+    var pictures: [String: PictureReading] = [:]
+    var digests: [String: String] = [:]
+    // Pages that could not be read, by the key that failed: not tried again until it changes.
     var failed: [UUID: String] = [:]
+    // What a failed page held: compared before anything is hashed, so a failed page costs nothing on a look.
+    var failedStrokes: [UUID: (strokes: [Stroke], print: String)] = [:]
     var readAt: [UUID: ContinuousClock.Instant] = [:]
     var toRead: [UUID] = []
+    var needs: [UUID: Need] = [:]
     init(session: VaultSession, storage: String, documents: URL) {
       self.session = session
       self.storage = storage
       self.documents = documents
     }
+  }
+  // What a reading of a page gave, before it is kept.
+  private struct Fresh: Sendable {
+    var parts = Parts()
+    var pictures: [String: PictureReading] = [:]
+    var failure = ""
   }
 
   init(
@@ -103,6 +141,8 @@ import Observation
     #endif
     return VisionHandwriting()
   }
+  // The reader itself: "Convert to text" reads a selection with the same one.
+  var reader: any HandwritingRecognizing { recognizer }
 
   // MARK: what the vault reports
 
@@ -228,12 +268,20 @@ import Observation
       return
     }
     let started = ContinuousClock.now
-    let strokes = page.strokes
+    let need = entry.needs[page.id] ?? Need(handwriting: true, printing: true)
+    let assets = session.document.package.assets
+    let digests = entry.digests, pictures = entry.pictures
     do {
-      let reading = try await read(strokes)
+      let fresh = try await read(page, need: need, assets: assets, digests: digests, pictures: pictures)
       guard isOn, entries[session.id] === entry else { return }
-      entry.read[page.id] = reading
+      var parts = entry.parts[page.id] ?? Parts()
+      if need.handwriting { parts.handwriting = fresh.parts.handwriting }
+      if need.printing { parts.printed = fresh.parts.printed }
+      entry.parts[page.id] = parts.isEmpty ? nil : parts
+      entry.pictures.merge(fresh.pictures) { _, new in new }
+      entry.read[page.id] = ReadPage.make(strokes: page.strokes, parts: parts)
       entry.failed[page.id] = nil
+      entry.failedStrokes[page.id] = nil
       entry.unsaved = true
       revision += 1
     } catch is CancellationError {
@@ -241,8 +289,8 @@ import Observation
       return
     } catch {
       if isInBackground { return }
-      let ink = await Task.detached { Handwriting.fingerprint(strokes) }.value
-      entry.failed[page.id] = ink
+      entry.failed[page.id] = await Task.detached { Self.failureKey(page, digests: digests) }.value
+      entry.failedStrokes[page.id] = (page.strokes, PrintReader.key(of: page, digests: digests))
     }
     entry.toRead.removeAll { $0 == page.id }
     entry.readAt[page.id] = .now
@@ -252,56 +300,128 @@ import Observation
       try? await Task.sleep(for: ContinuousClock.now - started)
     }
   }
+  // The key a failed page is remembered by: its writing and its print.
+  nonisolated private static func failureKey(_ page: Page, digests: [String: String]) -> String {
+    Handwriting.fingerprint(page.strokes) + "|" + PrintReader.key(of: page, digests: digests)
+  }
 
-  // Finds the pages whose ink is not the one that was read, away from the main thread: the first time
-  // that means going through every sample of the document.
+  // Finds the pages whose ink or print is not the one that was read, away from the main thread: the first
+  // time that means going through every sample of the document, and every file of it once.
   private func look(at entry: Entry) async {
     guard let session = entry.session else { return }
     entry.changed = false
-    let pages = session.document.package.notebook.pages.map { (id: $0.id, strokes: $0.strokes) }
-    var stored: [UUID: PageReading] = [:]
-    if !entry.loaded, let path = Self.path(of: session.url, in: entry.documents) {
+    let package = session.document.package
+    let pages = package.notebook.pages
+    let assets = package.assets
+    if !entry.loaded, let path = Self.path(of: session.url, in: entry.documents),
       let record = await store.record(storage: entry.storage, path: path)
-      for page in record?.pages ?? [] { stored[page.id] = page.reading }
+    {
+      for page in record.pages {
+        entry.parts[page.id] = Parts(handwriting: page.reading, printed: page.printed)
+      }
+      entry.pictures = record.pictures ?? [:]
     }
-    let known = entry.read, failed = entry.failed, version = recognizer.version
-    let (kept, toRead) = await Task.detached(priority: .utility) { [stored] in
+    let known = entry.read, failedStrokes = entry.failedStrokes, version = recognizer.version
+    let parts = entry.parts, pictures = entry.pictures, digests = entry.digests
+    let ids = Set(pages.map(\.id))
+    let (kept, toRead, needs, found, settled, news) = await Task.detached(priority: .utility) {
+      var digests = digests
+      var layers = PrintReader.TextLayers(assets: assets)
+      // Something to keep that no reading brought: a page with its own text, or a strip put down or peeled.
+      var news = false
+      var settled: [UUID: PrintedReading] = [:]
+      for page in pages {
+        for name in PrintReader.files(of: page) where digests[name] == nil {
+          if let data = assets[name] { digests[name] = ContentDigest.of(data) }
+        }
+      }
       var kept: [UUID: ReadPage] = [:]
       var toRead: [UUID] = []
+      var needs: [UUID: Need] = [:]
+      // Settled first, without hashing: a page whose strokes and print are the ones it was read with. Only
+      // the others are fingerprinted, so a long notebook costs little on every look.
       for page in pages {
-        if let read = known[page.id], read.strokes == page.strokes {
+        let print = PrintReader.key(of: page, digests: digests)
+        if let read = known[page.id], read.strokes == page.strokes,
+          (read.parts.printed?.key ?? "") == print
+        {
           kept[page.id] = read
           continue
         }
+        if page.strokes.isEmpty && print.isEmpty { continue }
+        if let failure = failedStrokes[page.id], failure.print == print, failure.strokes == page.strokes { continue }
         let ink = Handwriting.fingerprint(page.strokes)
-        if ink.isEmpty || failed[page.id] == ink { continue }
-        if let read = known[page.id], read.page.reading.ink == ink {
-          // Only something that is not writing changed, a color say.
-          kept[page.id] = ReadPage(strokes: page.strokes, page: read.page)
-        } else if let reading = stored[page.id], reading.ink == ink, reading.reader == version {
-          kept[page.id] = ReadPage(strokes: page.strokes, page: SearchablePage(reading))
+        if ink.isEmpty && print.isEmpty { continue }
+        var current = parts[page.id]
+        let writingOK = ink.isEmpty
+          || (current?.handwriting?.ink == ink && current?.handwriting?.reader == version)
+        var printOK = print.isEmpty
+          || (current?.printed?.key == print && current?.printed?.reader == version)
+        // A PDF page with its own text is searched as it is. Settled here with the document opened once: a
+        // slide deck of 300 pages is not 300 pages waiting to be read.
+        if !printOK, page.images.isEmpty, layers.has(page) {
+          let own = PrintedReading(key: print, reader: version, lines: [])
+          current = current ?? Parts()
+          current?.printed = own
+          settled[page.id] = own
+          printOK = true
+          news = true
+        }
+        if writingOK && printOK {
+          // Kept as it is: only something that is not writing changed, a color or a strip of tape say.
+          var same = current ?? Parts()
+          if ink.isEmpty { same.handwriting = nil }
+          if print.isEmpty { same.printed = nil }
+          let read = ReadPage.make(strokes: page.strokes, parts: same)
+          if let before = known[page.id], before.page.reading.lines != read.page.reading.lines { news = true }
+          kept[page.id] = read
         } else {
           toRead.append(page.id)
+          needs[page.id] = Need(handwriting: !writingOK, printing: !printOK)
         }
       }
-      return (kept, toRead)
+      return (kept, toRead, needs, digests, settled, news)
     }.value
+    if news { entry.unsaved = true }
+    for (id, printed) in settled { entry.parts[id, default: Parts()].printed = printed }
     if !entry.loaded || kept.count != entry.read.count { revision += 1 }
     entry.loaded = true
     entry.read = kept
     entry.toRead = toRead
-    entry.failed = failed.filter { failure in pages.contains { $0.id == failure.key } && !toRead.contains(failure.key) }
+    entry.needs = needs
+    entry.digests = found
+    // What belongs to pages that are gone from the document goes too.
+    entry.parts = entry.parts.filter { ids.contains($0.key) }
+    entry.failed = entry.failed.filter { failure in ids.contains(failure.key) && !toRead.contains(failure.key) }
+    entry.failedStrokes = entry.failedStrokes.filter { ids.contains($0.key) && !toRead.contains($0.key) }
     report(entry)
   }
 
-  private func read(_ strokes: [Stroke]) async throws -> ReadPage {
+  // Reads what a page needs, off the main thread: its writing with the recognizer, its print page by page.
+  private func read(
+    _ page: Page, need: Need, assets: [String: Data], digests: [String: String], pictures: [String: PictureReading]
+  ) async throws -> Fresh {
     let recognizer = recognizer, pen = pen
-    let reading = Task.detached(priority: .utility) {
-      let lines = try await recognizer.read(strokes)
-      return ReadPage(
-        strokes: strokes,
-        page: SearchablePage(
-          PageReading(ink: Handwriting.fingerprint(strokes), reader: recognizer.version, lines: lines)))
+    let version = recognizer.version
+    let reading = Task.detached(priority: .utility) { () async throws -> Fresh in
+      var fresh = Fresh()
+      if need.handwriting {
+        let ink = Handwriting.fingerprint(page.strokes)
+        if !ink.isEmpty {
+          let lines = try await recognizer.read(page.strokes.filter(Handwriting.isWriting))
+          fresh.parts.handwriting = PageReading(ink: ink, reader: version, lines: lines)
+        }
+      }
+      if need.printing {
+        let print = PrintReader.key(of: page, digests: digests)
+        if !print.isEmpty {
+          let result = try await PrintReader.read(
+            page, assets: assets, digests: digests, pictures: pictures, reader: recognizer, version: version)
+          fresh.parts.printed = PrintedReading(key: print, reader: version, lines: result.lines)
+          fresh.pictures = result.pictures
+        }
+      }
+      return fresh
     }
     self.reading = reading
     let watch = Task.detached(priority: .userInitiated) {
@@ -329,11 +449,16 @@ import Observation
   private func save(_ entry: Entry, of session: VaultSession) async {
     guard entry.unsaved, let path = Self.path(of: session.url, in: entry.documents) else { return }
     entry.unsaved = false
-    let pages = session.document.package.notebook.pages.map {
-      HandwritingRecord.Page(id: $0.id, reading: entry.read[$0.id]?.page.reading)
+    let pages = session.document.package.notebook.pages.map { page in
+      let read = entry.read[page.id]
+      return HandwritingRecord.Page(
+        id: page.id, reading: read?.parts.handwriting, printed: read?.parts.printed,
+        shown: read.flatMap { $0.strokes.contains(where: \.isCover) ? $0.page.reading.lines : nil })
     }
     // A full disk costs a later reading, nothing else.
-    try? await store.save(HandwritingRecord(pages: pages), storage: entry.storage, path: path)
+    try? await store.save(
+      HandwritingRecord(pages: pages, pictures: entry.pictures.isEmpty ? nil : entry.pictures), storage: entry.storage,
+      path: path)
     saves += 1
   }
 }

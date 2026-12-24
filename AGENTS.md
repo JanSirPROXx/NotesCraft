@@ -126,6 +126,9 @@ Rules that hold the feature together:
 - Nothing is read while somebody writes (`InkActivity`); a reading under way is given up when the pen comes down. Not in the background, not on a hot device, in Low Power Mode only while somebody searches. `changed(_:)` is called for every stroke and may only leave a note.
 - A reading belongs to the exact ink (`fingerprint`) and the reader's `version`. What does not match the page any more is not searched. Raise the number in `VisionHandwriting.version` when the same ink would be read differently.
 - The words stay in the app's container, never in the notebook or the storage folder: they are not shared, not backed up, and go with the document (trash, deleted elsewhere). Off in Settings deletes them. A new way to move, copy or delete a document reports itself to the index as `VaultActions` does.
+- Print (`HandwritingScans.swift`, `PrintReader`): PDF pages without a text layer and pictures, kept apart from the writing (`HandwritingIndex.Parts`) and keyed by the digest of their file (`PrintReader.key`). A page with its own text is settled in `look` and never queued. PDF pages are placed with `PrintReader.placement`, the renderer's own transform; `PDFPage.draw` turns the page by itself, so go through `PageRenderer.drawWithAnnotations`.
+- Tape: everything on a page is read, and `HandwritingText.uncovered` leaves out what a strip hides wherever words are found, shown, copied or converted. Anything new that shows words of a page has to do the same.
+- Text out of it: `HandwritingConvert.swift` (a selection), `HandwritingTranscript.swift` (copy a page, Markdown of a notebook), Core `HandwritingText.swift` (reading order, size of the text box, Markdown).
 - UI tests: `--ui-test-handwriting=<words>` gives the reading; Vision is not run.
 
 ## Tape

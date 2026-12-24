@@ -658,6 +658,25 @@ Hard ‖ Schwer ‖ Difficile ‖ Difícil ‖ Difficile
 Good ‖ Gut ‖ Bien ‖ Bien ‖ Bene
 Easy ‖ Leicht ‖ Facile ‖ Fácil ‖ Facile
 Well done. You went through %lld cards. ‖ Gut gemacht. Du hast %lld Karten durchgesehen. ‖ Bravo. Vous avez parcouru %lld cartes. ‖ Muy bien. Has repasado %lld tarjetas. ‖ Ben fatto. Hai ripassato %lld schede.
+# Convert to text, copy and Markdown of handwriting (HandwritingConvert.swift, HandwritingTranscript.swift)
+Convert to text ‖ In Text umwandeln ‖ Convertir en texte ‖ Convertir a texto ‖ Converti in testo
+Reading the handwriting… ‖ Handschrift wird gelesen… ‖ Lecture de l’écriture… ‖ Leyendo la escritura a mano… ‖ Lettura della scrittura a mano…
+Nothing could be read in this selection. Write larger or more clearly, or select the writing again. ‖ In dieser Auswahl konnte nichts gelesen werden. Schreibe größer oder deutlicher, oder wähle die Schrift erneut aus. ‖ Rien n’a pu être lu dans cette sélection. Écrivez plus grand ou plus net, ou resélectionnez l’écriture. ‖ No se pudo leer nada en esta selección. Escribe más grande o más claro, o vuelve a seleccionar la escritura. ‖ Non si è potuto leggere nulla in questa selezione. Scrivi più grande o più chiaramente, oppure seleziona di nuovo la scrittura.
+Close ‖ Schließen ‖ Fermer ‖ Cerrar ‖ Chiudi
+Underlined words were read unsure. Check them before you use the text. ‖ Unterstrichene Wörter wurden unsicher gelesen. Prüfe sie, bevor du den Text verwendest. ‖ Les mots soulignés ont été lus avec incertitude. Vérifiez-les avant d’utiliser le texte. ‖ Las palabras subrayadas se leyeron con dudas. Revísalas antes de usar el texto. ‖ Le parole sottolineate sono state lette con incertezza. Controllale prima di usare il testo.
+Replace handwriting ‖ Handschrift ersetzen ‖ Remplacer l’écriture ‖ Reemplazar la escritura a mano ‖ Sostituisci la scrittura a mano
+Insert next to it ‖ Daneben einfügen ‖ Insérer à côté ‖ Insertar al lado ‖ Inserisci accanto
+Text that was read ‖ Gelesener Text ‖ Texte lu ‖ Texto leído ‖ Testo letto
+Copy page as text ‖ Seite als Text kopieren ‖ Copier la page en texte ‖ Copiar página como texto ‖ Copia la pagina come testo
+Save notebook as Markdown ‖ Notizbuch als Markdown sichern ‖ Enregistrer le carnet en Markdown ‖ Guardar cuaderno como Markdown ‖ Salva il quaderno come Markdown
+Copy as text ‖ Als Text kopieren ‖ Copier en texte ‖ Copiar como texto ‖ Copia come testo
+Save as Markdown ‖ Als Markdown sichern ‖ Enregistrer en Markdown ‖ Guardar como Markdown ‖ Salva come Markdown
+Reading page %lld of %lld ‖ Seite %lld von %lld wird gelesen ‖ Lecture de la page %lld sur %lld ‖ Leyendo la página %lld de %lld ‖ Lettura della pagina %lld di %lld
+Stop ‖ Stopp ‖ Arrêter ‖ Detener ‖ Interrompi
+Saved as %@, next to the notebook. ‖ Als %@ neben dem Notizbuch gesichert. ‖ Enregistré sous %@, à côté du carnet. ‖ Guardado como %@, junto al cuaderno. ‖ Salvato come %@, accanto al quaderno.
+Copied. Unsure words are in brackets, like [word?]. ‖ Kopiert. Unsichere Wörter stehen in Klammern, etwa [Wort?]. ‖ Copié. Les mots incertains sont entre crochets, comme [mot?]. ‖ Copiado. Las palabras dudosas van entre corchetes, como [palabra?]. ‖ Copiato. Le parole incerte sono tra parentesi quadre, come [parola?].
+Stopped. Nothing was written. ‖ Angehalten. Es wurde nichts geschrieben. ‖ Arrêté. Rien n’a été écrit. ‖ Detenido. No se escribió nada. ‖ Interrotto. Non è stato scritto nulla.
+This could not be written. Check that the folder is still available. ‖ Das konnte nicht geschrieben werden. Prüfe, ob der Ordner noch verfügbar ist. ‖ Impossible d’écrire. Vérifiez que le dossier est encore disponible. ‖ No se pudo escribir. Comprueba que la carpeta sigue disponible. ‖ Non è stato possibile scrivere. Controlla che la cartella sia ancora disponibile.
 
 # Laser pointer, ruler and thickness by speed (fountain pen)
 Laser pointer ‖ Laserpointer ‖ Pointeur laser ‖ Puntero láser ‖ Puntatore laser
@@ -671,3 +690,4 @@ Couldn’t save this answer. Your progress may not be kept. ‖ Diese Antwort ko
 %lld cards to study ‖ %lld Karten zum Lernen ‖ %lld cartes à revoir ‖ %lld tarjetas por repasar ‖ %lld schede da ripassare
 
 The next card comes back %@. ‖ Die nächste Karte kommt %@ wieder. ‖ La prochaine carte revient %@. ‖ La siguiente tarjeta vuelve %@. ‖ La prossima scheda torna %@.
+Copied ‖ Kopiert ‖ Copié ‖ Copiado ‖ Copiato
