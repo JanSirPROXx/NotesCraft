@@ -46,8 +46,8 @@ struct Workspace: View {
   @State private var calculator = CalculatorCoordinator()
   // Sound recording of this notebook (RecordingController); the recordings themselves are in the manifest.
   let recorder: RecordingController
-  // PDF documents have no recording yet: their notes live in a sidecar that does not hold audio.
-  var recordable: Bool = true
+  // The package that holds the sound: the notebook, or the one beside a PDF.
+  let recordingPackage: URL?
   @State private var player = RecordingPlayer()
   @State private var tracker = PlaybackTracker()
   // The strokes the playhead has not reached yet: drawn faded while a recording plays.
@@ -397,7 +397,7 @@ struct Workspace: View {
     }
     .background(Color.theme(.background)).foregroundStyle(Color.theme(.textPrimary)).tint(accent)
     .frame(minHeight: 500)
-    .modifier(RecordingHost(recorder: recorder, document: $document, fileURL: fileURL))
+    .modifier(RecordingHost(recorder: recorder, document: $document, package: recordingPackage))
     .modifier(
       PlaybackHost(
         player: player, tracker: tracker, recordingIDs: (notebook.recordings ?? []).map(\.id),
@@ -968,8 +968,7 @@ struct Workspace: View {
       Divider().frame(height: 24)
       ForEach(toolbarLayout.visible, id: \.self) { item in toolButton(item) }
       RecordingButton(
-        recorder: recorder, document: $document, fileURL: fileURL, onPlay: startPlayback,
-        available: recordable)
+        recorder: recorder, document: $document, package: recordingPackage, onPlay: startPlayback)
       Spacer(minLength: 8)
     }.buttonStyle(.plain).frame(minWidth: max(0, room - 16)).padding(.leading, 16).frame(height: 44)
   }
@@ -1345,7 +1344,7 @@ struct Workspace: View {
   // cannot both be used, so the list says so and this refuses too.
   private func startPlayback(_ recording: Recording) {
     guard !recorder.isActive else { return }
-    player.load(recording, in: fileURL)
+    player.load(recording, in: recordingPackage)
     guard !player.failed else {
       playbackFailed = true
       return

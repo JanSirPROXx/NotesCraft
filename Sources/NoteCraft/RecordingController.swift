@@ -200,6 +200,8 @@ final class RecordingRegistry {
   // The app's one recording across windows (`.shared`); a test gives its own.
   @ObservationIgnored let registry: RecordingRegistry
   @ObservationIgnored var currentPackage: @MainActor () -> URL? = { nil }
+  // Makes sure there is a package before the first recording: a PDF may not have one yet.
+  @ObservationIgnored var preparePackage: @MainActor () async -> Void = {}
   @ObservationIgnored private let journalDirectory: URL
   @ObservationIgnored private var source: (any RecordingSource)?
   @ObservationIgnored private var writer: RecordingWriter?
@@ -253,8 +255,11 @@ final class RecordingRegistry {
       failure = .microphoneDenied
       return
     }
+    await preparePackage()
+    // A second tap while the first was still being asked.
+    guard state == .idle else { return }
     // Asked for the microphone while another window started one: that one wins.
-    guard state == .idle, registry.claim(self) else {
+    guard registry.claim(self) else {
       failure = .anotherRecording
       return
     }

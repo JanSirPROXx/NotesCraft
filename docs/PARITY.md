@@ -61,7 +61,7 @@ has not been established.
 - Provider-specific conflict recovery and a single PDF/sidecar save transaction (what could not be saved is
   kept as a recovery copy and offered at the next start).
 - Audio recording is there: playback dims later ink and follows it, and a tap on a stroke jumps to its moment. Not checked with a real
-  microphone or in the background, and not available in PDF documents yet. Broader editing parity such as image cropping, richer text
+  microphone or in the background. PDF documents can be recorded over too. Broader editing parity such as image cropping, richer text
   formatting, study sets and more template/cover customization.
 - Screenshot comparison on physical iPad sizes and both appearance settings, followed
   by spacing, toolbar, menu and animation refinements. Current editor is explicitly light.

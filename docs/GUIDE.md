@@ -308,6 +308,6 @@ is not affiliated with or endorsed by Goodnotes.
 - Undo does not touch recordings. A duplicate of a notebook keeps its recordings; a copy made with Save a copy
   keeps them too; Final copy and PDF export do not contain audio.
 - Managed by an organisation: `disableRecording` switches the microphone off (see [ENTERPRISE.md](ENTERPRISE.md)).
-
-Not there yet: a tap on a stroke does not jump to its moment in the recording. The moment each stroke was
-written is already stored (see [FORMAT.md](FORMAT.md)), so this is a gesture change, not a data change.
+- While a recording plays, a tap on a stroke that was written in it jumps to that moment.
+- The sound of a PDF is kept in the hidden package beside the file that also holds its editable notes. The PDF
+  itself stays an ordinary PDF: shared or opened elsewhere, it has no sound.

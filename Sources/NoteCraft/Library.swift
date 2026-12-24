@@ -50,7 +50,7 @@ struct VaultRoot: View {
             onSelectTab: { id in Task { await vault.selectTab(id) } },
             onCloseTab: { id in Task { await vault.closeTab(id) } },
             history: session.history, vault: vault, recorder: session.recorder,
-            recordable: session.entryKind != .pdf
+            recordingPackage: session.packageURL
           )
           .id(session.id)
         }
