@@ -249,14 +249,18 @@ is not affiliated with or endorsed by Goodnotes.
 - The recording keeps going when the screen locks or another app is in front. A phone call, Siri or a change
   of input (headphones, Bluetooth) pauses it and keeps everything recorded so far; resume it from the pill.
 - A recording is in the notebook when it stops. Long-press the microphone (or tap it while one runs) for
-  **Recordings**: each one can be played (play and pause, scrubbing, 10 s back and forward, speeds 0.5x to 2x),
-  renamed, shared as an M4A file, or deleted after a confirmation. Several recordings per notebook are fine.
+  **Recordings**: each one can be played, renamed, shared as an M4A file, or deleted after a confirmation.
+  Several recordings per notebook are fine. Playing a recording shows a slim bar over the page (play and pause,
+  scrubbing, 10 s back and forward, speeds 0.5x to 2x, close). The ink that is not written yet is faded, and with
+  **Follow the ink** on (the default, switched on again by play) the page shows the stroke at the playhead. Turning
+  to another page by hand switches following off. Playback cannot start while a recording runs.
+  The recording goes on while the app is in the background (background audio is declared); a locked iPad keeps
+  recording the same way. Leaving a notebook does not stop its recording; closing the notebook or its window does.
 - If the app stopped or the iPad ran out of battery during a recording, the next time the notebook opens it asks
   whether to keep the audio that was made. Nothing is deleted without that question.
 - Undo does not touch recordings. A duplicate of a notebook keeps its recordings; a copy made with Save a copy
   keeps them too; Final copy and PDF export do not contain audio.
 - Managed by an organisation: `disableRecording` switches the microphone off (see [ENTERPRISE.md](ENTERPRISE.md)).
 
-Not there yet: the ink does not follow the playback (later strokes are not dimmed, a tap on a stroke does not
-jump to its moment, the page does not follow the playhead). The moment each stroke was written is already
-stored (see [FORMAT.md](FORMAT.md)), so this is a drawing change, not a data change.
+Not there yet: a tap on a stroke does not jump to its moment in the recording. The moment each stroke was
+written is already stored (see [FORMAT.md](FORMAT.md)), so this is a gesture change, not a data change.

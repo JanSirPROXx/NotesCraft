@@ -130,7 +130,7 @@ Rules that hold the feature together:
 - The recordings list is not in the undo history: undo and redo keep `notebook.recordings` as it is now (Workspace `undo`/`redo`). Change it only through `RecordingEdit.update`, which bumps the revision.
 - Every AVAudioSession call is in `AudioSessionControl` behind `#if os(iOS)`: the package also compiles `Sources/NoteCraft` for macOS (`swift test`).
 - The managed switch is `ManagedConfiguration.disableRecording` (`ManagedSettings.recordingDisabled`); sharing a recording is hidden by `exportDisabled`.
-- Playback is not yet tied to the ink: the marks are there (`Recording.written(by:among:)`, `markTable`), the canvas does not dim later strokes yet (docs/GUIDE.md, "Recording sound").
+- Playback over the page (`PlaybackViews.swift`): `PlaybackIndex` (Core) answers crossings by binary search; later ink is faded through `displayPage` (`playbackDimmed`), so the tile cache sees it like any page change. Only the crossings of the playhead change the set; the position is not observed by the canvas. Tap-on-stroke jump is not done yet (docs/GUIDE.md, "Recording sound").
 
 ## Search in handwriting
 

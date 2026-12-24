@@ -55,7 +55,7 @@ has not been established.
   and large-document rendering/import/export profiling.
 - Provider-specific conflict recovery and a single PDF/sidecar save transaction (what could not be saved is
   kept as a recovery copy and offered at the next start).
-- Audio recording is there; playback does not yet dim or follow the ink (see GUIDE). Broader editing parity such as image cropping, richer text
+- Audio recording is there; playback dims later ink and follows it; a tap on a stroke does not jump yet (see GUIDE). Broader editing parity such as image cropping, richer text
   formatting, study sets and more template/cover customization.
 - Screenshot comparison on physical iPad sizes and both appearance settings, followed
   by spacing, toolbar, menu and animation refinements. Current editor is explicitly light.
