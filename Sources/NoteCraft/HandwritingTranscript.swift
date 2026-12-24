@@ -37,39 +37,14 @@ enum TranscriptExport {
     case .page(let index): indices = [index]
     case .notebook: indices = Array(package.notebook.pages.indices)
     }
-    let version = reader.version
-    var digests: [String: String] = [:]
+    var pageReader = PageReader(reader: reader, kept: kept, assets: package.assets)
     // Only the last PDF stays open: a notebook has rarely more than one.
     var pdf: (name: String, document: PDFDocument?)?
-    var pictures = kept?.pictures ?? [:]
     var result: [(number: Int, lines: [[HandwrittenWord]])] = []
     for (done, index) in indices.enumerated() {
       try Task.checkCancellation()
       let page = package.notebook.pages[index]
-      let saved = kept?.pages.first { $0.id == page.id }
-      var reading: [[HandwrittenWord]] = []
-      let ink = Handwriting.fingerprint(page.strokes)
-      if !ink.isEmpty {
-        if let known = saved?.reading, known.ink == ink, known.reader == version {
-          reading += known.lines
-        } else {
-          reading += try await reader.read(page.strokes.filter(Handwriting.isWriting))
-        }
-      }
-      for name in PrintReader.files(of: page) where digests[name] == nil {
-        if let data = package.assets[name] { digests[name] = ContentDigest.of(data) }
-      }
-      let print = PrintReader.key(of: page, digests: digests)
-      if !print.isEmpty {
-        if let known = saved?.printed, known.key == print, known.reader == version {
-          reading += known.lines
-        } else {
-          let read = try await PrintReader.read(
-            page, assets: package.assets, digests: digests, pictures: pictures, reader: reader, version: version)
-          reading += read.lines
-          pictures.merge(read.pictures) { _, new in new }
-        }
-      }
+      let reading = try await pageReader.read(page)
       // The text of the PDF first, in its own order; what was written on it after that. What tape hides is
       // left out of both.
       var lines: [[HandwrittenWord]] = []
@@ -87,6 +62,71 @@ enum TranscriptExport {
   // Plain text of the pages, for the clipboard: a blank line between pages.
   static func plain(_ pages: [(number: Int, lines: [[HandwrittenWord]])]) -> String {
     pages.map { HandwritingText.plain($0.lines, marked: true) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+  }
+}
+
+// Reads the writing, the scans and the pictures of pages, one page after the other. What the background reading
+// kept is used where it still fits the page (the same ink, the same print, the same reader).
+struct PageReader {
+  let reader: any HandwritingRecognizing
+  private let version: String
+  private let kept: [UUID: HandwritingRecord.Page]
+  private let assets: [String: Data]
+  private var digests: [String: String] = [:]
+  private var pictures: [String: PictureReading]
+
+  init(reader: any HandwritingRecognizing, kept: HandwritingRecord?, assets: [String: Data]) {
+    self.reader = reader
+    version = reader.version
+    self.kept = Dictionary((kept?.pages ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    self.assets = assets
+    pictures = kept?.pictures ?? [:]
+  }
+
+  mutating func read(_ page: Page) async throws -> [[HandwrittenWord]] {
+    let saved = kept[page.id]
+    var reading: [[HandwrittenWord]] = []
+    let ink = Handwriting.fingerprint(page.strokes)
+    if !ink.isEmpty {
+      if let known = saved?.reading, known.ink == ink, known.reader == version {
+        reading += known.lines
+      } else {
+        reading += try await reader.read(page.strokes.filter(Handwriting.isWriting))
+      }
+    }
+    for name in PrintReader.files(of: page) where digests[name] == nil {
+      if let data = assets[name] { digests[name] = ContentDigest.of(data) }
+    }
+    let print = PrintReader.key(of: page, digests: digests)
+    if !print.isEmpty {
+      if let known = saved?.printed, known.key == print, known.reader == version {
+        reading += known.lines
+      } else {
+        let read = try await PrintReader.read(
+          page, assets: assets, digests: digests, pictures: pictures, reader: reader, version: version)
+        reading += read.lines
+        pictures.merge(read.pictures) { _, new in new }
+      }
+    }
+    return reading
+  }
+
+  // What goes into an exported PDF, page by page (`TextLayer`).
+  static func layer(
+    of package: NotebookPackage, kept: HandwritingRecord?, reader: any HandwritingRecognizing,
+    progress: @Sendable (ExportProgress) -> Void
+  ) async throws -> TextLayer {
+    var pageReader = PageReader(reader: reader, kept: kept, assets: package.assets)
+    var layer = TextLayer()
+    let pages = package.notebook.pages
+    for (done, page) in pages.enumerated() {
+      try Task.checkCancellation()
+      do { layer.add(try await pageReader.read(page), for: page) } catch is CancellationError {
+        throw CancellationError()
+      } catch {}  // A page that cannot be read is exported without its text.
+      progress(ExportProgress(completed: done + 1, total: pages.count))
+    }
+    return layer
   }
 }
 
@@ -147,7 +187,7 @@ enum TranscriptExport {
   }
 
   // The readings the background kept for this document, if any.
-  private static func keptReadings(_ request: TranscriptExport.Request) async -> HandwritingRecord? {
+  static func keptReadings(_ request: TranscriptExport.Request) async -> HandwritingRecord? {
     guard let storage = request.storage, let path = request.path else { return nil }
     return await HandwritingIndex.shared.store.record(storage: storage, path: path)
   }

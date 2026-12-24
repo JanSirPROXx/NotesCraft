@@ -21,7 +21,9 @@ has not been established.
 - Tape: strips that hide what is under them and are peeled back and covered again with a tap (also in read-only mode), straight or drawn by hand, in four patterns, with reveal all, cover all and Remove All Tape. Tape is the top of the page, over typed text and PDF pages too, and the eraser never takes what a covered strip hides.
 - The library's search looks into every document of the storage folder, also into those never opened on this device: typed text, the text of PDFs and Markdown files, listed by document and page with the words around the match.
 - Search finds handwriting, scanned PDF pages and print in pictures, in the notebook and in the library, read on the device while the pen is up; an uncertain word is a "Possible match" ([`HANDWRITING.md`](HANDWRITING.md)).
+- An exported PDF can be searched by handwriting: words read with certainty, from the writing and from scanned pages, lie over the ink as invisible text. Checked by searching the exported files with PDFKit; other PDF readers and real handwriting are not checked yet.
 - Handwriting converts to text (in its place, beside it or on the clipboard), a page is copied as text, and a notebook is saved as Markdown next to it. Unsure words are marked. Quality is measured with made-up writing only.
+- Timer over the page: 5 to 90 minutes, pause and reset, goes on while documents change. It rings only while the app is in front.
 - Pencil-only drawing remains the default; fingers navigate.
 - Library rename, move, duplicate, recoverable trash, restore, permanent deletion and
   Empty Trash; PDF sidecars and open sessions follow file operations.
@@ -52,13 +54,13 @@ has not been established.
 - Physical iPad verification of Pencil pressure/tilt, palm rejection, double tap,
   scrolling while the hand rests on screen, shape holds and latency at 120 Hz.
 - Renaming/moving Markdown files does not rewrite wiki links in other vault notes.
-- Searchable handwriting in exported PDFs.
 - Advanced PDF forms: certificate signatures, shared-field behavior and scripted
   calculations. Destination geometry in rotated PDFs with generated appearance pages
   and large-document rendering/import/export profiling.
 - Provider-specific conflict recovery and a single PDF/sidecar save transaction (what could not be saved is
   kept as a recovery copy and offered at the next start).
-- Audio recording is there; playback dims later ink and follows it; a tap on a stroke does not jump yet (see GUIDE). Broader editing parity such as image cropping, richer text
+- Audio recording is there: playback dims later ink and follows it, and a tap on a stroke jumps to its moment. Not checked with a real
+  microphone or in the background, and not available in PDF documents yet. Broader editing parity such as image cropping, richer text
   formatting, study sets and more template/cover customization.
 - Screenshot comparison on physical iPad sizes and both appearance settings, followed
   by spacing, toolbar, menu and animation refinements. Current editor is explicitly light.
@@ -77,7 +79,6 @@ style in the pen's quick bar rather than a separate tool in a palette.
 Not built yet, in the order they matter for writing:
 
 - Tape peels and covers with a short fade; there is no peeling motion, and on a whiteboard it changes at once.
-- Timer and Sticky Notes.
 - The ruler's ticks take the zoom of the page under it when it is shown or moved and after a pinch has
   ended, not during it. The laser pointer and the ruler still need a check with a real Pencil
   on an iPad (hover dot, the trail's fade, the ruler against palm rejection).

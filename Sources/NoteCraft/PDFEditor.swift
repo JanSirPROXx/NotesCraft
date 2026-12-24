@@ -113,15 +113,16 @@ import SwiftUI
   // how a cancelled task ends it). Nothing else changes with it: a save passes none.
   // A final copy (`flattened`) draws everything into the page content and keeps no annotations or
   // widgets: see `FlatExport`. A whiteboard is drawn into content already, so it is the same.
+  // `text` is what was read from the pages (see `TextLayer`); an autosave passes none.
   nonisolated static func export(
-    _ package: NotebookPackage, flattened: Bool = false,
+    _ package: NotebookPackage, flattened: Bool = false, text: TextLayer = .none,
     afterPage: ((ExportProgress) throws -> Void)? = nil
   ) throws -> Data {
     if package.notebook.kind == .whiteboard {
-      return try PageRenderer.export(package, afterPage: afterPage)
+      return try PageRenderer.export(package, text: text, afterPage: afterPage)
     }
     if flattened {
-      return try FlatExport.export(package, afterPage: afterPage)
+      return try FlatExport.export(package, text: text, afterPage: afterPage)
     }
     let result = PDFDocument()
     var originals: [String: PDFDocument] = [:]
@@ -219,8 +220,8 @@ import SwiftUI
       {
         addInk(stroke, alpha: stroke.tool == .highlighter ? 0.3 : 1)
       }
-      for text in page.texts where abs(text.rotation ?? 0) < 0.0001 && !isFolded(text.note) {
-        let box = text.bounds
+      for typed in page.texts where abs(typed.rotation ?? 0) < 0.0001 && !isFolded(typed.note) {
+        let box = typed.bounds
         let corners = [
           point(Point(box.x, box.y)), point(Point(box.x + box.width, box.y + box.height)),
         ]
@@ -228,27 +229,27 @@ import SwiftUI
           x: min(corners[0].x, corners[1].x), y: min(corners[0].y, corners[1].y),
           width: abs(corners[1].x - corners[0].x), height: abs(corners[1].y - corners[0].y))
         let annotation = PDFAnnotation(bounds: rect, forType: .freeText, withProperties: nil)
-        annotation.contents = text.text
+        annotation.contents = typed.text
         #if os(macOS)
           annotation.font =
-            text.fontName.flatMap { NSFont(name: $0, size: text.size) }
-            ?? NSFont.systemFont(ofSize: text.size)
-          annotation.fontColor = NSColor(cgColor: PageRenderer.color(text.color))
+            typed.fontName.flatMap { NSFont(name: $0, size: typed.size) }
+            ?? NSFont.systemFont(ofSize: typed.size)
+          annotation.fontColor = NSColor(cgColor: PageRenderer.color(typed.color))
           annotation.color =
-            text.background.flatMap { NSColor(cgColor: PageRenderer.color($0, alpha: 0.2)) }
+            typed.background.flatMap { NSColor(cgColor: PageRenderer.color($0, alpha: 0.2)) }
             ?? .clear
         #else
           annotation.font =
-            text.fontName.flatMap { UIFont(name: $0, size: text.size) }
-            ?? UIFont.systemFont(ofSize: text.size)
-          annotation.fontColor = UIColor(cgColor: PageRenderer.color(text.color))
+            typed.fontName.flatMap { UIFont(name: $0, size: typed.size) }
+            ?? UIFont.systemFont(ofSize: typed.size)
+          annotation.fontColor = UIColor(cgColor: PageRenderer.color(typed.color))
           annotation.color =
-            text.background.map { UIColor(cgColor: PageRenderer.color($0, alpha: 0.2)) } ?? .clear
+            typed.background.map { UIColor(cgColor: PageRenderer.color($0, alpha: 0.2)) } ?? .clear
         #endif
         annotation.alignment =
-          text.alignment == "center" ? .center : text.alignment == "right" ? .right : .left
+          typed.alignment == "center" ? .center : typed.alignment == "right" ? .right : .left
         let border = PDFBorder()
-        border.lineWidth = text.border == true ? 1 : 0
+        border.lineWidth = typed.border == true ? 1 : 0
         annotation.border = border
         source.addAnnotation(annotation)
       }
@@ -259,14 +260,14 @@ import SwiftUI
       // Sticky notes are paper, drawn with the raster layer below the writing, which stays editable.
       if !page.images.isEmpty || page.strokes.contains(where: { $0.fillColor != nil })
         || page.texts.contains(where: { abs($0.rotation ?? 0) >= 0.0001 })
-        || !(page.notes ?? []).isEmpty
+        || !(page.notes ?? []).isEmpty || text[page.id] != nil
       {
         var visual = page
         visual.strokes = page.strokes.filter { $0.fillColor != nil }
         visual.texts = page.texts.filter { abs($0.rotation ?? 0) >= 0.0001 }
         let layer = NotebookPackage(notebook: Notebook(pages: [visual]), assets: package.assets)
         if let rendered = PDFDocument(
-          data: try PageRenderer.export(layer, includePDFAnnotations: false))?.page(at: 0)
+          data: try PageRenderer.export(layer, includePDFAnnotations: false, text: text))?.page(at: 0)
         {
           for annotation in source.annotations { rendered.addAnnotation(annotation) }
           result.insert(rendered, at: index)

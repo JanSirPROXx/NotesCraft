@@ -639,7 +639,7 @@ private final class DecodedImages: @unchecked Sendable {
     c.restoreGState()
   }
   nonisolated static func export(
-    _ package: NotebookPackage, includePDFAnnotations: Bool = true,
+    _ package: NotebookPackage, includePDFAnnotations: Bool = true, text: TextLayer = .none,
     afterPage: ((ExportProgress) throws -> Void)? = nil
   ) throws -> Data {
     let data = NSMutableData()
@@ -672,6 +672,7 @@ private final class DecodedImages: @unchecked Sendable {
         includePDFAnnotations: includePDFAnnotations,
         paperBounds: package.notebook.kind == .whiteboard
           ? CGRect(x: area.x, y: area.y, width: area.width, height: area.height) : nil)
+      if let lines = text[page.id] { TextLayer.draw(lines, in: c) }
       c.restoreGState()
       c.endPDFPage()
       try afterPage?(ExportProgress(completed: number + 1, total: total))

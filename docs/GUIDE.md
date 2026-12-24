@@ -100,6 +100,9 @@ preview, stroke stabilization, custom colors, hex entry and three persistent thi
 presets. Erasure supports precision splits and whole strokes, with highlighter-only and
 auto-deselect options. Highlighter ink renders beneath pen ink and is steadied like pen ink; an overlap inside one highlighter stroke is not darker. The fountain pen's settings have a *Thickness by speed* switch (on by default). Closed shapes support fill.
 
+**Timer** (⋯ menu): a countdown over the page. Tap the time to choose 5 to 90 minutes; it goes on while you change documents. It
+rings and turns coloured when it is over, but only while NotesCraft is in front, and it stays silent while a recording runs.
+
 **Laser pointer** (tool on the bar, red, green or blue): a glowing dot follows the Pencil (also when it hovers) and a trail follows the strokes. The trail fades about a second after the last stroke lifts, so quick strokes stay together until the pause. Nothing is saved, undone or exported, and the page is not changed; a finger draws it when Apple Pencil only is off.
 
 **Ruler** (the ruler button in the bar of the pen, highlighter and shapes): a translucent ruler over the window that stays where it is while the paper scrolls. One finger moves it, two fingers move and turn it, and it stops gently at 0, 45 and 90 degrees with a tick. Its scale is real centimetres (inches where the region uses them) at the zoom of the page under its middle. A pen, highlighter or pencil stroke that starts within a fingertip of one of its long edges runs exactly along that edge. The writing hand never moves the ruler and nothing does while Pencil is down. Turn it off with the same button in the Shapes bar.
@@ -184,6 +187,11 @@ undoable change; read-only fields are not edited. A signature field is signed wi
 once: it is kept on this device only, and goes into the field as ink. **Add signature** in the ⋯ menu puts it
 anywhere on a page, **Manage signature** replaces or deletes it. It is a drawing of your signature, not a
 certified electronic signature.
+**Searchable handwriting** in the export sheet (on unless you switch it off, and there only while "Find handwriting" is on in
+Settings) puts the words that were read from your writing and from scanned pages into the PDF, over the ink and invisible. Any PDF
+reader then finds, marks and copies them. Pages that were not read yet are read first, on the device. Only words that were read with
+certainty go in, and nothing that tape or a folded note hides. How much is found depends on how well your writing is read.
+
 **Final copy** in the export sheet makes ink, text, pictures, form values and signatures part of the
 pages, so a PDF reader can no longer move or change them. Links go with it; text stays searchable.
 Password-protected PDFs prompt for a password and create an unlocked working PDF copy,
