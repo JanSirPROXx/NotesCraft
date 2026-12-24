@@ -109,10 +109,11 @@ private func area(_ change: PageChange) -> Rect? {
   for i in 0..<1600 { old.strokes.append(stroke(Double(i % 40) * 20, Double(i / 40) * 20)) }
   var new = old
   new.strokes.append(stroke(5, 5))
-  let start = ContinuousClock.now
-  for _ in 0..<20 { _ = PageDiff.change(from: old, to: new) }
-  // Well under a frame each, with room for a busy machine.
-  #expect(ContinuousClock.now - start < .seconds(1))
+  let elapsed = threadTime {
+    for _ in 0..<20 { _ = PageDiff.change(from: old, to: new) }
+  }
+  // Well under a frame each, with room for a debug build.
+  #expect(elapsed < .seconds(1))
 }
 
 @Test func aPageWithOneStrokeOnTopAddsOneStroke() {

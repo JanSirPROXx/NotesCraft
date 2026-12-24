@@ -1,17 +1,60 @@
 import Foundation
 
+// The print of a page: what was read of its PDF page without a text layer, or of its pictures. The key says
+// what was read (`ContentDigest` of the PDF and the page, or of each picture with its place), so a reading
+// is only used while the key is the same.
+public struct PrintedReading: Codable, Equatable, Sendable {
+  public var key: String
+  public var reader: String
+  // In the coordinates of the page.
+  public var lines: [[HandwrittenWord]]
+  public init(key: String, reader: String, lines: [[HandwrittenWord]]) {
+    self.key = key
+    self.reader = reader
+    self.lines = lines
+  }
+}
+
+// What was read of one picture: its words in its pixels (`width` by `height`, from the top left corner), so
+// the same picture is found wherever it lies on a page and at whatever size. Keyed by the digest of the
+// picture's file, so a picture that is on several pages is read once.
+public struct PictureReading: Codable, Equatable, Sendable {
+  public var reader: String
+  public var width: Double
+  public var height: Double
+  public var lines: [[HandwrittenWord]]
+  public init(reader: String, width: Double, height: Double, lines: [[HandwrittenWord]]) {
+    self.reader = reader
+    self.width = width
+    self.height = height
+    self.lines = lines
+  }
+}
+
 // What was read of one document: its pages in order, with the reading of each page that has one.
 public struct HandwritingRecord: Codable, Equatable, Sendable {
   public struct Page: Codable, Equatable, Sendable {
     public var id: UUID
     public var reading: PageReading?
-    public init(id: UUID, reading: PageReading?) {
+    // Optional keys: a file written before printed text was read still opens.
+    public var printed: PrintedReading?
+    // The words that no strip of tape hides, when a strip hides some: the library's search looks through
+    // these, so that it does not give away what is under the tape.
+    public var shown: [[HandwrittenWord]]?
+    public init(id: UUID, reading: PageReading?, printed: PrintedReading? = nil, shown: [[HandwrittenWord]]? = nil) {
       self.id = id
       self.reading = reading
+      self.printed = printed
+      self.shown = shown
     }
   }
   public var pages: [Page]
-  public init(pages: [Page]) { self.pages = pages }
+  // Pictures by the digest of their file.
+  public var pictures: [String: PictureReading]?
+  public init(pages: [Page], pictures: [String: PictureReading]? = nil) {
+    self.pages = pages
+    self.pictures = pictures
+  }
 }
 
 // A page of some document of the library that a search found.
@@ -58,7 +101,7 @@ public actor HandwritingStore {
 
   public func save(_ record: HandwritingRecord, storage: String, path: String) throws {
     guard valid(path) else { return }
-    guard record.pages.contains(where: { $0.reading != nil }) else {
+    guard record.pages.contains(where: { $0.reading != nil || $0.printed != nil }) else {
       remove(storage: storage, path: path)
       return
     }
@@ -151,10 +194,19 @@ public actor HandwritingStore {
     let key = storage + "/" + path
     if let known = loaded[key] { return known }
     let pages = record(storage: storage, path: path)?.pages.map {
-      (id: $0.id, page: $0.reading.map(SearchablePage.init))
+      (id: $0.id, page: Self.searchable($0))
     } ?? []
     loaded[key] = pages
     return pages
   }
   public func searchEnded() { loaded = [:] }
+
+  // The handwriting and the print of a page, read as one.
+  public static func searchable(_ page: HandwritingRecord.Page) -> SearchablePage? {
+    guard page.reading != nil || page.printed != nil else { return nil }
+    return SearchablePage(
+      PageReading(
+        ink: page.reading?.ink ?? "", reader: page.reading?.reader ?? "",
+        lines: page.shown ?? (page.reading?.lines ?? []) + (page.printed?.lines ?? [])))
+  }
 }

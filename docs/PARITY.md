@@ -19,7 +19,8 @@ has not been established.
 - Horizontal page snapping and PDF/typed-text search with page navigation and highlights. Zoomed in, the pages of a row come together to a thin line and share the zoom: a swipe inside a page pans it and stops at the edge, a swipe from the edge turns to the next page at the same zoom and height, as long and as fast as a swipe at fit.
 - Sticky notes: a coloured paper placed with a tap from the Shapes palette, written on, typed on, folded to a marker with a tap and opened again, drawn in tiles, PDF exports and final copies. Moving, stretching, colouring and deleting a note with its ink, via the lasso. Not yet: touch-and-hold on a note, copy and paste of a note, and searching the handwriting on a folded note.
 - Tape: strips that hide what is under them and are peeled back and covered again with a tap (also in read-only mode), straight or drawn by hand, in four patterns, with reveal all, cover all and Remove All Tape. Tape is the top of the page, over typed text and PDF pages too, and the eraser never takes what a covered strip hides.
-- Search finds handwriting in the notebook and in the library, read on the device while the pen is up; an uncertain word is a "Possible match" ([`HANDWRITING.md`](HANDWRITING.md)).
+- Search finds handwriting, scanned PDF pages and print in pictures, in the notebook and in the library, read on the device while the pen is up; an uncertain word is a "Possible match" ([`HANDWRITING.md`](HANDWRITING.md)).
+- Handwriting converts to text (in its place, beside it or on the clipboard), a page is copied as text, and a notebook is saved as Markdown next to it. Unsure words are marked. Quality is measured with made-up writing only.
 - Pencil-only drawing remains the default; fingers navigate.
 - Library rename, move, duplicate, recoverable trash, restore, permanent deletion and
   Empty Trash; PDF sidecars and open sessions follow file operations.
@@ -50,7 +51,7 @@ has not been established.
 - Physical iPad verification of Pencil pressure/tilt, palm rejection, double tap,
   scrolling while the hand rests on screen, shape holds and latency at 120 Hz.
 - Renaming/moving Markdown files does not rewrite wiki links in other vault notes.
-- Text recognition for scanned PDFs and searchable handwriting in exported PDFs.
+- Searchable handwriting in exported PDFs.
 - Advanced PDF forms: certificate signatures, shared-field behavior and scripted
   calculations. Destination geometry in rotated PDFs with generated appearance pages
   and large-document rendering/import/export profiling.

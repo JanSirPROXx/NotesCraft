@@ -153,6 +153,20 @@ Use the overflow menu for import, scan, take photo, paste, PDF forms, paper and 
 
 **Recovered writing.** When a document cannot be saved (the provider is offline, the folder is gone), its writing is kept on the device. The app offers it at the next start: *Restore* saves it as a new document next to the original, *Delete* asks first. Settings that an organisation can preset are listed in [ENTERPRISE.md](ENTERPRISE.md).
 
+**Convert to text.** Lasso the handwriting, then open the selection's menu ▸ *Convert to text*. A sheet shows what was
+read, at once. You can edit it. Words the reader is unsure about are underlined: check them. *Replace handwriting* puts
+one text box in the place of the writing, in its size and color, with the line breaks kept; one undo brings the ink back.
+*Insert next to it* keeps the writing and puts the text beside it. *Copy* puts the text on the clipboard.
+
+**Copy page as text** and **Save notebook as Markdown** (the ⋯ menu) write the handwriting, the typed text and the printed
+text of PDF pages, scans and pictures, of the page or of every page, in order. The Markdown file gets a heading per page and goes
+next to the notebook; it never replaces a file. Unsure words are in italics in the Markdown and in brackets, like
+`[word?]`, in copied text. Stop cancels a long notebook; nothing is written then.
+
+**Scanned pages.** PDF pages without a text layer and the pictures on a page are read in the background, like handwriting,
+so search finds printed words in them and shows where they are. A PDF page that already has text is not read. A picture
+that is on several pages is read once. What is under a strip of tape is not found, copied or converted, whether it is written, typed or printed; peeled back, it is.
+
 **Export handwriting** (Settings in the library ▸ Storage) puts the pen strokes of the documents you choose into one file, to train the reading of handwriting (see [CALCULATOR.md](CALCULATOR.md), "Daten aus normalem Schreiben"). Titles, typed text, pictures and PDF pages stay out; what is written by hand can be read in it. An organisation that switches export off switches this off too.
 
 **Stroke check** (Settings, on the iPad) counts what became of every touch of Apple Pencil since the app was started. If a stroke is missing, it tells whether the app lost it or never got it.
@@ -209,7 +223,7 @@ The app implements the local folder, notebook, whiteboard, PDF and Markdown work
 it does not yet provide every Goodnotes feature. There are no account or
 collaboration features. Undo history stays with each open document. Library search matches
 filenames, titles and the handwriting of notebooks opened on this device; workspace search matches text boxes,
-embedded PDF text and handwriting. Scanned pages are not searchable yet. See [the parity audit](PARITY.md) for remaining work.
+embedded PDF text, handwriting, scanned pages and pictures. See [the parity audit](PARITY.md) for remaining work.
 
 120 Hz is requested on supported iPads, but physical Pencil latency and palm rejection
 still need device measurement. PDF export runs off the main actor, but PDFKit holds a whole document in memory while
