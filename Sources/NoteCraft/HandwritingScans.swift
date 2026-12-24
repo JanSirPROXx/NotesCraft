@@ -31,8 +31,10 @@ enum PrintReader {
     for image in page.images {
       guard let digest = digests[image.filename] else { continue }
       let f = image.frame
+      // The crop alone changes what is shown when the frame happens to stay the same.
+      let crop = image.crop.map { ",\($0.x),\($0.y),\($0.width),\($0.height)" } ?? ""
       parts.append(
-        "pic:\(digest)@\(f.x.rounded()),\(f.y.rounded()),\(f.width.rounded()),\(f.height.rounded()),\(image.rotation)")
+        "pic:\(digest)@\(f.x.rounded()),\(f.y.rounded()),\(f.width.rounded()),\(f.height.rounded()),\(image.rotation)\(crop)")
     }
     return parts.joined(separator: "|")
   }
@@ -81,7 +83,9 @@ enum PrintReader {
         fresh[digest] = known
       }
       guard let known else { continue }
-      lines += known.lines.map { line in line.map { placed($0, on: image, pixels: known.width, known.height) } }
+      // Read once for the whole picture; what a crop hides is not found, copied or exported.
+      lines += known.lines.map { line in line.compactMap { placed($0, on: image, pixels: known.width, known.height) } }
+        .filter { !$0.isEmpty }
     }
     return Result(lines: lines, pictures: fresh)
   }
@@ -166,16 +170,24 @@ enum PrintReader {
   }
 
   // Words of a picture (its pixels, from the top left corner) in the coordinates of the page: the picture's
-  // frame, turned about its middle as it is shown.
+  // frame, turned about its middle as it is shown. Nil for a word that a crop of the picture cuts away.
   static func placed(_ word: HandwrittenWord, on image: PageAsset, pixels width: Double, _ height: Double)
-    -> HandwrittenWord
+    -> HandwrittenWord?
   {
     let f = image.frame
+    let crop = image.crop ?? Rect(x: 0, y: 0, width: 1, height: 1)
     let cx = f.x + f.width / 2, cy = f.y + f.height / 2
     let c = cos(image.rotation), s = sin(image.rotation)
-    let u0 = word.bounds.x / max(width, 1), v0 = word.bounds.y / max(height, 1)
-    let u1 = (word.bounds.x + word.bounds.width) / max(width, 1)
-    let v1 = (word.bounds.y + word.bounds.height) / max(height, 1)
+    // As fractions of the part that is shown.
+    func across(_ x: Double) -> Double { (x / max(width, 1) - crop.x) / max(crop.width, 1e-6) }
+    func down(_ y: Double) -> Double { (y / max(height, 1) - crop.y) / max(crop.height, 1e-6) }
+    var u0 = across(word.bounds.x), u1 = across(word.bounds.x + word.bounds.width)
+    var v0 = down(word.bounds.y), v1 = down(word.bounds.y + word.bounds.height)
+    if image.crop != nil {
+      let whole = (u1 - u0) * (v1 - v0)
+      (u0, u1, v0, v1) = (max(0, u0), min(1, u1), max(0, v0), min(1, v1))
+      guard u1 > u0, v1 > v0, (u1 - u0) * (v1 - v0) >= whole * 0.75 else { return nil }
+    }
     let corners = [(u0, v0), (u1, v0), (u0, v1), (u1, v1)].map { corner -> Point in
       let x = f.x + corner.0 * f.width - cx, y = f.y + corner.1 * f.height - cy
       return Point(cx + x * c - y * s, cy + x * s + y * c)

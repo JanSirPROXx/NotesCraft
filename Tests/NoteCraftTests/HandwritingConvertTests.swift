@@ -87,15 +87,44 @@ private func ink(_ words: Int, at y: Double = 100) -> Stroke {
   #expect(one.lines.first?.last?.sure == false, "an unsure word is still unsure on the page")
 }
 
-@Test func aPictureTurnedOnThePageIsPlacedAroundItsMiddle() {
+// What a crop cuts away is not on the page: not for the search, a copy as text or an exported PDF.
+@Test func wordsOutsideTheCropOfAPictureAreGoneAndTheOthersStayInPlace() throws {
+  var picture = PageAsset(filename: "a", frame: Rect(x: 100, y: 100, width: 200, height: 100))
+  let left = HandwrittenWord(text: "secret", bounds: Rect(x: 10, y: 40, width: 30, height: 20), sure: true)
+  let right = HandwrittenWord(text: "public", bounds: Rect(x: 60, y: 40, width: 30, height: 20), sure: true)
+  let half = HandwrittenWord(text: "half", bounds: Rect(x: 40, y: 40, width: 20, height: 20), sure: true)
+  let before = try #require(PrintReader.placed(right, on: picture, pixels: 100, 100)).bounds
+  func key() -> String {
+    var page = Page()
+    page.images = [picture]
+    return PrintReader.key(of: page, digests: ["a": "d"])
+  }
+  let uncropped = key()
+  for turn in [0, Double.pi / 6] {
+    picture.resetCrop()
+    picture.rotation = turn
+    let whole = try #require(PrintReader.placed(right, on: picture, pixels: 100, 100)).bounds
+    picture.crop(to: Rect(x: 0.5, y: 0, width: 0.5, height: 1))
+    let cropped = try #require(PrintReader.placed(right, on: picture, pixels: 100, 100)).bounds
+    #expect(abs(cropped.x - whole.x) < 1e-6 && abs(cropped.y - whole.y) < 1e-6)
+    #expect(abs(cropped.width - whole.width) < 1e-6 && abs(cropped.height - whole.height) < 1e-6)
+    #expect(PrintReader.placed(left, on: picture, pixels: 100, 100) == nil)
+    #expect(PrintReader.placed(half, on: picture, pixels: 100, 100) == nil, "half a word is not that word")
+  }
+  #expect(before.x == 220 && before.width == 60)
+  #expect(key() != uncropped, "a crop is read again")
+}
+
+@Test func aPictureTurnedOnThePageIsPlacedAroundItsMiddle() throws {
   let word = HandwrittenWord(text: "a", bounds: Rect(x: 0, y: 0, width: 100, height: 100), sure: true)
   // A whole square picture turned by a quarter turn covers the same square, about its middle.
   var picture = PageAsset(filename: "a", frame: Rect(x: 0, y: 0, width: 200, height: 200))
   picture.rotation = .pi / 2
-  let turned = PrintReader.placed(word, on: picture, pixels: 100, 100)
+  let turned = try #require(PrintReader.placed(word, on: picture, pixels: 100, 100))
   #expect(abs(turned.bounds.x) < 1 && abs(turned.bounds.width - 200) < 1, "a square turned a quarter stays in its square")
-  let straight = PrintReader.placed(
-    word, on: PageAsset(filename: "a", frame: Rect(x: 0, y: 0, width: 200, height: 200)), pixels: 100, 100)
+  let straight = try #require(
+    PrintReader.placed(
+      word, on: PageAsset(filename: "a", frame: Rect(x: 0, y: 0, width: 200, height: 200)), pixels: 100, 100))
   #expect(abs(straight.bounds.width - 200) < 1 && abs(straight.bounds.x) < 1)
 }
 

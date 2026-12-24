@@ -751,3 +751,13 @@ Green ‖ Grün ‖ Vert ‖ Verde ‖ Verde
 Orange ‖ Orange ‖ Orange ‖ Naranja ‖ Arancio
 Fold note ‖ Notiz falten ‖ Plier la note ‖ Doblar la nota ‖ Piega la nota
 Open note ‖ Notiz öffnen ‖ Ouvrir la note ‖ Abrir la nota ‖ Apri la nota
+
+# Cropping pictures
+Crop picture ‖ Bild zuschneiden ‖ Recadrer l’image ‖ Recortar imagen ‖ Ritaglia immagine
+Reset crop ‖ Zuschnitt zurücksetzen ‖ Rétablir le cadrage ‖ Restablecer el recorte ‖ Ripristina il ritaglio
+Crop left edge ‖ Linke Kante zuschneiden ‖ Recadrer le bord gauche ‖ Recortar el borde izquierdo ‖ Ritaglia il bordo sinistro
+Crop right edge ‖ Rechte Kante zuschneiden ‖ Recadrer le bord droit ‖ Recortar el borde derecho ‖ Ritaglia il bordo destro
+Crop top edge ‖ Obere Kante zuschneiden ‖ Recadrer le bord supérieur ‖ Recortar el borde superior ‖ Ritaglia il bordo superiore
+Crop bottom edge ‖ Untere Kante zuschneiden ‖ Recadrer le bord inférieur ‖ Recortar el borde inferior ‖ Ritaglia il bordo inferiore
+Crop corner ‖ Ecke zuschneiden ‖ Recadrer le coin ‖ Recortar la esquina ‖ Ritaglia l’angolo
+This picture could not be opened. ‖ Dieses Bild konnte nicht geöffnet werden. ‖ Cette image n’a pas pu être ouverte. ‖ No se pudo abrir esta imagen. ‖ Impossibile aprire questa immagine.

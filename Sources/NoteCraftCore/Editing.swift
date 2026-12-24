@@ -630,7 +630,7 @@ extension InkGestures {
   }
 
   // The writing and text boxes of the notes in `ids`: they move, turn and stretch with the note.
-  static func writingOf(notes ids: Set<UUID>, in page: Page) -> Set<UUID> {
+  public static func writingOf(notes ids: Set<UUID>, in page: Page) -> Set<UUID> {
     var members = Set<UUID>()
     for id in ids where page.note(id: id) != nil {
       let contents = page.contents(of: id)
