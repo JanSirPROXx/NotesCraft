@@ -42,15 +42,15 @@ public struct Recording: Codable, Equatable, Sendable, Identifiable {
   }
 
   /// Marks for strokes that have no mark yet. A stroke keeps the first moment it was marked, so a
-  /// stroke that is undone and written again does not move.
+  /// stroke that is undone and written again does not move. Quadratic in the marks: the recorder
+  /// uses `append(stroke:at:)` with its own set of marked strokes instead.
   public mutating func mark(_ strokes: [UUID], at seconds: Double) {
     guard seconds.isFinite, seconds >= 0 else { return }
     var known = Set(marks.map(\.stroke))
     for stroke in strokes where !known.contains(stroke) {
       known.insert(stroke)
-      marks.append(StrokeMark(stroke: stroke, seconds: seconds))
+      append(stroke: stroke, at: seconds)
     }
-    marks.sort { $0.seconds < $1.seconds }
   }
 
   /// The strokes that are on the page at `position`: those written at or before it, and those that
