@@ -90,7 +90,9 @@ public struct Recording: Codable, Equatable, Sendable, Identifiable {
 public enum RecordingFiles {
   public static let folderName = "audio"
 
-  public static func fileName(for id: UUID) -> String { "\(id.uuidString).caf" }
+  // AAC in an ADTS stream: every frame carries its own header, so the file is readable while it is
+  // still being written, which a CAF or M4A file is not.
+  public static func fileName(for id: UUID) -> String { "\(id.uuidString).aac" }
 
   public static func validName(_ name: String) -> Bool {
     !name.isEmpty && name != "." && name != ".." && !name.contains("/") && !name.contains("\\")
@@ -141,7 +143,7 @@ public enum RecordingFiles {
   public static func unlisted(in package: URL, known: [Recording]) -> [String] {
     let listed = Set(known.map(\.fileName))
     let names = (try? FileManager.default.contentsOfDirectory(atPath: folder(in: package).path)) ?? []
-    return names.filter { $0.hasSuffix(".caf") && !listed.contains($0) && validName($0) }.sorted()
+    return names.filter { $0.hasSuffix(".aac") && !listed.contains($0) && validName($0) }.sorted()
   }
 
   /// Copies the audio of one package into another (a copy of a notebook keeps its recordings).
@@ -178,7 +180,7 @@ public enum RecordingFiles {
 
 /// What a recording needs to survive a crash, a flat battery or an interruption: written into the
 /// app's own container beside the audio it describes, rewritten as the marks grow, and removed once
-/// the recording is in its notebook. The audio is a CAF file, readable up to the last buffer written.
+/// the recording is in its notebook. The audio is an ADTS AAC file, readable up to the last packet written.
 public struct RecordingJournal: Codable, Equatable, Sendable {
   /// The notebook the recording belongs to (`Notebook.id`), which survives copies only as a new id.
   public var notebookID: UUID
@@ -194,7 +196,7 @@ public struct RecordingJournal: Codable, Equatable, Sendable {
   }
 
   public static func audioURL(for id: UUID, in directory: URL) -> URL {
-    directory.appendingPathComponent("\(id.uuidString).caf")
+    directory.appendingPathComponent("\(id.uuidString).aac")
   }
 
   public func write(in directory: URL) throws {

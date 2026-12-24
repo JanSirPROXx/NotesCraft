@@ -69,7 +69,7 @@ private func scratchDirectory() throws -> URL {
     #expect(!String(decoding: plain, as: UTF8.self).contains("recordings"))
     // An older build reads the manifest of a notebook with recordings: the key is simply not one it knows.
     var notebook = Notebook(title: "Talk")
-    notebook.recordings = [Recording(title: "t", fileName: "a.caf", startedAt: Date(), duration: 1)]
+    notebook.recordings = [Recording(title: "t", fileName: "a.aac", startedAt: Date(), duration: 1)]
     let withKey = try JSONEncoder().encode(notebook)
     #expect(try JSONDecoder().decode(Notebook.self, from: withKey).recordings?.count == 1)
   }
@@ -79,7 +79,7 @@ private func scratchDirectory() throws -> URL {
     let stroke = UUID()
     notebook.pages[0].strokes.append(
       Stroke(id: stroke, samples: [Sample(point: Point(1, 1))], width: 1, style: .ballpoint))
-    var recording = Recording(title: "Talk audio", fileName: "a.caf", startedAt: Date(timeIntervalSince1970: 1_000), duration: 30)
+    var recording = Recording(title: "Talk audio", fileName: "a.aac", startedAt: Date(timeIntervalSince1970: 1_000), duration: 30)
     recording.mark([stroke], at: 7)
     notebook.recordings = [recording]
     let package = NotebookPackage(notebook: notebook)
@@ -96,23 +96,23 @@ private func scratchDirectory() throws -> URL {
     let source = root.appendingPathComponent("made.caf")
     try Data([1, 2, 3]).write(to: source)
 
-    try RecordingFiles.attach(source, named: "a.caf", to: package)
+    try RecordingFiles.attach(source, named: "a.aac", to: package)
     #expect(!FileManager.default.fileExists(atPath: source.path))
-    #expect(RecordingFiles.exists("a.caf", in: package))
+    #expect(RecordingFiles.exists("a.aac", in: package))
 
-    let known = [Recording(title: "t", fileName: "a.caf", startedAt: Date(), duration: 1)]
+    let known = [Recording(title: "t", fileName: "a.aac", startedAt: Date(), duration: 1)]
     #expect(RecordingFiles.unlisted(in: package, known: known).isEmpty)
-    #expect(RecordingFiles.unlisted(in: package, known: []) == ["a.caf"])
+    #expect(RecordingFiles.unlisted(in: package, known: []) == ["a.aac"])
 
     let copy = root.appendingPathComponent("Copy.notecraft", isDirectory: true)
     try FileManager.default.createDirectory(at: copy, withIntermediateDirectories: true)
     try RecordingFiles.copyAll(from: package, to: copy)
-    #expect(RecordingFiles.exists("a.caf", in: copy))
+    #expect(RecordingFiles.exists("a.aac", in: copy))
 
-    try RecordingFiles.delete("a.caf", in: package)
-    try RecordingFiles.delete("a.caf", in: package)  // already gone is fine
-    #expect(!RecordingFiles.exists("a.caf", in: package))
-    #expect(RecordingFiles.exists("a.caf", in: copy))
+    try RecordingFiles.delete("a.aac", in: package)
+    try RecordingFiles.delete("a.aac", in: package)  // already gone is fine
+    #expect(!RecordingFiles.exists("a.aac", in: package))
+    #expect(RecordingFiles.exists("a.aac", in: copy))
   }
 
   @Test func attachRefusesAPathInTheName() throws {
@@ -133,6 +133,7 @@ private func scratchDirectory() throws -> URL {
     let journal = RecordingJournal(notebookID: notebookID, recording: recording)
     try journal.write(in: directory)
     try Data([9]).write(to: RecordingJournal.audioURL(for: recording.id, in: directory))
+    #expect(RecordingFiles.fileName(for: recording.id).hasSuffix(".aac"))
     try Data("broken".utf8).write(to: directory.appendingPathComponent("junk.journal.json"))
 
     let pending = RecordingJournal.pending(in: directory)
