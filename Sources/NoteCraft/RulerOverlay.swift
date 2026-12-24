@@ -103,6 +103,8 @@
 
   @MainActor final class RulerView: UIView {
     static let bodyHeight: CGFloat = 60
+    // The ruler goes on a little beyond its first and last mark, as a real one does.
+    static let margin: CGFloat = 14
     var midpoint = CGPoint.zero {
       didSet {
         // Its middle stays in the window, so it can always be reached again.
@@ -185,7 +187,8 @@
     override var accessibilityFrame: CGRect {
       get {
         let (c, s) = (abs(cos(angle)), abs(sin(angle)))
-        let (width, height) = (length * c + Self.bodyHeight * s, length * s + Self.bodyHeight * c)
+        let full = length + 2 * Self.margin
+        let (width, height) = (full * c + Self.bodyHeight * s, full * s + Self.bodyHeight * c)
         let box = CGRect(
           x: midpoint.x - width / 2, y: midpoint.y - height / 2, width: width, height: height)
         return UIAccessibility.convertToScreenCoordinates(box, in: self)
@@ -207,7 +210,7 @@
     // Local to the ruler: x along it, y across it, the middle at the origin.
     func contains(_ point: CGPoint) -> Bool {
       let (x, y) = local(point)
-      return abs(x) <= length / 2 + 8 && abs(y) <= Self.bodyHeight / 2 + 8
+      return abs(x) <= length / 2 + Self.margin && abs(y) <= Self.bodyHeight / 2 + 4
     }
 
     private func local(_ point: CGPoint) -> (CGFloat, CGFloat) {
@@ -248,7 +251,8 @@
       let perMark = perUnit / CGFloat(subdivisions)
       let marks = CGMutablePath()
       let body = CGPath(
-        roundedRect: CGRect(x: -half, y: -height / 2, width: length * 1, height: height),
+        roundedRect: CGRect(
+          x: -half - Self.margin, y: -height / 2, width: length + 2 * Self.margin, height: height),
         cornerWidth: 6, cornerHeight: 6, transform: nil)
       if perMark >= 3 {
         for k in 0...(unit.length * subdivisions) {
@@ -268,7 +272,7 @@
       let every = perUnit < 16 ? 2 : 1
       for i in stride(from: 0, through: unit.length, by: every) {
         let text = CATextLayer()
-        text.string = i == unit.length ? "\(i) \(unit.symbol)" : "\(i)"
+        text.string = "\(i)"
         text.font = UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium)
         text.fontSize = 10
         text.alignmentMode = .center
@@ -276,11 +280,22 @@
           UIColor.label.withAlphaComponent(0.8).resolvedColor(with: traitCollection).cgColor
         text.contentsScale = UIScreen.main.scale
         let x = -half + CGFloat(i) * perUnit
-        let width: CGFloat = i == unit.length ? 36 : 18
+        let width: CGFloat = 18
         text.frame = CGRect(x: x - width / 2, y: -height / 2 + 26, width: width, height: 12)
         self.rotor.addSublayer(text)
         labels.append(text)
       }
+      let name = CATextLayer()
+      name.string = unit.symbol
+      name.font = UIFont.systemFont(ofSize: 10, weight: .medium)
+      name.fontSize = 10
+      name.alignmentMode = .left
+      name.foregroundColor =
+        UIColor.label.withAlphaComponent(0.6).resolvedColor(with: traitCollection).cgColor
+      name.contentsScale = UIScreen.main.scale
+      name.frame = CGRect(x: -half - 4, y: height / 2 - 18, width: 24, height: 12)
+      rotor.addSublayer(name)
+      labels.append(name)
       CATransaction.commit()
     }
 
