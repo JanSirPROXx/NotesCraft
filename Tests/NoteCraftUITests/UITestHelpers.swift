@@ -18,7 +18,9 @@ extension XCTestCase {
   }
   // The settings sheet lists lazily: drag it up in small steps until the control is on screen and
   // clear of the title bar that the list scrolls under. A drag that ends in a hold has no momentum: a
-  // swipe can carry the control past the screen again, and then the list takes it away. `onlySeen`: it is
+  // swipe can carry the control past the screen again, and then the list takes it away. The finger is in the
+  // margin beside the rows: a busy machine can lose the way of a drag, and what is left is a tap, which on a
+  // row chose a language and closed the sheet. `onlySeen`: it is
   // not going to be used, so it need not be clear of the edges.
   @MainActor func scrollSheet(_ app: XCUIApplication, to element: XCUIElement, onlySeen: Bool = false) {
     let bar = app.navigationBars["Settings"]
@@ -33,9 +35,9 @@ extension XCTestCase {
         && element.frame.maxY < list.frame.maxY
     }
     while !placed() && steps < 30 {
-      list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
+      list.coordinate(withNormalizedOffset: CGVector(dx: 0.015, dy: 0.8)).press(
         forDuration: 0.05,
-        thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)),
+        thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.015, dy: 0.62)),
         withVelocity: .slow, thenHoldForDuration: 0.2)
       steps += 1
     }
@@ -66,7 +68,11 @@ extension XCTestCase {
     let saving = [
       "Copy page as text", "copyPageTextMenu", "Save notebook as Markdown", "saveMarkdownMenu", "Save as template",
     ]
-    guard let menu = inserting.contains(item) ? "Insert" : saving.contains(item) ? "Copy or save as" : nil else { return }
+    let onPage = [
+      "Add page to outline", "Remove from outline", "Paper background", "Copy link to this page", "Delete current page",
+    ]
+    let menus = ["Insert": inserting, "Copy or save as": saving, "Page": onPage]
+    guard let menu = menus.first(where: { $0.value.contains(item) })?.key else { return }
     let entry = app.buttons[menu].firstMatch
     XCTAssertTrue(entry.waitForExistence(timeout: 10), menu)
     entry.tap()
@@ -75,10 +81,13 @@ extension XCTestCase {
   // sliding away or a cold machine stalls: the menu is then opened again.
   @MainActor func chooseMore(_ app: XCUIApplication, _ item: String) {
     let choice = app.buttons[item]
-    for _ in 0..<2 where !choice.exists {
+    let settings = app.buttons["Settings"]
+    for _ in 0..<2 where !settings.exists {
       app.buttons["More"].tap()
-      if choice.waitForExistence(timeout: 10) { break }
+      if settings.waitForExistence(timeout: 10) { break }
     }
+    openSubmenu(app, for: item)
+    XCTAssertTrue(choice.waitForExistence(timeout: 10), item)
     choice.tap()
   }
   // Settings is a sheet, opened from the ⋯ menu of a notebook or with the gear in the library. The first
