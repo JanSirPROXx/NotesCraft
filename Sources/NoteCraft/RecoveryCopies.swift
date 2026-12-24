@@ -141,6 +141,11 @@ import Observation
     let destination = await vault.files.availableURL(in: folder, title: tr("\(title) recovered"), extension: ext)
     do {
       try await store.restore(copy, to: destination)
+      // A copy holds the writing. The sound of its recordings is still in the document it was made from,
+      // if that is there.
+      if isPackage, let original {
+        await Task.detached { try? RecordingFiles.copyAll(from: original, to: destination) }.value
+      }
       try await store.remove(key: copy.id)
       known.remove(copy.id)
       offered.removeAll { $0.id == copy.id }
