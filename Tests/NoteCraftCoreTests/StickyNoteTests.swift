@@ -221,3 +221,35 @@ private func pageWithNote() -> (Page, StickyNote, Stroke, Stroke, TextBox) {
   _ = owned
   _ = text
 }
+
+@Test func erasingKeepsTheOrderOfCoveredInkAndTheChangeStaysLocal() {
+  var (page, note, owned, outside, _) = pageWithNote()
+  let under = ink(at: Point(150, 160))
+  let beside = ink(at: Point(400, 100))
+  page.strokes = [under, outside, owned, beside]
+  page.setNoteFolded(note.id, false)
+  let before = page
+  let covered = page.coveredStrokeIDs
+  #expect(covered.contains(under.id))
+  var erased = before
+  erased.strokes = Editing.erase(
+    strokes: before.strokes, along: [Point(390, 100), Point(420, 100)], radius: 8, mode: .stroke,
+    highlighterOnly: false, covered: covered)
+  // The covered stroke keeps its place; the erased one is gone; the rest keeps its order.
+  #expect(erased.strokes.map(\.id) == [under.id, outside.id, owned.id])
+  guard case .area(let area) = PageDiff.change(from: before, to: erased) else {
+    Issue.record("the erase should change only an area")
+    return
+  }
+  #expect(area.intersects(beside.bounds))
+  #expect(!area.intersects(under.bounds))
+  // The scribble path keeps the order too.
+  let scribbled = InkGestures.scratchOutcome(
+    (0..<30).map { Point(380 + Double($0 % 6) * 8, 90 + Double($0) * 1.0) }, strokes: before.strokes,
+    locked: covered)
+  if let scribbled {
+    #expect(scribbled.strokes.allSatisfy { !covered.contains($0.id) || before.strokes.contains($0) })
+    let kept = scribbled.strokes.map(\.id)
+    #expect(kept == before.strokes.map(\.id).filter(kept.contains))
+  }
+}

@@ -127,8 +127,14 @@ starts on a note belongs to it. The small turned corner at its top right folds i
 (a tap on the corner), and a tap on the marker opens it again, also in read-only mode. A folded
 note hides what is on it, in the notebook, in the thumbnails and in an exported PDF. A note is
 drawn above the page's own ink, under tape, and a final copy draws it as it is.
-Not yet: moving a note with its writing, and deleting one with what is on it, are not in the
-app yet; the model does both (see docs/FORMAT.md) and the gesture is the next step.
+To change a note, select it with the lasso tool: a tap on its empty paper selects the note (a tap on
+its writing selects that stroke). Dragging the selection moves the note and everything written on it;
+its handles stretch it with its writing. The note-paper button of the selection bar (shown when only
+notes are selected) holds the five paper colours and Fold note / Open note. Delete takes the note and
+what is on it, in one undo step. Ink and text under a note's
+paper, and everything on a folded note, cannot be selected or erased until the note is open or moved
+away. Not yet: touch-and-hold on a note, copy and paste of a note (its writing is pasted as page ink),
+and searching the handwriting on a folded note (a folded note only hides its writing, so it stays searchable; this build does not yet check that).
 
 Infinite scrolling (Settings, off by default) turns a notebook into one continuous vertical
 sheet: pages join without gaps, and a blank page is quietly appended below as soon as the last

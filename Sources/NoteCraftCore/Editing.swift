@@ -159,12 +159,12 @@ public enum Editing {
     strokes: [Stroke], along points: [Point], radius: Double, mode: EraserMode,
     highlighterOnly: Bool, covered: Set<UUID> = []
   ) -> [Stroke] {
-    let hidden = covered.isEmpty ? [] : strokes.filter { covered.contains($0.id) }
-    var session = EraseSession(strokes: covered.isEmpty ? strokes : strokes.filter { !covered.contains($0.id) })
+    // Covered ink is locked in the session, so the order of the page is kept.
+    var session = EraseSession(strokes: strokes, locked: covered)
     _ = session.erase(
       along: sweep(points, spacing: sweepSpacing(radius: radius)), radius: radius, mode: mode,
       highlighterOnly: highlighterOnly)
-    return hidden + session.strokes
+    return session.strokes
   }
   public static func erase(
     strokes: [Stroke], at point: Point, radius: Double, mode: EraserMode, highlighterOnly: Bool,

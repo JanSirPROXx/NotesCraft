@@ -78,6 +78,7 @@
 		5443F18CBE3EB2ED82751A9E /* InkActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58523867B7CAEBD00500A56 /* InkActivity.swift */; };
 		551F0CF829C15BE662903339 /* MetalInk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 934B5242780CD4A297E839A1 /* MetalInk.swift */; };
 		55AEAC7A777FCA8FDF366DCD /* ManagedConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66BB39E2BAC155D2AEB6FA06 /* ManagedConfigurationTests.swift */; };
+		58E2F22FA36890155394EE9F /* StickyNoteMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34BAEC8A5DB5B723BA3382F9 /* StickyNoteMenu.swift */; };
 		5A0E432B5DBABD77470F7982 /* Editing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DFF298F863075A387BD1348 /* Editing.swift */; };
 		5A7FC71343D675F4B56E9D47 /* RecoverySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A088AC22E7D3233EDA0C75D /* RecoverySheet.swift */; };
 		5B8FD87616B8FB6A7B215F25 /* CircleLassoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45B8DB9DB9B9181BF0DE1979 /* CircleLassoTests.swift */; };
@@ -327,6 +328,7 @@
 		3320D0796E2A29337CE30FA5 /* TapeControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapeControls.swift; sourceTree = "<group>"; };
 		3338F9FEC504B25F904A7165 /* PencilEstimates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilEstimates.swift; sourceTree = "<group>"; };
 		34A8CA635E6F5A7108C915D3 /* VaultTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultTemplates.swift; sourceTree = "<group>"; };
+		34BAEC8A5DB5B723BA3382F9 /* StickyNoteMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickyNoteMenu.swift; sourceTree = "<group>"; };
 		36CE09F34C96E40E32013003 /* VaultWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultWindows.swift; sourceTree = "<group>"; };
 		37688F633C31C5065A7AF0B7 /* Templates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Templates.swift; sourceTree = "<group>"; };
 		37B21641AEDCABD54630F887 /* PageTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTiles.swift; sourceTree = "<group>"; };
@@ -731,6 +733,7 @@
 				232E3E428068464856083278 /* Settings.swift */,
 				9F0B028E1099C90BD73FA435 /* Signatures.swift */,
 				023E3898BB20FF9226135691 /* Stickers.swift */,
+				34BAEC8A5DB5B723BA3382F9 /* StickyNoteMenu.swift */,
 				C3D72A15D2306BC325C673D2 /* StickyNoteRendering.swift */,
 				3320D0796E2A29337CE30FA5 /* TapeControls.swift */,
 				964AE5669E91151DA48A1782 /* TapeRendering.swift */,
@@ -1163,6 +1166,7 @@
 				BB39A1B4FEC73D02F0B9F308 /* Settings.swift in Sources */,
 				5354FA41418A324B4065BDC6 /* Signatures.swift in Sources */,
 				DBA123D11F060779970F9E43 /* Stickers.swift in Sources */,
+				58E2F22FA36890155394EE9F /* StickyNoteMenu.swift in Sources */,
 				20C91431570AD3A2F9BF1251 /* StickyNoteRendering.swift in Sources */,
 				65313890752FF7D8DA1AF779 /* TapeControls.swift in Sources */,
 				C5B9A45099D7338AF238B901 /* TapeRendering.swift in Sources */,

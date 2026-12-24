@@ -149,7 +149,11 @@ Rules that hold the feature together:
 - Ownership is stored on what is written: pen ink whose first sample lies on an open note gets `note` when it is committed (`onStroke`), a text box gets it when it is committed (`owner(startingAt:)`). A note's writing lies above the page's own ink and under tape; `renderContent` draws it in the note pass, never in the page's ink run.
 - A folded note hides its writing everywhere the page is drawn: tiles, page cache, PDF (`PDFEditor` leaves folded children out of the annotations) and final copy. `PageDiff` redraws the paper and the writing of a changed note, in both places it was and is.
 - A note is in the file as optional keys only (FORMAT.md). An old build shows the writing without the paper; no key is written for a page without notes.
-- Not built yet: moving and deleting a note with its writing (the model does it, `Editing.translate` does not know notes), eraser and lasso protection for a folded note's ink (the eraser can reach ink it does not show), and search for text on a folded note.
+- Selection: a tap on an open note's paper selects the note (`objectID`); `Editing.translate`, `transform` and `selectionBounds` take the writing of selected notes along (`writingOf`), delete removes it with the note (`Page.deleteNote`), the selection bar's note-paper menu (`StickyNotePaperMenu`, StickyNoteMenu.swift) holds the five paper colours and fold/open.
+- Covered items (`Page.coveredStrokeIDs`, `coveredTextIDs`): the writing of a folded note and page ink or text under an open note's paper. The eraser (`Editing.erase(…, covered:)`), scribble to erase, the lasso and taps work on `Page.uncoveredView` or skip them; the eraser keeps covered ink as it is.
+- Ink that meets a note is drawn again with the tiles (`goesUnderTape`), so the finished page matches a full redraw (`PageCacheWorker` test).
+- Duplicating a page gives its notes new ids (`renewingNoteIDs`); pasted ink and text are page ink.
+- Not built yet: search highlighting that skips covered text, touch-and-hold on a note, copy and paste of a note.
 
 ## Laser pointer, ruler, steadied highlighter
 

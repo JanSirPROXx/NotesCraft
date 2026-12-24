@@ -11,6 +11,8 @@ public struct EraseSession: Sendable {
     // Position of the original stroke on the page; pieces cut from it keep it, so z-order survives.
     var order: Int
     var alive = true
+    // Ink that cannot be seen (under a note): never cut, and it keeps its place.
+    var locked = false
   }
 
   private var entries: [Entry]
@@ -28,12 +30,12 @@ public struct EraseSession: Sendable {
   private static let cellSize = 64.0
   private static let cellLimit = 256
 
-  public init(strokes: [Stroke]) {
+  public init(strokes: [Stroke], locked: Set<UUID> = []) {
     entries = []
     entries.reserveCapacity(strokes.count)
     for (order, stroke) in strokes.enumerated() {
       let bounds = stroke.bounds
-      add(Entry(stroke: stroke, bounds: bounds, order: order))
+      add(Entry(stroke: stroke, bounds: bounds, order: order, locked: locked.contains(stroke.id)))
       if stroke.isCover { covers.append((stroke, bounds)) }
     }
   }
@@ -80,13 +82,13 @@ public struct EraseSession: Sendable {
       for c in c0...c1 {
         for index in cells[Self.key(c, r)] ?? [] where seen[Int(index)] != stamp {
           seen[Int(index)] = stamp
-          if entries[Int(index)].alive { found.append(Int(index)) }
+          if entries[Int(index)].alive && !entries[Int(index)].locked { found.append(Int(index)) }
         }
       }
     }
     for index in oversized where seen[Int(index)] != stamp {
       seen[Int(index)] = stamp
-      if entries[Int(index)].alive { found.append(Int(index)) }
+      if entries[Int(index)].alive && !entries[Int(index)].locked { found.append(Int(index)) }
     }
     return found
   }

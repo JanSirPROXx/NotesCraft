@@ -79,6 +79,7 @@ struct Workspace: View {
   @State private var shapesPalette = false
   // Set by "Sticky note" in the shapes palette: the next tap on the page puts a note there.
   @State private var noteArmed = false
+  @State private var notePaperPopover = false
   // The ruler that lies over this document (`RulerHost`).
   @State private var rulerShown = false
   @State private var hexColor = "#1F2B3D"
@@ -1300,10 +1301,10 @@ struct Workspace: View {
             // and the second would bring back what the first had erased.
             let current = package.notebook.pages[index].strokes
             let hiddenIDs = package.notebook.pages[index].coveredStrokeIDs
-            let visible = current.filter { !hiddenIDs.contains($0.id) }
-            if let scribble, let outcome = InkGestures.scratchOutcome(scribble, strokes: visible) {
-              package.notebook.pages[index].strokes =
-                current.filter { hiddenIDs.contains($0.id) } + outcome.strokes
+            if let scribble,
+              let outcome = InkGestures.scratchOutcome(scribble, strokes: current, locked: hiddenIDs)
+            {
+              package.notebook.pages[index].strokes = outcome.strokes
               certainty = outcome.certainty
             } else {
               package.notebook.pages[index].strokes.append(ownedStroke)
@@ -1771,16 +1772,42 @@ struct Workspace: View {
         } label: {
           Symbol("doc.on.doc").hitTarget(width: 44, height: 44)
         }.accessibilityLabel("Copy selection")
-        Button {
-          selectionPalette.toggle()
-        } label: {
-          Circle().fill(selectionColor.swiftUI).frame(width: 22, height: 22)
-            .overlay(Circle().stroke(Color.theme(.quickBarText).opacity(0.7), lineWidth: 1.5))
-            .hitTarget(width: 44, height: 44)
-        }
-        .accessibilityLabel("Change color")
-        .popover(isPresented: $selectionPalette) {
-          ColorPalette(color: selectionColorBinding).presentationCompactAdaptation(.popover)
+        if selectionIsOnlyNotes(p) {
+          // A note's paper has its own few colours, and folding it, in one menu.
+          Button {
+            notePaperPopover.toggle()
+          } label: {
+            Symbol("note.text").hitTarget(width: 44, height: 44)
+          }
+          .accessibilityLabel(tr("Note paper"))
+          .popover(isPresented: $notePaperPopover) {
+            StickyNotePaperMenu(
+              notes: selection.compactMap { p.note(id: $0) },
+              onColor: { color in
+                edit { package in
+                  for id in selection { package.notebook.pages[activePage].setNoteColor(id, color) }
+                }
+              },
+              onFold: { folded in
+                edit { package in
+                  for id in selection { package.notebook.pages[activePage].setNoteFolded(id, folded) }
+                }
+              }
+            )
+            .presentationCompactAdaptation(.popover)
+          }
+        } else {
+          Button {
+            selectionPalette.toggle()
+          } label: {
+            Circle().fill(selectionColor.swiftUI).frame(width: 22, height: 22)
+              .overlay(Circle().stroke(Color.theme(.quickBarText).opacity(0.7), lineWidth: 1.5))
+              .hitTarget(width: 44, height: 44)
+          }
+          .accessibilityLabel("Change color")
+          .popover(isPresented: $selectionPalette) {
+            ColorPalette(color: selectionColorBinding).presentationCompactAdaptation(.popover)
+          }
         }
         Button {
           deleteSelection()
@@ -2134,6 +2161,10 @@ struct Workspace: View {
     activePage = min(activePage, notebook.pages.count - 1)
     selection = []
   }
+  // Only notes selected: the colour button becomes the note's paper menu.
+  private func selectionIsOnlyNotes(_ p: Page) -> Bool {
+    !selection.isEmpty && selection.allSatisfy { p.note(id: $0) != nil }
+  }
   private func deleteSelection() {
     edit { p in
       // A note goes with the writing on it.
@@ -2185,9 +2216,11 @@ struct Workspace: View {
     }
     edit { p in
       p.assets.merge(InkClipboard.shared.assets) { existing, _ in existing }
+      // What was written on a note is pasted as the page's own: the note it was on stays where it was.
       p.notebook.pages[activePage].strokes += clipboard.map {
         var s = $0
         s.id = UUID()
+        s.note = nil
         s.samples = s.samples.map {
           var sample = $0
           sample.point.x += dx
@@ -2210,6 +2243,7 @@ struct Workspace: View {
       p.notebook.pages[activePage].texts += clipboardTexts.map {
         var text = $0
         text.id = UUID()
+        text.note = nil
         text.origin.x += dx
         text.origin.y += dy
         pasted.insert(text.id)
@@ -2226,13 +2260,6 @@ struct Workspace: View {
   // Tapping with the lasso (or a finger) selects the object under the tap, like GoodNotes.
   private func selectObject(at point: Point, on p: Page, viewScale: Double) {
     if let id = InkGestures.objectID(at: point, page: p.uncoveredView, tolerance: 12 / viewScale) {
-      // A second tap on a selected note changes its paper colour (the next one of `StickyNote.colors`).
-      if selection == [id], let note = p.note(id: id) {
-        let colors = StickyNote.colors
-        let next = colors.firstIndex(of: note.color).map { colors[($0 + 1) % colors.count] } ?? colors[0]
-        edit { $0.notebook.pages[activePage].setNoteColor(id, next) }
-        return
-      }
       selection = [id]
     } else {
       selection = []
