@@ -52,7 +52,7 @@ struct NoteDocument: FileDocument {
     WindowGroup("NotesCraft") {
       // The app lock covers the content as the app leaves the foreground, and asks for the device's
       // check on return (AppLock). A cold start is active without a change, hence the appearance too.
-      ThemedRoot { VaultRoot() }.readsCompactWidth().pinsWindowSizeForTests()
+      ThemedRoot { VaultRoot() }.readsCompactWidth().pinsWindowSizeForTests().pinsWindowWidthForTests()
         .onAppear { AppLock.shared.scenePhaseChanged(scenePhase) }
         .onChange(of: scenePhase) { AppLock.shared.scenePhaseChanged(scenePhase) }
     }
