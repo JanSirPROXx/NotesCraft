@@ -1370,9 +1370,9 @@ struct Workspace: View {
             // captured: two quick scribbles would otherwise both start from the same old page
             // and the second would bring back what the first had erased.
             let current = package.notebook.pages[index].strokes
-            let hiddenIDs = package.notebook.pages[index].coveredStrokeIDs
             if let scribble,
-              let outcome = InkGestures.scratchOutcome(scribble, strokes: current, locked: hiddenIDs)
+              let outcome = InkGestures.scratchOutcome(
+                scribble, strokes: current, locked: package.notebook.pages[index].coveredStrokeIDs)
             {
               package.notebook.pages[index].strokes = outcome.strokes
               certainty = outcome.certainty

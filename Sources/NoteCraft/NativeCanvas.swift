@@ -1724,12 +1724,11 @@ extension DrawingView {
     input.scratchRunning = true
     input.nextScratchCheck = now.advanced(by: .milliseconds(80))
     let points = samples.map(\.point)
-    let strokes = configuration.page.strokes
-    let locked = configuration.page.coveredStrokeIDs
+    let page = configuration.page
     let generation = input.scratchGeneration
     Task { @MainActor [weak self] in
       let affected = await Task.detached(priority: .userInitiated) {
-        InkGestures.scratchOutcome(points, strokes: strokes, locked: locked)?.affected ?? []
+        InkGestures.scratchOutcome(points, strokes: page.strokes, locked: page.coveredStrokeIDs)?.affected ?? []
       }.value
       guard let self, input.scratchGeneration == generation else { return }
       input.scratchRunning = false
