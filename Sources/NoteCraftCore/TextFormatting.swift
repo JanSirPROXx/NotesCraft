@@ -24,6 +24,14 @@ public struct TextRun: Codable, Equatable, Sendable {
     self.length = length
     self.style = style
   }
+  // Positions from a damaged file must not lead to arithmetic that ends the app.
+  static let positions = 0...100_000_000
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    start = min(max(try c.decode(Int.self, forKey: .start), Self.positions.lowerBound), Self.positions.upperBound)
+    length = min(max(try c.decode(Int.self, forKey: .length), Self.positions.lowerBound), Self.positions.upperBound)
+    style = try c.decode(TextStyle.self, forKey: .style)
+  }
 }
 
 // What a paragraph is. A plain paragraph has no entry.
@@ -47,6 +55,12 @@ public struct TextParagraph: Codable, Equatable, Sendable {
   public init(start: Int, kind: ParagraphKind) {
     self.start = start
     self.kind = kind
+  }
+  // A kind that a later version added shows as a plain bullet here; the notebook still opens.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    start = min(max(try c.decode(Int.self, forKey: .start), 0), TextRun.positions.upperBound)
+    kind = ParagraphKind(rawValue: try c.decode(String.self, forKey: .kind)) ?? .bullet
   }
 }
 

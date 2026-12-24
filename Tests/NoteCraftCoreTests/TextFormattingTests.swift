@@ -284,6 +284,20 @@ struct FormattedTypingTests {
     #expect(HandwritingText.plain(lines) == "Shopping\n☐ eggs [6]\n☑ milk\n1. first\n2. second")
   }
 
+  @Test func damagedOrLaterFormattingNeverKeepsANotebookClosed() throws {
+    let json = """
+      {"id":"6B1C0B8E-0000-4000-8000-000000000001","origin":{"x":1,"y":2},"text":"a\\nb","size":20,\
+      "color":{"red":0,"green":0,"blue":0},"runs":[{"start":-5,"length":9223372036854775807,"style":255}],\
+      "paragraphs":[{"start":-3,"kind":"star"},{"start":0,"kind":"bullet"},{"start":999,"kind":"number"}]}
+      """
+    var box = try JSONDecoder().decode(TextBox.self, from: Data(json.utf8))
+    #expect(box.lineMarkers() == ["•", nil])
+    #expect(box.styleUnits().count == 3)
+    box.type("x\ny", over: 1..<2)
+    box.changeText(to: "")
+    #expect(box.text.isEmpty && box.lineMarkers().count == 1)
+  }
+
   @Test func theLinesASelectionTouches() {
     let box = list("one\ntwo\nthree", [])
     #expect(box.paragraphStarts(in: 1..<1) == [0])
