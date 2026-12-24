@@ -112,8 +112,8 @@ rings and turns coloured when it is over, but only while NotesCraft is in front,
 Lasso filters select handwriting, images and text, with cut/copy/paste, deletion, recoloring,
 direct corner resize and rotation handles, cropped PNG export and a named reusable element
 library. Elements preserve handwriting, images and rotated text across notebooks and vaults. Text boxes support font,
-size, alignment, width, border and background; with the text tool, touch a box to select it and drag it to move it; its handles widen, scale and rotate it, a tap on the selected box edits it, and a tap beside it lets go. Images can
-be imported from Files or Photos, dropped as file URLs, moved, pinched and rotated. **Take photo** (the image tool, or the overflow menu) puts a picture from the camera on the page, under the last one, so a run of photos fills a page in order; a full page gets a new page. Every picture is reduced to 2400 pixels on its long side and stored without its metadata, location included. **Crop** (in the selection bar, with one picture selected) shows the picture with eight handles: drag an edge or a corner, **Reset crop** brings back the whole picture, **Done** keeps the crop and undo takes it back in one step. A cropped-away part is only hidden: it stays in the notebook file, and a crop can be reset at any time. Pages, tiles, thumbnails, PDF and flat exports and the copy of a page show only the part that is kept.
+size, alignment, width, border and background; while one is edited, the bar above it makes the selected words **bold**, *italic*, underlined or struck through (⌘B, ⌘I and ⌘U on a keyboard; with nothing selected, what you type next) and turns lines into a bulleted, numbered or check list. Return adds the next item, Return on an empty item or Backspace in front of one ends the list. Tap a check box to tick it, with the text, lasso or reading tool; copied as Markdown, lists stay lists; with the text tool, touch a box to select it and drag it to move it; its handles widen, scale and rotate it, a tap on the selected box edits it, and a tap beside it lets go. Images can
+be imported from Files or Photos, dropped as file URLs, moved, pinched and rotated. **Take photo** (the image tool, or ⋯ ▸ *Insert*) puts a picture from the camera on the page, under the last one, so a run of photos fills a page in order; a full page gets a new page. Every picture is reduced to 2400 pixels on its long side and stored without its metadata, location included. **Crop** (in the selection bar, with one picture selected) shows the picture with eight handles: drag an edge or a corner, **Reset crop** brings back the whole picture, **Done** keeps the crop and undo takes it back in one step. A cropped-away part is only hidden: it stays in the notebook file, and a crop can be reset at any time. Pages, tiles, thumbnails, PDF and flat exports and the copy of a page show only the part that is kept.
 
 Tape is for learning by covering the answer. Pick the tape tool and draw a strip over a word, a
 formula or a whole line: it lies on top of everything on the page (ink, images, text boxes, a
@@ -125,6 +125,8 @@ and any width. The eraser takes what can be seen: a covered strip goes as a whol
 writing it hid stays, a peeled strip lets the eraser through to the writing. Strips are moved,
 recolored and deleted with the lasso, and "Remove all tape on this page" is in the tool's
 settings. An exported PDF shows what the notebook shows: covered stays covered.
+
+**Study.** A strip of tape is also a card. Open the notebook's ⋯ menu and choose *Study*: the strips that are due come one after the other. The card shows the page around its strip, large, with every strip covered. A tap on it or *Show answer* peels the asked strip back; then *Again*, *Hard*, *Good* or *Easy*, each with the time until the card comes back (*Again* ten minutes, the others days, from the morning of the day they are due). Space and 1 to 4 on a keyboard do the same. *Again* brings the card back a few cards later in the same sitting. The sitting ends with a short summary and the time until the next card is due. When nothing is due, *Study everything anyway* goes through all cards; that does not change their schedule. Peeling a strip by hand is still just reading and never counts as an answer. The schedule is SM-2 with a spread for the first answers, see [AGENTS.md](../AGENTS.md#study). The progress is kept on this device only and is not in the notebook.
 
 Sticky notes hold writing that belongs together. Pick Sticky note in the Shapes palette (the
 shape button in the bar) and tap the page: a square of coloured paper lands there, with a soft
@@ -139,8 +141,9 @@ its handles stretch it with its writing. The note-paper button of the selection 
 notes are selected) holds the five paper colours and Fold note / Open note. Delete takes the note and
 what is on it, in one undo step. Ink and text under a note's
 paper, and everything on a folded note, cannot be selected or erased until the note is open or moved
-away. Not yet: touch-and-hold on a note, copy and paste of a note (its writing is pasted as page ink),
-and searching the handwriting on a folded note (a folded note only hides its writing, so it stays searchable; this build does not yet check that).
+away. Folding only tidies up, it does not keep a secret: search finds the words on a folded note, and *Copy page
+as text* and *Save notebook as Markdown* include them. Use tape for what must not be given away. A copied note is
+pasted with its writing. Not yet: touch-and-hold on a note.
 
 Infinite scrolling (Settings, off by default) turns a notebook into one continuous vertical
 sheet: pages join without gaps, and a blank page is quietly appended below as soon as the last
@@ -152,9 +155,9 @@ Settings ▸ Appearance sets Light, Dark or System, the accent and second color,
 
 The library has a free **Marketplace**: themes, sticker packs, page templates and planners from a community catalog that is just a folder in this repository (`catalog/`). Browse by Home, Work, Study and Life, search, save packs for later, get one with a tap, and take it away again. Templates are offered in *New page*; a planner starts a notebook of its own. Every download is checked against the size and SHA-256 in the index, a pack never holds code, and anyone can add one with a pull request: see [MARKETPLACE.md](MARKETPLACE.md).
 
-**Your templates.** *Save as template* (the overflow menu of a notebook, or the library's menu for it) keeps a copy in the `Templates` folder at the root of the storage, either as an empty form or with its handwriting. The folder is an ordinary folder, so a team that shares a OneDrive or iCloud folder shares its templates. The sheet *New notebook* lists them under *Your templates*; choosing one makes a new, dated notebook in the folder you are in and leaves the template as it was. Saving under a name that is taken asks whether to replace the template or keep both.
+**Your templates.** *Save as template* (⋯ ▸ *Copy or save as* in a notebook, or the library's menu for it) keeps a copy in the `Templates` folder at the root of the storage, either as an empty form or with its handwriting. The folder is an ordinary folder, so a team that shares a OneDrive or iCloud folder shares its templates. The sheet *New notebook* lists them under *Your templates*; choosing one makes a new, dated notebook in the folder you are in and leaves the template as it was. Saving under a name that is taken asks whether to replace the template or keep both.
 
-Use the overflow menu for import, scan, take photo, paste, PDF forms, paper and page actions, and Settings. Settings (also the gear in the library) holds the preferences in one sheet: scrolling direction, infinite scrolling, adding pages by pulling past the last one, the page number and zoom indicators, Apple Pencil only, fast GPU ink, the pen gestures, stroke stabilization, which tools the toolbar shows and in what order, where undo and redo sit, the storage folder and the version.
+The ⋯ menu of a notebook has the outline, studying, Ink Replay, the timer, PDF forms, paper and page actions, export and Settings; *Insert* in it holds import, photos, scans, paste and the signature. Settings (also the gear in the library) holds the preferences in one sheet: scrolling direction, infinite scrolling, adding pages by pulling past the last one, the page number and zoom indicators, Apple Pencil only, fast GPU ink, the pen gestures, stroke stabilization, which tools the toolbar shows and in what order, where undo and redo sit, the storage folder and the version.
 **App lock** (Settings ▸ Privacy) covers the notes until Face ID, Touch ID or the passcode says it is you, at once or up to 15 minutes after the app was left. It hides them on the screen and in the app switcher; it does not encrypt the files.
 
 **Recovered writing.** When a document cannot be saved (the provider is offline, the folder is gone), its writing is kept on the device. The app offers it at the next start: *Restore* saves it as a new document next to the original, *Delete* asks first. Settings that an organisation can preset are listed in [ENTERPRISE.md](ENTERPRISE.md).
@@ -164,7 +167,7 @@ read, at once. You can edit it. Words the reader is unsure about are underlined:
 one text box in the place of the writing, in its size and color, with the line breaks kept; one undo brings the ink back.
 *Insert next to it* keeps the writing and puts the text beside it. *Copy* puts the text on the clipboard.
 
-**Copy page as text** and **Save notebook as Markdown** (the ⋯ menu) write the handwriting, the typed text and the printed
+**Copy page as text** and **Save notebook as Markdown** (⋯ ▸ *Copy or save as*) write the handwriting, the typed text and the printed
 text of PDF pages, scans and pictures, of the page or of every page, in order. The Markdown file gets a heading per page and goes
 next to the notebook; it never replaces a file. Unsure words are in italics in the Markdown and in brackets, like
 `[word?]`, in copied text. Stop cancels a long notebook; nothing is written then.
@@ -178,6 +181,14 @@ that is on several pages is read once. What is under a strip of tape is not foun
 **Stroke check** (Settings, on the iPad) counts what became of every touch of Apple Pencil since the app was started. If a stroke is missing, it tells whether the app lost it or never got it.
 
 Navigate document opens a page-number jump, bookmarks and a PDF table of contents.
+
+**Outline.** A table of contents for the notebook. Add a page with *Add page to outline* (the ⋯ menu, or a page's menu in the thumbnail column). The title is the first typed line of the page, or the top line of the handwriting when every word on it was read with certainty; otherwise it is "Page N". The outline shows in the page sidebar above the thumbnails (a tap goes to the page) and in *Navigate document* → Contents, beside the PDF's own table of contents. There you can reorder (Edit), indent or outdent by swiping, rename by long press and remove. Up to three levels. Pages that move keep their entry; a duplicated page gets an entry beside the original's; a deleted page's entry goes and its sub-entries move up. Edits are undone with ⌘Z. Exported PDFs carry the outline as bookmarks, merged with the source PDF's own bookmarks.
+
+**Links.** Select ink, pictures, shapes or text boxes with the lasso and choose *Link* from the selection's menu. The link goes to a page of this notebook, to another notebook of the storage folder (optionally a page; it is found again after a rename or a move inside the folder), or to a web address (http or https only). A small round marker with a link symbol appears beside the selection (44 points, a tap follows it). After following a link, a *Back* pill returns to the page or notebook you came from. A link to a notebook that is no longer in the storage folder says so calmly. Exported PDFs keep web links and links between pages; links to other notebooks are left out of the PDF.
+
+**Copy link to this page.** The ⋯ menu copies a `notescraft://open?…` address for the open page. Other apps can open it; it opens in the window in front. Addresses from other apps are checked: only a notebook of the storage folder opens, a path that leads out of the folder is ignored, and nothing happens while the app is locked (an address that arrives while locked opens after unlocking).
+
+**Open Quickly** (⌘K in the File menu, or the magnifier at the end of the tab bar): type a few letters of a title or a folder; the best matches come first, recent ones first among equal matches, and Return opens the first one as a tab. The storage folder is indexed in the background, so it stays quick with thousands of files.
 **Ink Replay** in the ⋯ menu redraws the current notebook or annotated PDF page stroke by
 stroke. Press Play, drag the timeline to any point, or change speed from ½× to 8×. It works
 with existing pages and estimates the pace from each stroke’s length. Erased strokes are
@@ -187,7 +198,7 @@ PDF export retains outlines and remaps internal links after page reordering; lin
 removed pages are disabled. Export (toolbar or ⋯ menu) asks for the current page or the whole notebook and makes one PDF with the pages in notebook order; it renders off the main actor with a progress bar and can be cancelled.
 Fill PDF forms edits text fields, choices, checkboxes and radio groups on the current page as an
 undoable change; read-only fields are not edited. A signature field is signed with a signature you draw
-once: it is kept on this device only, and goes into the field as ink. **Add signature** in the ⋯ menu puts it
+once: it is kept on this device only, and goes into the field as ink. **Add signature** in ⋯ ▸ *Insert* puts it
 anywhere on a page, **Manage signature** replaces or deletes it. It is a drawing of your signature, not a
 certified electronic signature.
 **Searchable handwriting** in the export sheet (on unless you switch it off, and there only while "Find handwriting" is on in

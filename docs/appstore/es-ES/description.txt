@@ -14,6 +14,13 @@ TRABAJA CON PDF
 • Escanea documentos en papel, importa imágenes, exporta PDF con tinta vectorial
 • Busca en cuadros de texto y en el texto de los PDF, con los resultados resaltados
 
+APRENDER Y VOLVER A ENCONTRAR
+• Graba la clase mientras escribes; al reproducirla, la tinta sigue el sonido
+• Tapa las respuestas con cinta y deja que la app te pregunte las que tocan hoy
+• Una sola búsqueda para palabras escritas a máquina, impresas y a mano en toda tu carpeta
+• Notas adhesivas, índice, enlaces entre páginas, listas de verificación
+• La escritura a mano se lee en el dispositivo y no sale de él
+
 ORGANÍZATE
 • Carpetas, favoritos, pestañas para los documentos abiertos, papelera con restauración
 • Marcadores y miniaturas de páginas, plantillas de página y agendas

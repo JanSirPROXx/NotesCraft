@@ -48,6 +48,11 @@ has not been established.
 - The bottom status/zoom bar is removed. A page indicator fades after navigation or strong scrolling. While the notebook is zoomed, a pill at the bottom left shows the zoom (100% is fit to width) with a button that fits the width again (⌘0 does the same). The scroll bar is a handle on the edge that appears while the notebook scrolls and can be dragged to run through the pages, with the page in a bubble beside it.
 - Password entry opens a separate unlocked PDF copy. Page-number navigation, bookmarks,
   PDF table of contents, export of the current page or the whole notebook (off the main actor, with progress and cancel, or as a final copy with everything drawn into the pages) and form filling with radio groups and drawn signatures are available.
+- Outline (table of contents) in the page sidebar and the navigator, exported as PDF bookmarks; links on
+  selections to pages, notebooks of the storage folder and web addresses with a marker and a Back pill; Open Quickly
+  (⌘K) over the storage folder; `notescraft://` addresses in and out. Not yet: a link on a text box while it is
+  being typed, links copied with a paste, a Pencil-only setting for the marker tap, `[[wiki links]]` in the preview,
+  and links or outline in flat final copies.
 - Export preserves outlines and remaps internal link destinations after page reordering;
   links/outline leaves targeting removed pages are disabled/omitted.
 
@@ -59,8 +64,9 @@ has not been established.
 - Advanced PDF forms: certificate signatures, shared-field behavior and scripted
   calculations. Destination geometry in rotated PDFs with generated appearance pages
   and large-document rendering/import/export profiling.
-- Provider-specific conflict recovery and a single PDF/sidecar save transaction (what could not be saved is
-  kept as a recovery copy and offered at the next start).
+- Provider-specific conflict recovery (what could not be saved is kept as a recovery copy and offered at the
+  next start). A PDF and the package beside it are two files; a save that is cut off between them loses
+  nothing: the package is written first and knows the PDF before and after.
 - Audio recording is there: playback dims later ink and follows it, and a tap on a stroke jumps to its moment. Not checked with a real
   microphone or in the background. PDF documents can be recorded over too. Broader editing parity such as richer text
   formatting, study sets and more template/cover customization.
@@ -116,3 +122,8 @@ Settings ▸ Stroke check counts what became of every touch on a real iPad.
 - The workspace uses compact tabs and one blue tool row, with contextual pen, shape and eraser controls floating over the canvas. Horizontal gestures settle on one adjacent page; the paper viewport has no fixed top/bottom gutters. New pages retain the previous page zoom and start at the top left by default; “Keep zoom on new pages” disables this. Handwriting renders through quadratic curves with round caps, while geometric strokes retain corners. Actual Pencil latency and feel still require testing on physical iPad hardware.
 
 - Live handwriting caches finalized midpoint segments and redraws only the provisional/predicted tail. Starting a stroke retains the paper/PDF cache, and an ordinary pen commit appends to it. Predicted points never enter the finalized cache or saved stroke. Hold-to-shape uses one reschedulable task per stroke; stationary ink no longer triggers continuous redraws. `swift test --filter longStrokeLiveRenderingBenchmark` compares 120 frames of a 2,000-point brush stroke; measured macOS debug rendering was approximately 18–22 times faster in this workload. This measures CPU rendering work, not physical Pencil-to-screen latency.
+
+## Formatted text
+
+- Bold, italic, underline and strikethrough on parts of a text box, bulleted and numbered lists and check lists, from a bar above the box while it is edited or with ⌘B, ⌘I and ⌘U. Return continues a list and ends it on an empty item. A check box is ticked with a tap, on the page and in the editor. Drawn by one builder on the page, in tiles, thumbnails, PDF and pictures; Markdown gets real lists. Checked with unit tests and a UI test on the iPad simulator, not on a device.
+- Not yet: other colors, sizes or fonts within one box, nested lists, links in the text. The host app for `swift test` on macOS edits plain text only.

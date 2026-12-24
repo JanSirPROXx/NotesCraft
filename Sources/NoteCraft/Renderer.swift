@@ -18,6 +18,7 @@ private final class DecodedImages: @unchecked Sendable {
     return cache
   }()
   func image(for key: NSString) -> CGImage? { cache.object(forKey: key) }
+  func removeAll() { cache.removeAllObjects() }
   func store(_ image: CGImage, for key: NSString) {
     cache.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
   }
@@ -28,6 +29,15 @@ private final class DecodedImages: @unchecked Sendable {
     CGColor(red: ink.red, green: ink.green, blue: ink.blue, alpha: alpha)
   }
   private static var pdfCache: [(Data, PDFDocument)] = []
+  // The documents that the last pages came from. They are the largest thing kept between pages
+  // (a scanned PDF's bitmaps are read from its data), so a memory warning gives them back first.
+  static var cachedDocumentCount: Int { pdfCache.count }
+  // Called on a memory warning: what is only kept for speed is let go, and is read again when a
+  // page needs it. Nothing a page shows changes.
+  static func releaseCaches() {
+    pdfCache.removeAll()
+    decodedImages.removeAll()
+  }
   // The page cache asks for the background PDF on every rebuild; comparing a 50 MB document
   // byte by byte each time is wasted work when it is the very same buffer.
   private static func sameBytes(_ a: Data, _ b: Data) -> Bool {
@@ -225,32 +235,14 @@ private final class DecodedImages: @unchecked Sendable {
       c.setLineWidth(0.7)
       c.stroke(rect.insetBy(dx: -4, dy: -4))
     }
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.alignment =
-      text.alignment == "center" ? .center : text.alignment == "right" ? .right : .left
     #if os(macOS)
-      let font =
-        text.fontName.flatMap { NSFont(name: $0, size: text.size) }
-        ?? NSFont.systemFont(ofSize: text.size)
-      let attributes: [NSAttributedString.Key: Any] = [
-        .font: font, .foregroundColor: NSColor(cgColor: color(text.color)) ?? .black,
-        .paragraphStyle: paragraph,
-      ]
       NSGraphicsContext.saveGraphicsState()
       NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: true)
-      (text.text as NSString).draw(in: rect, withAttributes: attributes)
+      TextBoxText.attributed(text).draw(in: rect)
       NSGraphicsContext.restoreGraphicsState()
     #else
-      let font =
-        text.fontName.flatMap { UIFont(name: $0, size: text.size) }
-        ?? UIFont.systemFont(ofSize: text.size)
       UIGraphicsPushContext(c)
-      (text.text as NSString).draw(
-        in: rect,
-        withAttributes: [
-          .font: font, .foregroundColor: UIColor(cgColor: color(text.color)),
-          .paragraphStyle: paragraph,
-        ])
+      TextBoxText.attributed(text).draw(in: rect)
       UIGraphicsPopContext()
     #endif
     c.restoreGState()
@@ -706,11 +698,12 @@ private final class DecodedImages: @unchecked Sendable {
       page, assets: package.assets, bounds: area, width: max(1, Int(area.width * scale)),
       height: max(1, Int(area.height * scale)), infinitePaper: package.notebook.kind == .whiteboard)
   }
-  nonisolated static func screenshot(_ page: Page, assets: [String: Data], bounds: Rect) throws
-    -> Data
-  {
-    let width = min(4096, max(1, Int(bounds.width * 2)))
-    let height = min(4096, max(1, Int(bounds.height * 2)))
+  // `scale` is pixels per point of the page: a picture that is shown larger asks for more.
+  nonisolated static func screenshot(
+    _ page: Page, assets: [String: Data], bounds: Rect, scale: Double = 2
+  ) throws -> Data {
+    let width = min(4096, max(1, Int(bounds.width * scale)))
+    let height = min(4096, max(1, Int(bounds.height * scale)))
     return try bitmap(page, assets: assets, bounds: bounds, width: width, height: height)
   }
   private nonisolated static func bitmap(

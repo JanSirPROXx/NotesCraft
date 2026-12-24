@@ -300,13 +300,19 @@ public struct TextBox: Codable, Equatable, Identifiable, Sendable {
   public var boxWidth: Double?
   public var rotation: Double?
   public var calculation: CalculationLink?
+  // Formatting (TextFormatting.swift). Optional: a plain box encodes as before, and an older build reads `text`.
+  public var runs: [TextRun]?
+  public var paragraphs: [TextParagraph]?
   // The sticky note this text is written on. Absent in older files.
   public var note: UUID?
   public var layoutBounds: Rect {
     let width = max(1, boxWidth ?? 280)
     let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+    // Bold text is wider, and a list leaves room for its markers.
+    let glyph = size * (runs == nil ? 0.55 : 0.6)
+    let room = paragraphs == nil ? width : max(size, width - size * 2)
     let count = lines.reduce(0.0) { total, line in
-      total + max(1, ceil(Double(line.count) * size * 0.55 / width))
+      total + max(1, ceil(Double(line.count) * glyph / room))
     }
     return Rect(x: origin.x, y: origin.y, width: width, height: max(size * 1.5, count * size * 1.5))
   }
@@ -375,6 +381,8 @@ public struct Page: Codable, Equatable, Identifiable, Sendable {
   public var backgroundPage: Int?
   public var backgroundSize: Point?
   public var bookmarked = false
+  // Optional (absent = none): links on objects of this page, see `Links.swift`.
+  public var links: [PageLink]?
   // Sticky notes on the page (`StickyNote`); nil when there are none, so older pages are unchanged.
   public var notes: [StickyNote]?
   public var dimensions: Point { backgroundSize ?? paper.dimensions }
@@ -388,6 +396,8 @@ public struct Notebook: Codable, Equatable, Sendable {
   public var title: String
   public var pages: [Page]
   public var revision: UInt64 = 0
+  // Optional (absent = no outline): the table of contents, see `Outline.swift`.
+  public var outline: [OutlineEntry]?
   // Sound recordings (docs/FORMAT.md). Optional, so a notebook without any writes the same manifest as before.
   public var recordings: [Recording]?
   public init(title: String = coreText("Untitled notebook"), pages: [Page] = [Page()]) {

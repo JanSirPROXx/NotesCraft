@@ -37,7 +37,7 @@ HOW TO TRY IT (no account, no sign-in and no demo data are needed)
 6. The Marketplace (in the library's sidebar) offers free themes, stickers and page templates; Get installs one.
 
 EXTERNAL SERVICES
-None are needed for the core function. The app has no accounts and no backend of its own, no analytics, advertising, tracking or crash reporting, no AI services and no third-party SDKs. The only network use is the Marketplace: it downloads a list and the free packs the user picks over HTTPS from a public GitHub folder, and sends no personal data (starter packs are bundled, so it also works offline). The camera is used only for "Scan documents" (Apple's on-device document scanner). Storage in iCloud Drive or another provider happens through the system's Files integration.
+None are needed for the core function. The app has no accounts and no backend of its own, no analytics, advertising, tracking or crash reporting, no AI services and no third-party SDKs. The only network use is the Marketplace: it downloads a list and the free packs the user picks over HTTPS from a public GitHub folder, and sends no personal data (starter packs are bundled, so it also works offline). The camera is used only for "Take photo" and "Scan documents" (Apple's on-device document scanner). The microphone is used only while the user records with the microphone button; the sound is kept inside the notebook on the device and is not transcribed or sent anywhere. Storage in iCloud Drive or another provider happens through the system's Files integration.
 
 REGIONS
 The app works the same in all regions. The interface is in English, German, French, Spanish and Italian and follows the iPad's language (Settings > Language to change it). Marketplace content is the same everywhere.

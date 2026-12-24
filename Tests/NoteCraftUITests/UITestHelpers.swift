@@ -57,6 +57,20 @@ extension XCTestCase {
     }
     choice.tap()
   }
+  // Opens the menu inside the ⋯ menu that holds an entry, if it is in one.
+  @MainActor func openSubmenu(_ app: XCUIApplication, for item: String) {
+    let inserting = [
+      "Import PDF", "Photo library", "Take photo", "Scan documents", "Paste ink", "Add signature", "addSignatureMenu",
+      "Manage signature",
+    ]
+    let saving = [
+      "Copy page as text", "copyPageTextMenu", "Save notebook as Markdown", "saveMarkdownMenu", "Save as template",
+    ]
+    guard let menu = inserting.contains(item) ? "Insert" : saving.contains(item) ? "Copy or save as" : nil else { return }
+    let entry = app.buttons[menu].firstMatch
+    XCTAssertTrue(entry.waitForExistence(timeout: 10), menu)
+    entry.tap()
+  }
   // Picks something in the ⋯ menu of a notebook. A tap on the button is lost while a sheet is still
   // sliding away or a cold machine stalls: the menu is then opened again.
   @MainActor func chooseMore(_ app: XCUIApplication, _ item: String) {

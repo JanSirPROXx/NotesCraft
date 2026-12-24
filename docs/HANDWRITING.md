@@ -64,7 +64,7 @@ Real scans, photos of paper and their quality have not been measured.
 
 ## Turning it into text
 
-*Convert to text* (the menu of a selection), *Copy page as text* and *Save notebook as Markdown* (the ⋯ menu) use the same
+*Convert to text* (the menu of a selection), *Copy page as text* and *Save notebook as Markdown* (⋯ ▸ *Copy or save as*) use the same
 reader. The rule stays: a word that was not read with certainty is never passed off as one that was. It is underlined in the
 sheet, in brackets in copied text and in italics in Markdown. Words are put in order by their height on the page and then
 from the left, so columns written side by side run together; the text of a PDF keeps the order of the file.

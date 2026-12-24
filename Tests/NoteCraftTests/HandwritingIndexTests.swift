@@ -285,6 +285,7 @@ private func ink(_ word: String, at y: Double = 100) -> Stroke {
 // MARK: Vision
 
 @Test func handwritingIsReadWhereItIsWritten() async throws {
+  wakePDFKit()
   var writer = HandwritingWriter(font: "BradleyHandITCTT-Bold", size: 22, strength: 0.3, seed: 3)
   writer.write("Die Werkstatt in Bern bekommt neue Maschinen", baseline: 120)
   writer.write("Laura writes the contract before Monday", baseline: 300)
@@ -310,6 +311,7 @@ private func ink(_ word: String, at y: Double = 100) -> Stroke {
 }
 
 @Test func aReadingStopsWhenItIsCancelled() async throws {
+  wakePDFKit()
   var writer = HandwritingWriter(font: "BradleyHandITCTT-Bold", size: 19, strength: 0.3)
   writer.write(Array(repeating: "Die Werkstatt in Bern bekommt neue Maschinen", count: 8).joined(separator: " "), baseline: 60)
   let strokes = writer.strokes

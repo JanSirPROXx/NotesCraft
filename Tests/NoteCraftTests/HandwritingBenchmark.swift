@@ -35,6 +35,7 @@ private let english = """
   """
 
 @Test(.enabled(if: on)) func handwritingBenchmark() async throws {
+  wakePDFKit()
   let reader = VisionHandwriting(preferred: ["de-CH", "en-CH"])
   let vocabulary = Set((german + " " + english).split(whereSeparator: \.isWhitespace).map { Handwriting.plain(String($0)) })
   let fonts = [

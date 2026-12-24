@@ -54,10 +54,12 @@ public enum HandwritingText {
   }
 
   // Markdown of one line: characters that Markdown would read as markup are escaped, and an unsure word
-  // is in italics.
+  // is in italics. The markers of typed lists become those of Markdown.
   public static func markdown(_ line: [HandwrittenWord]) -> String {
-    line.map { word in
-      word.sure ? escape(word.text) : "*" + escape(word.text) + "*"
+    let markers = ["•": "-", "☐": "- [ ]", "☑": "- [x]"]
+    return line.enumerated().map { index, word in
+      if index == 0, line.count > 1, let marker = markers[word.text] { return marker }
+      return word.sure ? escape(word.text) : "*" + escape(word.text) + "*"
     }.joined(separator: " ")
   }
   static func escape(_ text: String) -> String {
@@ -92,9 +94,11 @@ public enum HandwritingText {
       let size = box.size
       let center = Point(box.layoutBounds.x + box.layoutBounds.width / 2, box.layoutBounds.y + box.layoutBounds.height / 2)
       guard !covers.contains(where: { $0.tapeCovers(center) }) else { continue }
+      let markers = box.lineMarkers()
       for (index, text) in box.text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
-        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        var words = text.split(whereSeparator: \.isWhitespace).map(String.init)
         guard !words.isEmpty else { continue }
+        if index < markers.count, let marker = markers[index] { words.insert(marker, at: 0) }
         let top = box.origin.y + Double(index) * size * 1.5
         let line = words.enumerated().map { offset, word in
           HandwrittenWord(

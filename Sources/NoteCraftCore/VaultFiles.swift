@@ -25,8 +25,51 @@ public struct FileSnapshot: Sendable {
   public let data: Data
   public var stamp: FileStamp { FileStamp(data: data) }
 }
+extension NotebookPackage {
+  // The package beside a PDF keeps the digest of the PDF it belongs to, and while a save replaces that PDF
+  // also the digest of the one before.
+  public static let pdfDigestNames = ["source.sha256", "source.sha256.previous"]
+
+  public mutating func setPDF(_ digest: Data?, replacing previous: Data? = nil) {
+    assets[Self.pdfDigestNames[0]] = digest
+    assets[Self.pdfDigestNames[1]] = previous == digest ? nil : previous
+  }
+
+  // False when another application changed the PDF since: what the package holds is then out of date.
+  public func belongs(toPDF digest: Data) -> Bool {
+    Self.pdfDigestNames.contains { assets[$0] == digest }
+  }
+
+  // The app ended after the package was written and before its PDF was.
+  public func isNewer(thanPDF digest: Data) -> Bool {
+    belongs(toPDF: digest) && assets[Self.pdfDigestNames[0]] != digest
+  }
+}
+extension Notebook {
+  // Whether anything was put on its pages.
+  public var holdsSomething: Bool {
+    recordings?.isEmpty == false || outline?.isEmpty == false
+      || pages.contains {
+        !$0.strokes.isEmpty || !$0.texts.isEmpty || !$0.images.isEmpty || $0.notes?.isEmpty == false
+      }
+  }
+}
 public actor VaultFiles {
   public init() {}
+  // Moves a package to a name that is free.
+  public func setAside(_ package: URL, as url: URL) throws {
+    var error: NSError?
+    var result: Result<Void, Error>?
+    NSFileCoordinator().coordinate(
+      writingItemAt: package, options: .forMoving, writingItemAt: url, options: [], error: &error
+    ) { from, to in
+      result = Result { try FileManager.default.moveItem(at: from, to: to) }
+    }
+    if let error { throw error }
+    guard let result else { throw PackageError.invalidPackage }
+    try result.get()
+  }
+  public func stamp(of data: Data) -> FileStamp { FileStamp(data: data) }
   private struct Header: Decodable {
     struct Summary: Decodable {
       var title: String

@@ -146,6 +146,14 @@ Rules that hold the feature together:
 - Text out of it: `HandwritingConvert.swift` (a selection), `HandwritingTranscript.swift` (copy a page, Markdown of a notebook), Core `HandwritingText.swift` (reading order, size of the text box, Markdown).
 - UI tests: `--ui-test-handwriting=<words>` gives the reading; Vision is not run.
 
+## Text formatting
+
+Core `TextFormatting.swift`: a text box keeps its plain `text` and adds optional `runs` (bold, italic, underline, strikethrough) and `paragraphs` (bullet, number, check box open or ticked). A plain box encodes exactly as before (docs/FORMAT.md). While formatting is kept, the text only changes through `type(_:over:)` (typing and pasting: the look of what is replaced or stands before it, lists continue) or `changeText(to:)` (a change made by something that only knows plain text: the differing stretch is replaced, on whole characters). `anyChangeKeepsTextAndFormattingTogether` checks both with random edits.
+
+- `TextBoxText.swift` builds the styled text for the page, tiles, thumbnails, PDF and the editor. Markers of lists are never part of `text`: on the page they are put in front of the line, in the editor (`markers: false`) the line is only indented and `RichTextView` shows the markers as views beside it. `CheckBoxTaps.swift` lays the box out in the same way to find the check box under a tap.
+- `RichTextField.swift` is the editor on the page (UIKit). `UITextView(usingTextLayoutManager:)` does not run the initial values of a Swift subclass, so the view puts its TextKit 1 stack together itself. Attributes are painted after each change and never while a character is being composed.
+- In an annotated PDF a formatted box is drawn on the page, like a turned one: a text annotation has one font and no lists.
+
 ## Search of the library
 
 `LibraryIndex` (app) keeps the text of every document of the storage folder in `LibraryTextStore` (Core `LibraryText.swift`: an actor, one file per document with the text and the same text folded for comparing). `LibraryListing.swift` lists the folder and reads a notebook's typed text without decoding its ink; `LibraryReader` adds the text of PDFs. `VaultController.search(library:)` puts it together with the hits in the handwriting (`LibraryHit.merged`), `LibraryHits.swift` shows them.
@@ -190,6 +198,35 @@ Rules that hold the feature together:
 - The highlighter goes through `InkSmoother` like the pen (`InkTool.isSteadied`), and is drawn as one path of midpoint curves (`PageRenderer.smoothedPath`) under its transparency layer, so an overlap inside one stroke is not darker.
 - `PenTip.varyWithSpeed` (nil by default, false for a steady fountain pen) is stored in the fountain stroke's `tip`; `FountainInk` reads it, so live GPU ink, CoreGraphics and PDF export all follow it.
 
+## Outline, links, open quickly and addresses
+
+- The outline is the optional `outline` key of the notebook, the links the optional `links` key of a page (`docs/FORMAT.md`).
+  Both are decoded one element at a time (`LenientDecoding.swift`): an unknown or damaged element is dropped alone.
+  Rules for moving, duplicating and deleting pages live in `Outline.swift`, `Links.swift`
+  (`Notebook.insertPageCopy`, `keepOutlineAndLinksConsistent(editedPage:)`); the consistency pass runs after every edit,
+  so anything that removes a page is covered. Keep it cheap: anchors are pruned only on the edited page, and only
+  page ids and link targets are looked at elsewhere. Do not add per-stroke work to it.
+- A link is anchored to object ids; its marker geometry is computed once per page and notebook revision
+  (`LinkRectCache`) and only moved by zoom and scroll. A link without a living anchor is removed.
+- Documents are found by the notebook `id` first and the last known path second (`QuickFind.resolve`); a path read from a
+  file is always run through `NotescraftAddress.contained`, so it cannot lead out of the storage folder.
+- Open Quickly and the index are in `QuickFind.swift` (core, pure, tested) and `OpenQuickly.swift`. Ranking runs off the
+  main actor for every change of the query.
+- `notescraft://` addresses are parsed by `NotescraftAddress` and are untrusted. They open only in the window in front
+  (`AddressLinks.open`), wait for unlocking while the app is locked, and never import a file.
+- Texts for all of this are in the block "Outline, links, open quickly and addresses" in `scripts/l10n/translations.txt`.
+## Study
+
+Every strip of tape is a card (`Study/`, Core): the question is what it covers, the answer is the same picture with that strip peeled back. Pieces: Core `Study/SpacedRepetition.swift` (SM-2 with our spread for the first answers, due at 04:00 local time for intervals of a day or more), `Study/StudyCards.swift` (`StudyCard`, `StudyRecord`, `StudyDeck`), `Study/StudySitting.swift` (the order of one sitting; Again comes back in it), `Study/StudyStore.swift` (an actor, one file per record in the app's container); the app has `StudySession.swift` (the model, pictures made off the main actor by `PageRenderer.screenshot`, `StudyIndex` for the library's counts) and `StudyViews.swift`.
+
+Rules that hold the feature together:
+- The record is never in the notebook: an answer changes only the record, so it does not autosave, is not in undo, and an older build does not see it. Records are found by path first (`StudyStore.resolve`): a copy made in the Files app keeps the notebook id, so the id only takes over a record of a document that is gone from its path.
+- A card is a strip, identified by its stroke id: moving, recolouring or resizing a strip keeps the card. Peeling a strip by hand is not an answer. Cramming ("Study everything anyway") does not change the schedule.
+- Saves of answers run one after the other, so the newest record is written last; a failed save is shown in the sheet.
+- Interval rules: the paper's SM-2 easiness update, but a wrong answer leaves the easiness alone. Hard, Good and Easy are spread by us from the second answer on (`SpacedRepetition.days`), so the three buttons differ.
+- Library badges come from the records only (`StudyStore.dueCounts`, off the main actor), so no notebook is opened to count. A notebook that has tape but was never studied has no record and shows no badge yet.
+- UI tests: `--ui-test-study` seeds two pages with ink above a strip; `StudyUITests` studies both cards and reads the summary.
+
 ## Localization
 
 English, German, French, Spanish and Italian; the iPad's language by default, Settings ▸ Language to override (`LanguageStore`, applied at once). Every text a person reads is in `Sources/NoteCraft/Localizable.xcstrings`, written from `scripts/l10n/translations.txt` by `scripts/l10n.py`; the full guide is docs/LOCALIZATION.md. Rules to keep when writing UI code:
@@ -202,6 +239,11 @@ English, German, French, Spanish and Italian; the iPad's language by default, Se
 ## Documents, tabs and file picking
 
 Open documents are closed from the ✕ on their tab (`closeTab`, id `closeTab`) and from the ✕ in the library's open-documents list (`closeOpenDocument`); closing saves first. Files are picked with `FilePicker` (a UIKit `UIDocumentPickerViewController`), not `.fileImporter`: a SwiftUI importer attached under another presentation (the library's sheets, a menu) is silently dropped, which is how "Import PDF" in the ⋯ menu once did nothing. Only macOS keeps `.fileImporter`.
+
+## Memory
+
+- A memory warning (`MemoryPressure`, App.swift) calls `PageRenderer.releaseCaches()`: the PDF documents kept for the pages and the decoded photos are let go, and read again when a page is drawn. Something new that keeps data between pages (a static cache, a document, a bitmap) goes into that function, or it stays in memory under pressure.
+- Autosave writes `manifest.json` in pieces (`ManifestStream`, Core): the header and the tail are encoded from the notebook without its pages, each page that is equal to the one the last save wrote (`PackageStore` remembers the pages and where they lie in the file, `pageMemory`) is copied from the old file, and only changed or new pages are encoded. Whatever does not fit (no memory, the file was replaced or changed size, a range that is not one object) is encoded whole. The new manifest is complete in a temporary file before anything in the package is touched, then the pictures are written, then it is renamed over the old one; if the pieces cannot be made, `manifestData()` is written as before. Closed notebooks and memory warnings let the remembered pages go (`releasePages`). The bytes are always those of `manifestData()`; `ManifestStreamTests` checks that after random edits, external writes and a truncated file. The first save after a document is read encodes every page (reading does not record where the pages lie). Measured with `autosaveCostBeforeAndAfter` (`NOTECRAFT_COST_BENCHMARK=1`, 40 full pages): full encode 574 ms CPU and 72 MB; autosave after one stroke 42 ms CPU and 1.8 MB encoded.
 
 ## Platforms: iPad, iPhone, Mac
 

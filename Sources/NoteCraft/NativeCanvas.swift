@@ -17,7 +17,7 @@ import SwiftUI
   var onViewportChange: ((ViewTransform) -> Void)? = nil
   var onTranslateSelection: ((Point) -> Void)? = nil
   var onTransformSelection: ((SelectionTransform) -> Void)? = nil
-  var onSelectionMenu: (() -> Void)? = nil
+  var onSelectionMenu: ((Point) -> Void)? = nil
   // A long finger press on empty paper (document point), e.g. to offer "Paste" there.
   // True when the owner showed something for the hold (the paste bar); only then does a finger that
   // was inking give up its stroke.
@@ -2637,7 +2637,7 @@ extension DrawingView {
           configuration.onTranslateSelection?(transform.translation)
         }
       } else if !input.grabbedText {
-        configuration.onSelectionMenu?()
+        configuration.onSelectionMenu?(first.point)
       }
       resetInput()
       return

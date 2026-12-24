@@ -48,6 +48,8 @@ part of the notebook, so sharing a notebook does not share them, they are left o
 iPad they are encrypted while the device is locked. They go away when you move the document to the trash or it is
 no longer in your folder. **Settings, Find handwriting** switches the reading off and deletes everything that was read.
 
+**Study progress.** The study of tape cards keeps, for each notebook you have studied on this device, which cards were answered and when they are due. It is kept in the app's own storage on your device, outside the folder you chose, not in the notebook, so sharing a notebook does not share it. It is included in device backups, because it is your progress and cannot be made again. Deleting the notebook does not delete it; it is only ever read and written by the app.
+
 **Recovery copies.** If saving a document fails, or the app leaves the screen with a document that is not
 saved, NotesCraft keeps a copy of that document in the app's own storage on your device, outside the folder
 you chose. The copy is offered to you again when you open the app; you can restore it as a new document or
@@ -70,6 +72,10 @@ data. The app lock hides the notes on the screen; it does not encrypt them.
 Marketplace on or off, its address, whether export is offered, the app lock, and whether sound can be recorded. The device gives these
 values to NotesCraft, which reads them on the device and does not send them anywhere. See docs/ENTERPRISE.md.
 
+**Outline and links.** The outline, the links on your pages and the notebook they point to are stored in the notebook
+file, in your folder, like the rest of the page. The index behind Open Quickly lives in memory while its sheet is open
+and is never written to disk. Addresses (`notescraft://`) are made and read on this device; the app sends nothing. A web
+link opens in your browser when you follow it, and nothing is fetched by the app itself.
 Sticky notes are part of the notebook file, like the ink and typed text on the page. They are not sent anywhere and nothing about them is kept outside the document.
 
 ## Marketplace

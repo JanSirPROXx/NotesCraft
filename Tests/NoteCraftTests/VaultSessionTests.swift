@@ -282,6 +282,77 @@ import Testing
   #expect(FileManager.default.fileExists(atPath: sidecar.path))
 }
 
+// The app ends after the package beside a PDF is written and before the PDF is.
+@MainActor @Test func aSaveOfAPDFThatIsCutOffKeepsWhatWasWritten() async throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let url = root.appendingPathComponent("Script.pdf")
+  try PageRenderer.export(NotebookPackage(notebook: Notebook(title: "Script"))).write(to: url)
+  func controller() throws -> VaultController {
+    VaultController(preferences: try #require(UserDefaults(suiteName: UUID().uuidString)))
+  }
+  func write(_ text: String, in vault: VaultController) async throws {
+    let session = try #require(vault.active)
+    session.document.package.notebook.pages[0].texts.append(TextBox(origin: Point(40, 40), text: text))
+    session.document.package.notebook.revision += 1
+    vault.changed(session)
+    session.saveTask?.cancel()
+    await vault.save(session)
+    #expect(!session.dirty)
+  }
+  let vault = try controller()
+  await vault.choose(root)
+  await vault.open(try #require(vault.entries.first { $0.kind == .pdf }))
+  try await write("first", in: vault)
+  let before = try Data(contentsOf: url)
+  try await write("second", in: vault)
+  let after = try Data(contentsOf: url)
+  #expect(before != after)
+  try before.write(to: url)
+
+  let reopened = try controller()
+  await reopened.choose(root)
+  await reopened.open(try #require(reopened.entries.first { $0.kind == .pdf }))
+  let session = try #require(reopened.active)
+  #expect(session.document.package.notebook.pages[0].texts.map(\.text) == ["first", "second"])
+  #expect(session.dirty, "the PDF is written again")
+  session.saveTask?.cancel()
+  await reopened.save(session)
+  #expect(!session.dirty)
+  #expect(try Data(contentsOf: url) != before)
+
+  // Changed by another application: the package belongs to neither PDF, and the PDF counts.
+  try PageRenderer.export(NotebookPackage(notebook: Notebook(title: "Other", pages: [Page(), Page()]))).write(to: url)
+  let third = try controller()
+  await third.choose(root)
+  await third.open(try #require(third.entries.first { $0.kind == .pdf }))
+  #expect(third.active?.document.package.notebook.pages.count == 2)
+  #expect(third.active?.document.package.notebook.pages[0].texts.isEmpty == true)
+
+  // Looking at it changes nothing; the first thing written keeps the earlier notes as a notebook beside the PDF.
+  await third.refresh()
+  #expect(third.entries.count == 1 && third.error == nil)
+  try await write("new", in: third)
+  await third.refresh()
+  #expect(third.entries.count == 2)
+  let kept = try #require(third.entries.first { $0.kind == .notebook })
+  #expect(kept.title.hasPrefix("Script ("))
+  #expect(third.error?.contains(kept.title) == true)
+  let earlier = try await third.packages.read(from: kept.url)
+  #expect(earlier.notebook.pages[0].texts.map(\.text) == ["first", "second"])
+  #expect(earlier.assets.keys.allSatisfy { !$0.hasPrefix("source.sha256") })
+  third.error = nil
+  try await write("newer", in: third)
+  await third.refresh()
+  #expect(third.entries.count == 2 && third.error == nil, "once")
+
+  let fourth = try controller()
+  await fourth.choose(root)
+  await fourth.open(try #require(fourth.entries.first { $0.kind == .pdf }))
+  #expect(fourth.active?.document.package.notebook.pages[0].texts.map(\.text) == ["new", "newer"])
+}
+
 @MainActor @Test func storageListRestoresLastFolderAndDocumentPositions() async throws {
   let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   let zhaw = temporary.appendingPathComponent("ZHAW")

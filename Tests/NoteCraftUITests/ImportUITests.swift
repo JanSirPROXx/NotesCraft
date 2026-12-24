@@ -13,6 +13,7 @@ final class ImportUITests: XCTestCase {
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
     app.buttons["More"].tap()
+    openSubmenu(app, for: "Import PDF")
     XCTAssertTrue(app.buttons["Import PDF"].waitForExistence(timeout: 5))
     app.buttons["Import PDF"].tap()
     let picker = app.cells["DOC.sidebar.item.On My iPad"]

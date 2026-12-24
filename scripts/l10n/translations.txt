@@ -639,6 +639,22 @@ No notebooks in this storage folder. ‖ Keine Notizbücher in diesem Speicheror
 Select all ‖ Alle auswählen ‖ Tout sélectionner ‖ Seleccionar todo ‖ Seleziona tutto
 Select none ‖ Nichts auswählen ‖ Ne rien sélectionner ‖ No seleccionar nada ‖ Deseleziona tutto
 Makes one file of the pen strokes in the documents you choose, to train the reading of handwriting. Titles, typed text, pictures and PDF pages are left out. Whoever gets the file can read what you wrote by hand, signatures too, so choose only what you want to give away. Nothing is sent until you share it. ‖ Macht aus den Stiftstrichen der gewählten Dokumente eine Datei, mit der sich das Lesen von Handschrift trainieren lässt. Titel, getippter Text, Bilder und PDF-Seiten bleiben draußen. Wer die Datei bekommt, kann lesen, was du von Hand geschrieben hast, auch Unterschriften: Wähle nur, was du weitergeben willst. Nichts wird gesendet, bevor du es teilst. ‖ Crée un fichier avec les traits de stylo des documents choisis, pour entraîner la lecture de l’écriture manuscrite. Les titres, le texte tapé, les images et les pages PDF n’y figurent pas. Quiconque reçoit le fichier peut lire ce que vous avez écrit à la main, signatures comprises : ne choisissez que ce que vous voulez transmettre. Rien n’est envoyé avant que vous le partagiez. ‖ Crea un archivo con los trazos de los documentos que elijas, para entrenar la lectura de escritura a mano. Los títulos, el texto tecleado, las imágenes y las páginas PDF quedan fuera. Quien reciba el archivo puede leer lo que escribiste a mano, también las firmas: elige solo lo que quieras entregar. No se envía nada hasta que lo compartas. ‖ Crea un file con i tratti di penna dei documenti scelti, per addestrare la lettura della scrittura a mano. Titoli, testo digitato, immagini e pagine PDF restano esclusi. Chi riceve il file può leggere ciò che hai scritto a mano, firme comprese: scegli solo ciò che vuoi cedere. Nulla viene inviato finché non lo condividi.
+# Study (spaced repetition of the tape strips)
+Nothing to study yet ‖ Noch nichts zum Lernen ‖ Rien à réviser pour l’instant ‖ Todavía no hay nada que estudiar ‖ Non c’è ancora nulla da studiare
+Cover something with the tape tool and it becomes a card: the question is what the tape hides. ‖ Decke etwas mit dem Klebeband ab, dann wird es zu einer Karte: Die Frage ist, was das Band verbirgt. ‖ Couvrez quelque chose avec le ruban : il devient une carte, et la question est ce que le ruban cache. ‖ Cubre algo con la cinta y se convierte en una tarjeta: la pregunta es lo que la cinta oculta. ‖ Copri qualcosa con il nastro e diventa una scheda: la domanda è ciò che il nastro nasconde.
+Nothing is due now ‖ Im Moment ist nichts fällig ‖ Rien n’est à revoir maintenant ‖ Ahora mismo no toca nada ‖ Per ora non c’è nulla da ripassare
+Every card comes back when it is due. You can go through all of them anyway. ‖ Jede Karte kommt wieder, wenn sie fällig ist. Du kannst trotzdem alle durchgehen. ‖ Chaque carte revient à son échéance. Vous pouvez tout de même toutes les parcourir. ‖ Cada tarjeta vuelve cuando toca. Aun así puedes repasarlas todas. ‖ Ogni scheda torna quando è il momento. Puoi comunque ripassarle tutte.
+Study everything anyway ‖ Trotzdem alles durchgehen ‖ Tout parcourir quand même ‖ Repasar todo igualmente ‖ Ripassa tutto comunque
+The answer ‖ Die Antwort ‖ La réponse ‖ La respuesta ‖ La risposta
+The question. Tap to show the answer. ‖ Die Frage. Tippe, um die Antwort zu zeigen. ‖ La question. Touchez pour afficher la réponse. ‖ La pregunta. Toca para ver la respuesta. ‖ La domanda. Tocca per mostrare la risposta.
+Couldn’t draw this card. ‖ Diese Karte konnte nicht gezeichnet werden. ‖ Cette carte n’a pas pu être dessinée. ‖ No se ha podido dibujar esta tarjeta. ‖ Non è stato possibile disegnare questa scheda.
+Show answer ‖ Antwort zeigen ‖ Afficher la réponse ‖ Mostrar respuesta ‖ Mostra la risposta
+Next ‖ Weiter ‖ Suivant ‖ Siguiente ‖ Avanti
+Again ‖ Nochmal ‖ Encore ‖ Otra vez ‖ Ancora
+Hard ‖ Schwer ‖ Difficile ‖ Difícil ‖ Difficile
+Good ‖ Gut ‖ Bien ‖ Bien ‖ Bene
+Easy ‖ Leicht ‖ Facile ‖ Fácil ‖ Facile
+Well done. You went through %lld cards. ‖ Gut gemacht. Du hast %lld Karten durchgesehen. ‖ Bravo. Vous avez parcouru %lld cartes. ‖ Muy bien. Has repasado %lld tarjetas. ‖ Ben fatto. Hai ripassato %lld schede.
 # Recordings: sound recorded with the notes (RecordingController, RecordingViews, RecordingPlayer)
 Recording is turned off by your organization. ‖ Aufnahmen sind von deiner Organisation ausgeschaltet. ‖ Votre organisation a désactivé les enregistrements. ‖ Tu organización ha desactivado las grabaciones. ‖ La tua organizzazione ha disattivato le registrazioni.
 Save the notebook before recording in it. ‖ Speichere das Notizbuch, bevor du darin aufnimmst. ‖ Enregistrez le carnet avant d’y enregistrer. ‖ Guarda el cuaderno antes de grabar en él. ‖ Salva il quaderno prima di registrare al suo interno.
@@ -707,6 +723,42 @@ A light on the paper. It is never saved, never written into the page and never e
 Ruler ‖ Lineal ‖ Règle ‖ Regla ‖ Righello
 On ‖ An ‖ Activée ‖ Activada ‖ Attiva
 Thickness by speed ‖ Stärke nach Tempo ‖ Épaisseur selon la vitesse ‖ Grosor según la velocidad ‖ Spessore secondo la velocità
+
+# Outline, links, open quickly and addresses
+Add page to outline ‖ Seite zum Inhalt hinzufügen ‖ Ajouter la page à la table des matières ‖ Añadir página al índice ‖ Aggiungi pagina all’indice
+Remove from outline ‖ Aus dem Inhalt entfernen ‖ Retirer de la table des matières ‖ Quitar del índice ‖ Rimuovi dall’indice
+Outline ‖ Inhalt ‖ Plan ‖ Índice ‖ Indice
+Add a page to the outline from the page's menu. ‖ Füge über das Menü einer Seite eine Seite zum Inhalt hinzu. ‖ Ajoutez une page à la table des matières depuis le menu de la page. ‖ Añade una página al índice desde el menú de la página. ‖ Aggiungi una pagina all’indice dal menu della pagina.
+Rename entry ‖ Eintrag umbenennen ‖ Renommer l’entrée ‖ Renombrar entrada ‖ Rinomina voce
+Move up ‖ Nach oben ‖ Monter ‖ Subir ‖ Sposta su
+Move down ‖ Nach unten ‖ Descendre ‖ Bajar ‖ Sposta giù
+Indent ‖ Einrücken ‖ Augmenter le retrait ‖ Sangrar ‖ Aumenta rientro
+Outdent ‖ Ausrücken ‖ Diminuer le retrait ‖ Quitar sangría ‖ Riduci rientro
+Open Quickly ‖ Schnell öffnen ‖ Ouverture rapide ‖ Abrir rápidamente ‖ Apri rapidamente
+Open quickly ‖ Schnell öffnen ‖ Ouverture rapide ‖ Abrir rápidamente ‖ Apri rapidamente
+Looking through the storage folder… ‖ Der Speicherordner wird durchsucht … ‖ Recherche dans le dossier de stockage… ‖ Buscando en la carpeta de almacenamiento… ‖ Ricerca nella cartella di archiviazione…
+No document matches. ‖ Kein Dokument passt. ‖ Aucun document ne correspond. ‖ Ningún documento coincide. ‖ Nessun documento corrisponde.
+Link ‖ Link ‖ Lien ‖ Enlace ‖ Collegamento
+Link to ‖ Verknüpfen mit ‖ Lier à ‖ Enlazar con ‖ Collega a
+Web ‖ Web ‖ Web ‖ Web ‖ Web
+A page of this notebook. ‖ Eine Seite dieses Notizbuchs. ‖ Une page de ce carnet. ‖ Una página de este cuaderno. ‖ Una pagina di questo quaderno.
+A notebook of the storage folder. It is found again after a rename or a move. ‖ Ein Notizbuch aus dem Speicherordner. Es wird nach einer Umbenennung oder einem Verschieben wiedergefunden. ‖ Un carnet du dossier de stockage. Il est retrouvé après un renommage ou un déplacement. ‖ Un cuaderno de la carpeta de almacenamiento. Se vuelve a encontrar tras renombrarlo o moverlo. ‖ Un quaderno della cartella di archiviazione. Viene ritrovato dopo una rinomina o uno spostamento.
+Page number (optional) ‖ Seitenzahl (optional) ‖ Numéro de page (facultatif) ‖ Número de página (opcional) ‖ Numero di pagina (facoltativo)
+%lld pages ‖ %lld Seiten ‖ %lld pages ‖ %lld páginas ‖ %lld pagine
+Save link ‖ Link speichern ‖ Enregistrer le lien ‖ Guardar enlace ‖ Salva collegamento
+Remove link ‖ Link entfernen ‖ Supprimer le lien ‖ Quitar enlace ‖ Rimuovi collegamento
+Follow link ‖ Link öffnen ‖ Suivre le lien ‖ Seguir enlace ‖ Segui collegamento
+Back ‖ Zurück ‖ Retour ‖ Atrás ‖ Indietro
+This link goes to a page that is not in this notebook anymore. ‖ Dieser Link führt zu einer Seite, die es in diesem Notizbuch nicht mehr gibt. ‖ Ce lien mène à une page qui n’est plus dans ce carnet. ‖ Este enlace lleva a una página que ya no está en este cuaderno. ‖ Questo collegamento porta a una pagina che non c’è più in questo quaderno.
+The linked document is not in the storage folder anymore. ‖ Das verlinkte Dokument ist nicht mehr im Speicherordner. ‖ Le document lié ne se trouve plus dans le dossier de stockage. ‖ El documento enlazado ya no está en la carpeta de almacenamiento. ‖ Il documento collegato non si trova più nella cartella di archiviazione.
+This link points to a notebook that is not in the storage folder. ‖ Dieser Link zeigt auf ein Notizbuch, das nicht im Speicherordner liegt. ‖ Ce lien pointe vers un carnet qui ne se trouve pas dans le dossier de stockage. ‖ Este enlace apunta a un cuaderno que no está en la carpeta de almacenamiento. ‖ Questo collegamento punta a un quaderno che non si trova nella cartella di archiviazione.
+Copy link to this page ‖ Link zu dieser Seite kopieren ‖ Copier le lien vers cette page ‖ Copiar enlace a esta página ‖ Copia il collegamento a questa pagina
+%lld left ‖ Noch %lld ‖ %lld restantes ‖ %lld restantes ‖ %lld rimaste
+Couldn’t save this answer. Your progress may not be kept. ‖ Diese Antwort konnte nicht gespeichert werden. Dein Fortschritt geht unter Umständen verloren. ‖ Cette réponse n’a pas pu être enregistrée. Votre progression risque de ne pas être conservée. ‖ No se ha podido guardar esta respuesta. Es posible que tu progreso no se conserve. ‖ Non è stato possibile salvare questa risposta. I tuoi progressi potrebbero non essere conservati.
+%lld to study ‖ %lld zum Lernen ‖ %lld à revoir ‖ %lld por repasar ‖ %lld da ripassare
+%lld cards to study ‖ %lld Karten zum Lernen ‖ %lld cartes à revoir ‖ %lld tarjetas por repasar ‖ %lld schede da ripassare
+
+The next card comes back %@. ‖ Die nächste Karte kommt %@ wieder. ‖ La prochaine carte revient %@. ‖ La siguiente tarjeta vuelve %@. ‖ La prossima scheda torna %@.
 # Recordings, playback over the page (PlaybackViews, RecordingViews, Workspace)
 A recording is already running in another window. Stop it first. ‖ In einem anderen Fenster läuft schon eine Aufnahme. Beende sie zuerst. ‖ Un enregistrement est déjà en cours dans une autre fenêtre. Arrêtez-le d’abord. ‖ Ya hay una grabación en otra ventana. Detenla primero. ‖ C’è già una registrazione in un’altra finestra. Interrompila prima.
 The recording could not be saved ‖ Die Aufnahme konnte nicht gespeichert werden ‖ L’enregistrement n’a pas pu être enregistré ‖ No se pudo guardar la grabación ‖ La registrazione non è stata salvata
@@ -761,3 +813,17 @@ Crop top edge ‖ Obere Kante zuschneiden ‖ Recadrer le bord supérieur ‖ Re
 Crop bottom edge ‖ Untere Kante zuschneiden ‖ Recadrer le bord inférieur ‖ Recortar el borde inferior ‖ Ritaglia il bordo inferiore
 Crop corner ‖ Ecke zuschneiden ‖ Recadrer le coin ‖ Recortar la esquina ‖ Ritaglia l’angolo
 This picture could not be opened. ‖ Dieses Bild konnte nicht geöffnet werden. ‖ Cette image n’a pas pu être ouverte. ‖ No se pudo abrir esta imagen. ‖ Impossibile aprire questa immagine.
+https:// ‖ https:// ‖ https:// ‖ https:// ‖ https://
+
+# Formatted text in text boxes (format bar of the inline editor)
+Bold ‖ Fett ‖ Gras ‖ Negrita ‖ Grassetto
+Italic ‖ Kursiv ‖ Italique ‖ Cursiva ‖ Corsivo
+Underline ‖ Unterstreichen ‖ Souligné ‖ Subrayado ‖ Sottolineato
+Strikethrough ‖ Durchgestrichen ‖ Barré ‖ Tachado ‖ Barrato
+Bullet list ‖ Aufzählung ‖ Liste à puces ‖ Lista con viñetas ‖ Elenco puntato
+Numbered list ‖ Nummerierte Liste ‖ Liste numérotée ‖ Lista numerada ‖ Elenco numerato
+Check list ‖ Checkliste ‖ Liste à cocher ‖ Lista de verificación ‖ Elenco di controllo
+Check box ‖ Kästchen ‖ Case à cocher ‖ Casilla ‖ Casella
+%@ (earlier notes) ‖ %@ (frühere Notizen) ‖ %@ (notes précédentes) ‖ %@ (notas anteriores) ‖ %@ (note precedenti)
+Another app changed “%@”. What you had written on it before is kept in “%@”. ‖ Eine andere App hat „%@“ geändert. Was du vorher darauf geschrieben hast, liegt in „%@“. ‖ Une autre app a modifié « %@ ». Ce que vous y aviez écrit avant se trouve dans « %@ ». ‖ Otra app ha cambiado «%@». Lo que habías escrito antes está en «%@». ‖ Un’altra app ha modificato «%@». Quello che ci avevi scritto prima è in «%@».
+Copy or save as ‖ Kopieren oder sichern als ‖ Copier ou enregistrer sous ‖ Copiar o guardar como ‖ Copia o salva come

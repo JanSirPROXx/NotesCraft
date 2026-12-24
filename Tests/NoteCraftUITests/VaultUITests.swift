@@ -728,9 +728,10 @@ final class VaultUITests: XCTestCase {
     app.buttons["Create"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["drawingCanvas"].firstMatch.waitForExistence(timeout: 10))
 
-    // The menu keeps actions on the document and one way into Settings.
+    // The menu keeps actions on the document and one way into Settings, short enough to see all of it.
     app.buttons["More"].tap()
     XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+    capture(app, name: "Document menu")
     XCTAssertFalse(app.descendants(matching: .any)["Draw and hold for shapes"].firstMatch.exists)
     XCTAssertFalse(app.descendants(matching: .any)["Apple Pencil only"].firstMatch.exists)
     app.buttons["Settings"].tap()

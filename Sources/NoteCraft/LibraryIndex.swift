@@ -202,8 +202,9 @@ enum LibraryReader {
       // The editable file beside it, when it belongs to the PDF as it is now: it has what was typed, the strips of
       // tape and the ids of the pages.
       let side = LibraryListing.sidecar(of: document.url)
-      if let stamp = read(side.appendingPathComponent("assets/source.sha256")), let pdf = read(document.url),
-        Data(SHA256.hash(data: pdf)) == stamp, var text = notebook(at: side, pen: pen)
+      let stamps = NotebookPackage.pdfDigestNames.compactMap { read(side.appendingPathComponent("assets/" + $0)) }
+      if !stamps.isEmpty, let pdf = read(document.url), stamps.contains(Data(SHA256.hash(data: pdf))),
+        var text = notebook(at: side, pen: pen)
       {
         text.title = name
         return text

@@ -44,14 +44,18 @@ public struct NotebookPackage: Sendable {
   // Checks the package is writable at all, then encodes `manifest.json`. Throws before anything
   // has been touched on disk.
   func manifestData() throws -> Data {
+    try validateForWriting()
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    return try encoder.encode(Manifest(version: 1, notebook: notebook))
+  }
+  // What must hold before anything is written: the checks of `manifestData()`, without encoding.
+  func validateForWriting() throws {
     guard !notebook.pages.isEmpty else { throw PackageError.invalidPackage }
     for name in assets.keys {
       guard Self.validName(name) else { throw PackageError.invalidAsset(name) }
     }
     try validateAssets()
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys]
-    return try encoder.encode(Manifest(version: 1, notebook: notebook))
   }
   public init(fileWrapper: FileWrapper) throws {
     guard let files = fileWrapper.fileWrappers,
@@ -159,17 +163,32 @@ public actor PackageStore {
   // would also have iCloud upload that PDF again). Bounded: a few packages are open at a time.
   private var known: [String: [String: Data]] = [:]
   private var knownOrder: [String] = []
+  // Where the pages sit in the manifest on disk, per package (see ManifestStream). Dropped with `known`.
+  private var pageMemory: [String: ManifestStream.Memory] = [:]
+  // How many pages the last save encoded (the rest were copied from the manifest on disk).
+  public private(set) var lastPagesEncoded = 0
 
   private func remember(_ assets: [String: Data], at url: URL) {
     let key = url.standardizedFileURL.path
     known[key] = assets
     knownOrder.removeAll { $0 == key }
     knownOrder.append(key)
-    while knownOrder.count > 4 { known[knownOrder.removeFirst()] = nil }
+    while knownOrder.count > 4 {
+      let dropped = knownOrder.removeFirst()
+      known[dropped] = nil
+      pageMemory[dropped] = nil
+    }
+  }
+  // Lets go of the pages of packages that are not open any more (all of them when memory runs short). The next save
+  // of one of them encodes all its pages.
+  public func releasePages(keeping open: [URL] = []) {
+    let keys = Set(open.map(\.standardizedFileURL.path))
+    pageMemory = pageMemory.filter { keys.contains($0.key) }
   }
   private func forget(_ url: URL) {
     let key = url.standardizedFileURL.path
     known[key] = nil
+    pageMemory[key] = nil
     knownOrder.removeAll { $0 == key }
   }
 
@@ -210,14 +229,18 @@ public actor PackageStore {
     _ package: NotebookPackage, to url: URL, expectedRevision: UInt64? = nil,
     createOnly: Bool = false
   ) throws {
-    let manifest = try package.manifestData()
+    try package.validateForWriting()
     let scoped = url.startAccessingSecurityScopedResource()
     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
     let exists = FileManager.default.fileExists(atPath: url.path)
     var coordinationError: NSError?
     var result: Result<Void, Error>?
     var written: [String: Data]?
-    let previous = known[url.standardizedFileURL.path] ?? [:]
+    var writtenPages: ManifestStream.Memory?
+    var encodedPages = package.notebook.pages.count
+    let key = url.standardizedFileURL.path
+    let previous = known[key] ?? [:]
+    let memory = pageMemory[key]
     NSFileCoordinator().coordinate(
       writingItemAt: url, options: exists && !createOnly ? .forMerging : .forReplacing,
       error: &coordinationError
@@ -232,8 +255,11 @@ public actor PackageStore {
         }
         let manifestFile = coordinatedURL.appendingPathComponent("manifest.json")
         if present, FileManager.default.fileExists(atPath: manifestFile.path) {
-          written = try Self.update(
-            coordinatedURL, manifest: manifest, assets: package.assets, previous: previous)
+          let result = try Self.update(
+            coordinatedURL, document: package, memory: memory, previous: previous)
+          written = result.assets
+          writtenPages = result.memory
+          encodedPages = result.encoded
         } else {
           try package.fileWrapper().write(
             to: coordinatedURL, options: .atomic, originalContentsURL: nil)
@@ -248,7 +274,9 @@ public actor PackageStore {
     guard let result else { throw PackageError.invalidPackage }
     do {
       try result.get()
+      lastPagesEncoded = encodedPages
       if let written { remember(written, at: url) }
+      pageMemory[key] = writtenPages
     } catch {
       // What is on disk is no longer what was remembered.
       forget(url)
@@ -260,9 +288,18 @@ public actor PackageStore {
   // replace, so a crash leaves the old, consistent notebook), then removes what is no longer
   // used. Returns what the package's assets are afterwards.
   private static func update(
-    _ package: URL, manifest: Data, assets: [String: Data], previous: [String: Data]
-  ) throws -> [String: Data] {
+    _ package: URL, document: NotebookPackage, memory: ManifestStream.Memory?,
+    previous: [String: Data]
+  ) throws -> (assets: [String: Data], memory: ManifestStream.Memory?, encoded: Int) {
+    let assets = document.assets
     let files = FileManager.default
+    // The manifest is encoded before anything is touched. If it cannot be made in pieces it is encoded as a whole.
+    let manifestFile = package.appendingPathComponent("manifest.json")
+    ManifestStream.removeLeftovers(in: package)
+    let prepared = try? ManifestStream.prepare(document, replacing: manifestFile, previous: memory)
+    let whole = prepared == nil ? try document.manifestData() : nil
+    var committed = false
+    defer { if !committed { prepared?.discard() } }
     let folder = package.appendingPathComponent("assets", isDirectory: true)
     try files.createDirectory(at: folder, withIntermediateDirectories: true)
     var current: [String: Data] = [:]
@@ -282,11 +319,16 @@ public actor PackageStore {
       try data.write(to: file, options: .atomic)
       current[name] = data
     }
-    try manifest.write(to: package.appendingPathComponent("manifest.json"), options: .atomic)
+    if let prepared {
+      try prepared.commit(to: manifestFile)
+    } else {
+      try whole?.write(to: manifestFile, options: .atomic)
+    }
+    committed = true
     for name in (try? files.contentsOfDirectory(atPath: folder.path)) ?? []
     where assets[name] == nil {
       try? files.removeItem(at: folder.appendingPathComponent(name))
     }
-    return current
+    return (current, prepared?.memory, prepared?.encoded ?? document.notebook.pages.count)
   }
 }

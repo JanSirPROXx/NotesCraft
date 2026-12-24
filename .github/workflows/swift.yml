@@ -29,11 +29,11 @@ jobs:
   # Pencil input and the UI tests on an iPad simulator, split over machines (scripts/ui_shard.py).
   ipad:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
       # A cold simulator takes about six minutes here before it can run a test: it starts during the build.
@@ -47,7 +47,7 @@ jobs:
       - name: Test on an iPad
         run: |
           xcrun simctl bootstatus "$IPAD"
-          xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination "platform=iOS Simulator,id=$IPAD" -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath TestResults/iPad.xcresult CODE_SIGNING_ALLOWED=NO $(python3 scripts/ui_shard.py ${{ matrix.part }} 3) test-without-building
+          xcodebuild -project NoteCraft.xcodeproj -scheme NoteCraft-iPad -destination "platform=iOS Simulator,id=$IPAD" -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath TestResults/iPad.xcresult CODE_SIGNING_ALLOWED=NO $(python3 scripts/ui_shard.py ${{ matrix.part }} 4) test-without-building
       - name: Save iPad UI diagnostics
         if: always()
         uses: actions/upload-artifact@v7
