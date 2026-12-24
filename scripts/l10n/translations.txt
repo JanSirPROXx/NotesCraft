@@ -649,3 +649,6 @@ A light on the paper. It is never saved, never written into the page and never e
 Ruler ‖ Lineal ‖ Règle ‖ Regla ‖ Righello
 On ‖ An ‖ Activée ‖ Activada ‖ Attiva
 Thickness by speed ‖ Stärke nach Tempo ‖ Épaisseur selon la vitesse ‖ Grosor según la velocidad ‖ Spessore secondo la velocità
+
+# Sticky notes
+Sticky note ‖ Haftnotiz ‖ Note adhésive ‖ Nota adhesiva ‖ Nota adesiva

@@ -22,6 +22,14 @@ extension PageRenderer {
     c.addPath(path)
     c.fillPath()
     c.restoreGState()
+    // The turned corner at the top right is what a tap folds the note by.
+    let corner = 14.0
+    c.setFillColor(color(note.color.darkened(0.2)))
+    c.move(to: CGPoint(x: rect.maxX - corner, y: rect.minY))
+    c.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + corner))
+    c.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+    c.closePath()
+    c.fillPath()
     // A hairline in a darker shade, so a pale paper keeps its edge on a white page.
     c.setStrokeColor(color(note.color.darkened(0.3), alpha: 0.35))
     c.setLineWidth(0.6)

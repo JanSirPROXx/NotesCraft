@@ -13066,6 +13066,34 @@
         }
       }
     },
+    "Sticky note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftnotiz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota adhesiva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note adhésive"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota adesiva"
+          }
+        }
+      }
+    },
     "Stopping…": {
       "localizations": {
         "de": {

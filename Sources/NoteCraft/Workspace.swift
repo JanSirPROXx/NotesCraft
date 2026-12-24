@@ -77,6 +77,8 @@ struct Workspace: View {
   // The shape the shapes tool inserts; nil keeps freehand drawing that snaps to exact shapes.
   @State private var shapePreset: ShapeChoice?
   @State private var shapesPalette = false
+  // Set by "Sticky note" in the shapes palette: the next tap on the page puts a note there.
+  @State private var noteArmed = false
   // The ruler that lies over this document (`RulerHost`).
   @State private var rulerShown = false
   @State private var hexColor = "#1F2B3D"
@@ -978,7 +980,9 @@ struct Workspace: View {
           }
           .accessibilityLabel(tr("Shape: \(key.shapePreset?.title ?? tr("Freehand"))"))
           .popover(isPresented: $shapesPalette) {
-            ShapePalette(selection: $shapePreset) { shapesPalette = false }
+            ShapePalette(selection: $shapePreset, onNote: { shapesPalette = false; noteArmed = true }) {
+              shapesPalette = false
+            }
               .presentationCompactAdaptation(.popover)
           }
           Button {
@@ -1286,6 +1290,11 @@ struct Workspace: View {
           let scribble = tool == .pen && s.tool == .pen && scratchToErase ? s.samples.map(\.point) : nil
           var certainty: InkGestures.ScratchOutcome.Certainty?
           edit { package in
+            // Pen ink that starts on an open sticky note is written on it: it moves and folds with it.
+            var ownedStroke = s
+            if ownedStroke.tool == .pen, !ownedStroke.isTape, let start = ownedStroke.samples.first?.point {
+              ownedStroke.note = package.notebook.pages[index].owner(startingAt: start)
+            }
             // Judge the scribble against the page as it is now, not the snapshot this closure
             // captured: two quick scribbles would otherwise both start from the same old page
             // and the second would bring back what the first had erased.
@@ -1294,7 +1303,7 @@ struct Workspace: View {
               package.notebook.pages[index].strokes = outcome.strokes
               certainty = outcome.certainty
             } else {
-              package.notebook.pages[index].strokes.append(s)
+              package.notebook.pages[index].strokes.append(ownedStroke)
             }
           }
           if let certainty, scribbleHintMode.shows(for: certainty) {
@@ -1326,6 +1335,12 @@ struct Workspace: View {
         onTap: { point in
           guard reach(index) else { return }
           insertPoint = point
+          if noteArmed {
+            noteArmed = false
+            edit { $0.notebook.pages[index].addNote(StickyNote.at(point)) }
+            return
+          }
+          if tapNote(at: point, pageIndex: index, page: p, tolerance: 8 / viewScale) { return }
           // Reading is when tape is used: a tap peels a strip back, anywhere else it follows a link.
           if tool == .readOnly, !toggleTape(at: point, pageIndex: index, tolerance: 8 / viewScale) {
             followLink(at: point, on: p)
@@ -1979,8 +1994,10 @@ struct Workspace: View {
             {
               box.id = id
               box.rotation = p.notebook.pages[activePage].texts[i].rotation
+              box.note = p.notebook.pages[activePage].texts[i].note
               p.notebook.pages[activePage].texts[i] = box
             } else {
+              box.note = p.notebook.pages[activePage].owner(startingAt: box.origin)
               p.notebook.pages[activePage].texts.append(box)
             }
           }
@@ -2018,6 +2035,21 @@ struct Workspace: View {
   }
   // Peels the strip of tape under a tap back, or covers it again. False when there is none.
   @discardableResult
+  // A tap on a folded note's marker opens it; a tap on the turned corner of an open note folds it.
+  // Anything else is left to the tool. Writing on a note is the pen's, not a tap's.
+  private func tapNote(at point: Point, pageIndex: Int, page: Page, tolerance: Double) -> Bool {
+    if let note = page.noteMarker(at: point, tolerance: tolerance) {
+      edit { $0.notebook.pages[pageIndex].setNoteFolded(note.id, false) }
+      return true
+    }
+    if let note = page.openNote(at: point),
+      point.x >= note.frame.x + note.frame.width - 44, point.y <= note.frame.y + 44
+    {
+      edit { $0.notebook.pages[pageIndex].setNoteFolded(note.id, true) }
+      return true
+    }
+    return false
+  }
   private func toggleTape(at point: Point, pageIndex: Int, tolerance: Double) -> Bool {
     guard notebook.pages.indices.contains(pageIndex),
       notebook.pages[pageIndex].tape(at: point, tolerance: tolerance) != nil
@@ -2307,7 +2339,10 @@ struct Workspace: View {
       box.size = draft.size
       box.color = draft.color
       box.boxWidth = draft.width
-      edit { $0.notebook.pages[activePage].texts.append(box) }
+      edit { package in
+        box.note = package.notebook.pages[activePage].owner(startingAt: box.origin)
+        package.notebook.pages[activePage].texts.append(box)
+      }
       selectAfterTyping(box.id)
     }
   }

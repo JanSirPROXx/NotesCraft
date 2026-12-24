@@ -57,11 +57,18 @@ struct ShapeChoice: Hashable {
 
 struct ShapePalette: View {
   @Binding var selection: ShapeChoice?
+  var onNote: () -> Void = {}
   var onPick: () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Shapes").font(.theme(.headline))
+      Button(action: onNote) {
+        Label("Sticky note", systemImage: Icon.name("note.text"))
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+          .padding(.horizontal, 10)
+          .contentShape(Rectangle())
+      }.buttonStyle(.plain)
       Button {
         selection = nil
         onPick()
