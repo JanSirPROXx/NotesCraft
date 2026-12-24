@@ -31,6 +31,7 @@ enum Preferences {
   static let tapePattern = "tapePattern"
   static let straightTape = "straightTape"
   static let findHandwriting = "findHandwriting"
+  static let searchDocuments = "searchDocuments"
 }
 
 // What the calculator pen reads handwriting with: the network that comes with the app, or shapes
@@ -186,6 +187,7 @@ struct SettingsView: View {
   @AppStorage(Preferences.stabilization) private var stabilization = 0.0
   @AppStorage(Preferences.undoRedoPosition) private var undoRedo = UndoRedoPosition.left
   @AppStorage(Preferences.findHandwriting) private var findHandwriting = true
+  @AppStorage(Preferences.searchDocuments) private var searchDocuments = true
   @State private var trainer = false
   @AppStorage(Preferences.calculatorRecognition) private var recognition = CalculatorRecognition.pretrained
 
@@ -270,6 +272,10 @@ struct SettingsView: View {
   private var searchSection: some View {
     Section {
       Toggle(
+        "Search inside documents",
+        isOn: Binding(get: { searchDocuments }, set: { setSearchDocuments($0) }))
+      if searchDocuments, let index = vault?.library { LibraryIndexStatus(index: index) }
+      Toggle(
         "Find handwriting",
         isOn: Binding(get: { findHandwriting }, set: { setFindHandwriting($0) }))
     } header: {
@@ -277,9 +283,16 @@ struct SettingsView: View {
     } footer: {
       Text(
         """
-        NotesCraft reads the handwriting of the notebooks you open, on this device and only while the \
-        pen is up. Nothing is sent anywhere. Turning this off deletes what was read.
+        The library searches the text of all documents in your storage folder, and the handwriting of the \
+        notebooks you open. Both are read on this device, only while the pen is up. Nothing is sent \
+        anywhere or downloaded. Turning a switch off deletes what was read.
         """)
+    }
+  }
+  private func setSearchDocuments(_ on: Bool) {
+    searchDocuments = on
+    Task {
+      if let vault { await vault.searchDocuments(on) } else { await LibraryIndex.shared.setOn(on) }
     }
   }
   private func setFindHandwriting(_ on: Bool) {

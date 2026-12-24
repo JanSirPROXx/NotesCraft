@@ -81,7 +81,10 @@ public struct NotebookPackage: Sendable {
     }
     if let coordinationError { throw coordinationError }
     guard let result else { throw PackageError.invalidPackage }
-    let manifest = try JSONDecoder().decode(Manifest.self, from: try result.get())
+    return try notebook(manifest: try result.get())
+  }
+  static func notebook(manifest data: Data) throws -> Notebook {
+    let manifest = try JSONDecoder().decode(Manifest.self, from: data)
     guard manifest.version == 1 else { throw PackageError.unsupportedVersion(manifest.version) }
     return manifest.notebook
   }

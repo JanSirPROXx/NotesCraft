@@ -66,7 +66,13 @@ struct DocumentSearchResult: Identifiable, Sendable {
     var result: [DocumentSearchResult] = []
     for (index, page) in package.notebook.pages.enumerated() {
       if Task.isCancelled { break }
-      let texts = page.texts.filter { $0.text.localizedStandardContains(query) }
+      // What a strip of tape hides is not given away by the search.
+      let covers = page.strokes.filter(\.isCover)
+      func hidden(_ rect: Rect) -> Bool {
+        let middle = Point(rect.x + rect.width / 2, rect.y + rect.height / 2)
+        return covers.contains { $0.tapeCovers(middle) }
+      }
+      let texts = page.texts.filter { $0.text.localizedStandardContains(query) && !hidden($0.bounds) }
       var highlights = texts.map(\.bounds)
       var snippet = texts.first?.text
       if let name = page.backgroundPDF, let data = package.assets[name] {
@@ -86,19 +92,20 @@ struct DocumentSearchResult: Identifiable, Sendable {
               of: query, options: [.caseInsensitive, .diacriticInsensitive],
               range: NSRange(location: location, length: text.length - location))
             guard range.location != NSNotFound, range.length > 0 else { break }
-            if snippet == nil {
-              let start = max(0, range.location - 35)
-              snippet = text.substring(
-                with: NSRange(location: start, length: min(110, text.length - start)))
+            let lines = source.selection(for: range)?.selectionsByLine() ?? []
+            let places = lines.map { line in
+              let r = line.bounds(for: source).applying(transform)
+              return Rect(x: r.minX, y: page.dimensions.y - r.maxY, width: r.width, height: r.height)
             }
-            if let selection = source.selection(for: range) {
-              for line in selection.selectionsByLine() {
-                let r = line.bounds(for: source).applying(transform)
-                highlights.append(
-                  Rect(
-                    x: r.minX, y: page.dimensions.y - r.maxY,
-                    width: r.width, height: r.height))
+            let shown = places.filter { !hidden($0) }
+            if places.isEmpty || !shown.isEmpty {
+              // On a page with tape only the word itself is shown: its neighbors may be covered.
+              if snippet == nil {
+                let start = covers.isEmpty ? max(0, range.location - 35) : range.location
+                let length = covers.isEmpty ? min(110, text.length - start) : range.length
+                snippet = text.substring(with: NSRange(location: start, length: length))
               }
+              highlights += shown
             }
             location = range.location + range.length
           }

@@ -136,6 +136,9 @@ struct Workspace: View {
   // nil offers the notebook's title (the screenshot's name); a PDF export names the page it holds.
   @State private var exportName: String?
   @State private var exportSheet = false
+  // Convert to text (Selection) and the text of the page or notebook (⋯ menu), see HandwritingConvert.swift.
+  @State private var convertRequest: ConvertRequest?
+  @State private var transcriptRequest: TranscriptExport.Request?
   @State private var replaySource: ReplaySource?
   @State private var exportChoice = ExportChoice.page
   @State private var exportFinalCopy = false
@@ -518,6 +521,16 @@ struct Workspace: View {
         finalCopy: $exportFinalCopy, job: exportJob, onExport: startExport,
         onClose: { exportSheet = false })
     }
+    .sheet(item: $convertRequest) { request in
+      HandwritingConvertSheet(
+        request: request, canCopy: !ManagedSettings.shared.exportDisabled,
+        onReplace: { text, outcome in applyConversion(text, outcome, replace: true) },
+        onInsert: { text, outcome in applyConversion(text, outcome, replace: false) },
+        onClose: { convertRequest = nil })
+    }
+    .sheet(item: $transcriptRequest) { request in
+      TranscriptSheet(request: request, onClose: { transcriptRequest = nil })
+    }
     .sheet(isPresented: $templateSheet) {
       TemplatePicker(
         initialPaper: page.paper, pageNumber: activePage + 1,
@@ -691,6 +704,14 @@ struct Workspace: View {
       if key.exportAllowed {
         Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
           .accessibilityIdentifier("exportMenu")
+        Button("Copy page as text", systemImage: Icon.name("doc.on.doc")) { copyAsText(.page(activePage)) }
+          .accessibilityIdentifier("copyPageTextMenu")
+        if vault?.root != nil {
+          Button("Save notebook as Markdown", systemImage: Icon.name("doc.text")) {
+            saveAsMarkdown()
+          }
+          .accessibilityIdentifier("saveMarkdownMenu")
+        }
       }
       Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
         saveTemplateSheet = true
@@ -1734,6 +1755,12 @@ struct Workspace: View {
           deleteSelection()
           selectionMenuPresented = false
         }
+        if selectedStrokes.contains(where: Handwriting.isWriting) {
+          menuRow("Convert to text", "text.viewfinder") {
+            selectionMenuPresented = false
+            convertRequest = ConvertRequest(page: page.strokes, selection: selection)
+          }
+        }
         menuRow("Copy", "doc.on.doc") { copySelection() }
         menuRow(
           "Paste", "doc.on.clipboard",
@@ -2162,6 +2189,35 @@ struct Workspace: View {
       p.notebook.pages[activePage].texts.removeAll { selection.contains($0.id) }
     }
     selection = []
+  }
+  // Replace takes the writing that was read away and puts one text box in its place; Insert keeps the
+  // writing and puts the text beside it. One undo step either way.
+  private func applyConversion(_ text: String, _ outcome: HandwritingConverter.Outcome, replace: Bool) {
+    convertRequest = nil
+    guard let bounds = outcome.bounds else { return }
+    let place =
+      replace
+      ? bounds : Rect(x: bounds.x + bounds.width + 16, y: bounds.y, width: bounds.width, height: bounds.height)
+    let box = HandwritingText.box(text: text, reading: outcome.lines, in: place, color: outcome.color)
+    edit { p in
+      if replace { p.notebook.pages[activePage].strokes.removeAll { outcome.ink.contains($0.id) } }
+      p.notebook.pages[activePage].texts.append(box)
+    }
+    selection = []
+  }
+  private func copyAsText(_ scope: TranscriptExport.Scope) {
+    transcriptRequest = makeTranscriptRequest(scope, folder: nil)
+  }
+  private func saveAsMarkdown() {
+    guard let fileURL else { return }
+    transcriptRequest = makeTranscriptRequest(.notebook, folder: fileURL.deletingLastPathComponent())
+  }
+  private func makeTranscriptRequest(_ scope: TranscriptExport.Scope, folder: URL?) -> TranscriptExport.Request {
+    let root = vault?.root
+    let path = root.flatMap { root in fileURL.flatMap { HandwritingIndex.path(of: $0, in: root) } }
+    return TranscriptExport.Request(
+      scope: scope, title: notebook.title, package: document.package, folder: folder,
+      storage: vault?.activeStorageID?.uuidString, path: path, files: vault?.files ?? VaultFiles())
   }
   private func copySelection() {
     clipboard = page.strokes.filter { selection.contains($0.id) }

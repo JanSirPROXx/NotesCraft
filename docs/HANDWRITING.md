@@ -1,6 +1,7 @@
 # Search in handwriting
 
-NotesCraft reads what you write by hand so that search can find it. It does this on the device, with the text
+NotesCraft reads what you write by hand, and what is printed on scanned pages and pictures, so that search can find it
+and it can be turned into text. It does this on the device, with the text
 recognition of the system (Apple's Vision). No ink and no word is sent anywhere.
 
 ## What it does
@@ -14,7 +15,9 @@ recognition of the system (Apple's Vision). No ink and no word is sent anywhere.
 
 ## What is read, and when
 
-Pen strokes are read. Highlighter, tape, shapes and stickers are not. German and English are always read, next to the
+Pen strokes are read, and the print of PDF pages without a text layer and of the pictures on a page. Highlighter, tape,
+shapes and stickers are not; a PDF page with its own text is searched as it is. What a strip of tape hides is read with
+the rest, but it is left out of what is found, copied or converted, so peeling a strip needs no new reading. German and English are always read, next to the
 languages the device is set to.
 
 Reading a page is a second or two of work, so most of `HandwritingIndex` is about when not to do it:
@@ -24,7 +27,9 @@ Reading a page is a second or two of work, so most of `HandwritingIndex` is abou
 - The page in front is read first, then its neighbours. A page that is being written on is left alone for 20 seconds
   after it was read, and between pages the reader rests as long as it worked.
 - It pauses in the background, on a hot device, and in Low Power Mode unless somebody is searching.
-- Only ink that changed is read again. A change of color or width is not a change of what it says.
+- Only ink that changed is read again. A change of color or width is not a change of what it says. Writing and print are
+  kept apart: writing on a scan does not read the scan again. A picture is read once for its file, on whatever page it is.
+- One page or picture is drawn at a time, at most 2200 pixels long.
 
 ## What "sure" means
 
@@ -54,6 +59,16 @@ older iPhone are not measured.
 NOTECRAFT_HANDWRITING=1 swift test -c release -Xswiftc -enable-testing --filter HandwritingBenchmark
 ```
 
+Scans and pictures were tried with one generated page (80 printed words in Helvetica): about a second on the same Mac.
+Real scans, photos of paper and their quality have not been measured.
+
+## Turning it into text
+
+*Convert to text* (the menu of a selection), *Copy page as text* and *Save notebook as Markdown* (the ⋯ menu) use the same
+reader. The rule stays: a word that was not read with certainty is never passed off as one that was. It is underlined in the
+sheet, in brackets in copied text and in italics in Markdown. Words are put in order by their height on the page and then
+from the left, so columns written side by side run together; the text of a PDF keeps the order of the file.
+
 ## Where the words are kept
 
 In the app's own container (`Application Support/NotesCraft/Handwriting`), one file per document, never in the notebook or
@@ -63,6 +78,7 @@ gone from the folder. The published policy is [PRIVACY.md](PRIVACY.md).
 
 ## Limits
 
+- A picture is read upright, as it is stored: words that run across it are not found.
 - Vision reads lines of text; drawings and formulas are not understood. Vertical and strongly slanted writing has not
   been measured.
 - `PKStrokeRecognizer` (PencilKit, iOS 27) reads strokes instead of a picture and is likely better. It can take Vision's

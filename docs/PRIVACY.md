@@ -34,6 +34,12 @@ the pictures you select and does not get access to the rest of your library.
 the device is locked and left out of backups. It is placed on a page only when you choose to, and
 **Manage signature** deletes it.
 
+**Search inside documents.** So that the library can search all your documents at once, NotesCraft keeps a copy of
+their text (typed text, the text of PDFs and of text files) in the app's own storage on your device, outside the
+folder you chose. It is made on your device, never sent anywhere, left out of backups, and on an iPhone or iPad encrypted
+while the device is locked. The text of a document that you delete goes with it. **Settings, Search inside documents**
+switches this off and deletes the copy.
+
 **Search in handwriting.** So that search can find what you wrote by hand, NotesCraft reads the handwriting of
 the notebooks, whiteboards and annotated PDFs you open. This happens on your device, with the text recognition
 that is part of the system; neither your ink nor the words are sent anywhere. The words that were read, and their
@@ -93,6 +99,13 @@ NotesCraft does not send anything on its own.
 training the reading of handwriting. It leaves out titles, typed text, pictures and PDF pages, but whoever
 gets the file can read what you wrote by hand, signatures included. The app does not send it anywhere: it goes
 only where you share it, and the app's own copy is deleted when you leave that screen.
+
+**Text from handwriting.** *Convert to text* reads the selected writing on the device and puts the text on the
+page, next to the writing, or on the clipboard, as you choose. *Copy page as text* puts the text of a page on the
+clipboard; *Save notebook as Markdown* writes one `.md` file next to the notebook in the folder you chose, and
+never replaces a file. Scanned pages and pictures are read on the device in the background, the same way as
+handwriting, and what is read of them is kept in the app's own container, not in your folder. Copying and saving
+text leave the app, so they are not offered where the organization has turned export off.
 
 ## Data we collect
 

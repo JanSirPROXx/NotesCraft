@@ -32,7 +32,7 @@ struct NoteDocument: FileDocument {
           Preferences.calculatorColor, Preferences.calculatorWidth, Preferences.calculatorIntroSeen,
           Preferences.calculatorRecognition,
           Preferences.tapeColor, Preferences.tapeWidth, Preferences.tapePattern,
-          Preferences.straightTape, Preferences.findHandwriting,
+          Preferences.straightTape, Preferences.findHandwriting, Preferences.searchDocuments,
           AppLock.enabledKey, AppLock.delayKey,
           LanguageStore.defaultsKey,
           "appearanceTheme", "appearanceMode", "appearanceAccent", "appearanceSecondary",

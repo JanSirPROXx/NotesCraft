@@ -39,13 +39,12 @@ private func bigScribble(sweeps: Int = 30) -> [Point] {
 @Test func bigScribbleOverAFullPageStaysInteractive() throws {
   let page = denseTextPage()
   let scribble = bigScribble()
-  let clock = ContinuousClock()
   var outcome: InkGestures.ScratchOutcome?
-  let elapsed = clock.measure { outcome = InkGestures.scratchOutcome(scribble, strokes: page) }
+  let elapsed = threadTime { outcome = InkGestures.scratchOutcome(scribble, strokes: page) }
   #expect(try #require(outcome).strokes.count < page.count / 4)
   // Comparing every sample with every scribble segment took ~15 s here in a debug build; with
   // the segment grid it is ~0.35 s in debug and ~10 ms in release. The bound is loose enough
-  // for debug builds on a busy machine and still catches that regression.
+  // for debug builds on a slow machine and still catches that regression.
   #expect(elapsed < .seconds(3))
 }
 
