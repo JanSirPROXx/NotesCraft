@@ -10,6 +10,7 @@ import Testing
 //   NOTECRAFT_COST_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --filter SaveCost
 @Test(.enabled(if: ProcessInfo.processInfo.environment["NOTECRAFT_COST_BENCHMARK"] != nil))
 func saveCostOfALecturePDF() throws {
+  wakePDFKit()
   let clock = ContinuousClock()
   let slides = 80
   var base = Notebook(title: "base", pages: (0..<slides).map { n in

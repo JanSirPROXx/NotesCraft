@@ -684,10 +684,17 @@ import UniformTypeIdentifiers
   #expect(untouched.allSatisfy { $0 == 0 }, "Pixels outside the dirty rect must not be redrawn")
 }
 
-// PDFKit on macOS sets itself up with the main thread's help the first time it is used. When that first time is on
-// another thread while a test on the main thread waits for the same thing, both wait forever. A test that reads
-// PDFs away from the main thread calls this first.
-@MainActor func wakePDFKit() { _ = PDFDocument() }
+// AppKit sets itself up with the main thread's help the first time a font or a PDF is used; an app does that when it
+// starts, a test process does not. When that first time is on another thread while a test on the main thread waits
+// for the same thing, both wait forever. A test that uses fonts or PDFs away from the main thread, or starts work
+// that does, calls this first.
+func wakePDFKit() {
+  func wake() {
+    _ = NSFont.systemFont(ofSize: 12)
+    _ = PDFDocument()
+  }
+  if Thread.isMainThread { wake() } else { DispatchQueue.main.sync { wake() } }
+}
 
 // Scanners and slide programs write pages with a rotation beside them, and cropped files have a media box that
 // does not start at zero. The page has to lie where the text layer and the export have it, with its

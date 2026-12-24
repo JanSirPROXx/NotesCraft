@@ -23,6 +23,8 @@ import Testing
 @MainActor
 @Suite("Text box styled text")
 struct TextBoxTextTests {
+  init() { wakePDFKit() }
+
   private func box(_ text: String) -> TextBox {
     TextBox(origin: Point(0, 0), text: text)
   }

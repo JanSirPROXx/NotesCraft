@@ -8,6 +8,7 @@ import Testing
 // The PDF of a notebook carries its outline as bookmarks, nested by level, and its links: web addresses and links
 // between pages. Links to other notebooks are left out.
 @Test func anExportedPDFHasTheOutlineAsBookmarksAndItsLinks() throws {
+  wakePDFKit()
   var first = Page()
   let box = TextBox(origin: Point(40, 40), text: "See the end")
   first.texts = [box]
