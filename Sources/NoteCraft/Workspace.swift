@@ -130,6 +130,9 @@ struct Workspace: View {
   // nil offers the notebook's title (the screenshot's name); a PDF export names the page it holds.
   @State private var exportName: String?
   @State private var exportSheet = false
+  // Convert to text (Selection) and the text of the page or notebook (⋯ menu), see HandwritingConvert.swift.
+  @State private var convertRequest: ConvertRequest?
+  @State private var transcriptRequest: TranscriptExport.Request?
   @State private var replaySource: ReplaySource?
   @State private var exportChoice = ExportChoice.page
   @State private var exportFinalCopy = false
@@ -361,6 +364,7 @@ struct Workspace: View {
         RedrawGate(key: quickBarKey, always: shapesPalette || tapePatterns) { key in
           ViewThatFits(in: .horizontal) {
             contextualToolBar(key)
+            contextualToolBar(key, spacing: 6)
             ScrollView(.horizontal, showsIndicators: false) { contextualToolBar(key).padding(.horizontal, 8) }
           }
         }.equatable().padding(.top, 8)
@@ -496,6 +500,16 @@ struct Workspace: View {
         pageNumber: activePage + 1, pageCount: notebook.pages.count, choice: $exportChoice,
         finalCopy: $exportFinalCopy, job: exportJob, onExport: startExport,
         onClose: { exportSheet = false })
+    }
+    .sheet(item: $convertRequest) { request in
+      HandwritingConvertSheet(
+        request: request, canCopy: !ManagedSettings.shared.exportDisabled,
+        onReplace: { text, outcome in applyConversion(text, outcome, replace: true) },
+        onInsert: { text, outcome in applyConversion(text, outcome, replace: false) },
+        onClose: { convertRequest = nil })
+    }
+    .sheet(item: $transcriptRequest) { request in
+      TranscriptSheet(request: request, onClose: { transcriptRequest = nil })
     }
     .sheet(isPresented: $templateSheet) {
       TemplatePicker(
@@ -693,6 +707,14 @@ struct Workspace: View {
       if key.exportAllowed {
         Button("Export", systemImage: Icon.name("square.and.arrow.up")) { exportSheet = true }
           .accessibilityIdentifier("exportMenu")
+        Button("Copy page as text", systemImage: Icon.name("doc.on.doc")) { copyAsText(.page(activePage)) }
+          .accessibilityIdentifier("copyPageTextMenu")
+        if vault?.root != nil {
+          Button("Save notebook as Markdown", systemImage: Icon.name("doc.text")) {
+            saveAsMarkdown()
+          }
+          .accessibilityIdentifier("saveMarkdownMenu")
+        }
       }
       Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
         saveTemplateSheet = true
@@ -908,46 +930,56 @@ struct Workspace: View {
       canGoBack: activePage > 0,
       canGoForward: activePage < notebook.pages.count - 1)
   }
+  // The tools move closer together before they have to scroll. Export is in the ⋯ menu as well, and that
+  // one is always there, however narrow the window is and however many tools the bar has.
   private func toolBar(_ key: ToolBarKey) -> some View {
     GeometryReader { geometry in
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          documentActions(bookmarked: key.bookmarked)
-          Spacer(minLength: 16)
-          Divider().frame(height: 24)
-          ForEach(toolbarLayout.visible, id: \.self) { item in
-            Button {
-              if tool == item {
-                settings.toggle()
-              } else {
-                switchTool(to: item)
-              }
-            } label: {
-              Symbol(icon(item)).font(.theme(21)).hitTarget(width: 44)
-                .foregroundStyle(
-                  tool == item ? Color.theme(.toolSelectionText) : Color.theme(.toolBarText)
-                )
-                .background(
-                  tool == item ? Color.theme(.toolSelection) : .clear,
-                  in: RoundedRectangle(cornerRadius: .corner(7)))
-            }
-            .help(label(item)).accessibilityLabel(label(item))
-            .popover(
-              isPresented: Binding(get: { settings && tool == item }, set: { settings = $0 })
-            ) {
-              ScrollView { toolSettings.padding(22) }
-                .adaptiveWidth(320).frame(maxHeight: 640)
-            }
-          }
-          Spacer(minLength: 8)
-          if key.exportAllowed { exportButton }
+      let share: Bool = key.exportAllowed && geometry.size.width >= 500
+      let pinned: CGFloat = share ? 106 : 60
+      let room: CGFloat = geometry.size.width - pinned
+      HStack(spacing: 0) {
+        ScrollView(.horizontal, showsIndicators: false) { toolRow(key, room: room) }
+        HStack(spacing: 2) {
+          if share { exportButton }
           documentMenu(key)
-        }.buttonStyle(.plain).frame(minWidth: max(0, geometry.size.width - 32)).padding(
-          .horizontal, 16
-        ).frame(height: 44)
+        }.buttonStyle(.plain).frame(width: pinned, height: 44, alignment: .leading)
       }
     }.frame(height: 44).foregroundStyle(Color.theme(.toolBarText)).background(
       Color.theme(.toolBar))
+  }
+  private func toolRow(_ key: ToolBarKey, room: CGFloat) -> some View {
+    let needed: CGFloat = CGFloat(toolbarLayout.visible.count) * 52 + 192
+    return HStack(spacing: needed <= room ? 8 : 2) {
+      documentActions(bookmarked: key.bookmarked)
+      Spacer(minLength: 8)
+      Divider().frame(height: 24)
+      ForEach(toolbarLayout.visible, id: \.self) { item in toolButton(item) }
+      Spacer(minLength: 8)
+    }.buttonStyle(.plain).frame(minWidth: max(0, room - 16)).padding(.leading, 16).frame(height: 44)
+  }
+  private func toolButton(_ item: InkTool) -> some View {
+    Button {
+      if tool == item {
+        settings.toggle()
+      } else {
+        switchTool(to: item)
+      }
+    } label: {
+      Symbol(icon(item)).font(.theme(21)).hitTarget(width: 44)
+        .foregroundStyle(
+          tool == item ? Color.theme(.toolSelectionText) : Color.theme(.toolBarText)
+        )
+        .background(
+          tool == item ? Color.theme(.toolSelection) : .clear,
+          in: RoundedRectangle(cornerRadius: .corner(7)))
+    }
+    .help(label(item)).accessibilityLabel(label(item))
+    .popover(
+      isPresented: Binding(get: { settings && tool == item }, set: { settings = $0 })
+    ) {
+      ScrollView { toolSettings.padding(22) }
+        .adaptiveWidth(320).frame(maxHeight: 640)
+    }
   }
   private func undoRedoButtons(_ key: QuickBarKey) -> some View {
     HStack(spacing: 12) {
@@ -978,8 +1010,8 @@ struct Workspace: View {
     .accessibilityValue(key.ruler ? tr("On") : tr("Off"))
     .accessibilityIdentifier("rulerButton")
   }
-  private func contextualToolBar(_ key: QuickBarKey) -> some View {
-    HStack(spacing: 12) {
+  private func contextualToolBar(_ key: QuickBarKey, spacing: Double = 12) -> some View {
+    HStack(spacing: spacing) {
       if undoRedoPosition == .left { undoRedoButtons(key) }
 
       if [.pen, .highlighter, .shapes, .calculator].contains(tool) {
@@ -1726,6 +1758,12 @@ struct Workspace: View {
           deleteSelection()
           selectionMenuPresented = false
         }
+        if selectedStrokes.contains(where: Handwriting.isWriting) {
+          menuRow("Convert to text", "text.viewfinder") {
+            selectionMenuPresented = false
+            convertRequest = ConvertRequest(page: page.strokes, selection: selection)
+          }
+        }
         menuRow("Copy", "doc.on.doc") { copySelection() }
         menuRow(
           "Paste", "doc.on.clipboard",
@@ -2238,6 +2276,35 @@ struct Workspace: View {
       p.notebook.pages[activePage].texts.removeAll { selection.contains($0.id) }
     }
     selection = []
+  }
+  // Replace takes the writing that was read away and puts one text box in its place; Insert keeps the
+  // writing and puts the text beside it. One undo step either way.
+  private func applyConversion(_ text: String, _ outcome: HandwritingConverter.Outcome, replace: Bool) {
+    convertRequest = nil
+    guard let bounds = outcome.bounds else { return }
+    let place =
+      replace
+      ? bounds : Rect(x: bounds.x + bounds.width + 16, y: bounds.y, width: bounds.width, height: bounds.height)
+    let box = HandwritingText.box(text: text, reading: outcome.lines, in: place, color: outcome.color)
+    edit { p in
+      if replace { p.notebook.pages[activePage].strokes.removeAll { outcome.ink.contains($0.id) } }
+      p.notebook.pages[activePage].texts.append(box)
+    }
+    selection = []
+  }
+  private func copyAsText(_ scope: TranscriptExport.Scope) {
+    transcriptRequest = makeTranscriptRequest(scope, folder: nil)
+  }
+  private func saveAsMarkdown() {
+    guard let fileURL else { return }
+    transcriptRequest = makeTranscriptRequest(.notebook, folder: fileURL.deletingLastPathComponent())
+  }
+  private func makeTranscriptRequest(_ scope: TranscriptExport.Scope, folder: URL?) -> TranscriptExport.Request {
+    let root = vault?.root
+    let path = root.flatMap { root in fileURL.flatMap { HandwritingIndex.path(of: $0, in: root) } }
+    return TranscriptExport.Request(
+      scope: scope, title: notebook.title, package: document.package, folder: folder,
+      storage: vault?.activeStorageID?.uuidString, path: path, files: vault?.files ?? VaultFiles())
   }
   private func copySelection() {
     clipboard = page.strokes.filter { selection.contains($0.id) }

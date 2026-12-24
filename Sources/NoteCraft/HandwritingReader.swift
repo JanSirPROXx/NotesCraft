@@ -10,6 +10,13 @@ protocol HandwritingRecognizing: Sendable {
   var version: String { get }
   // The words of each line with their place on the page. Stops soon after its task is cancelled.
   func read(_ strokes: [Stroke]) async throws -> [[HandwrittenWord]]
+  // Reads printed text in a picture (a scanned page, a photo) that is upright: the words with their place
+  // in the picture's pixels, counted from its top left corner. Pixels, because a word is kept in whole points.
+  func readPicture(_ image: CGImage) async throws -> [[HandwrittenWord]]
+}
+
+extension HandwritingRecognizing {
+  func readPicture(_ image: CGImage) async throws -> [[HandwrittenWord]] { [] }
 }
 
 // Vision's text recognition, which runs on the device and needs no network. It looks at a picture, so the
@@ -68,6 +75,17 @@ struct VisionHandwriting: HandwritingRecognizing {
     return lines
   }
   private static let queue = DispatchQueue(label: "handwriting", qos: .utility)
+
+  func readPicture(_ image: CGImage) async throws -> [[HandwrittenWord]] {
+    let job = Job(languages: languages)
+    return try await withTaskCancellationHandler {
+      try await withCheckedThrowingContinuation { done in
+        Self.queue.async { done.resume(with: Result { try job.runPicture(image) }) }
+      }
+    } onCancel: {
+      job.cancel()
+    }
+  }
 
   struct Area: Equatable {
     var picture: Rect
@@ -167,24 +185,33 @@ struct VisionHandwriting: HandwritingRecognizing {
       try autoreleasepool {
         try checkCancelled()
         guard let image = VisionHandwriting.picture(strokes, area) else { return [] }
+        return try perform(image, area)
+      }
+    }
+    func runPicture(_ image: CGImage) throws -> [[HandwrittenWord]] {
+      try autoreleasepool {
         try checkCancelled()
-        do {
-          try VNImageRequestHandler(cgImage: image).perform([corrected, plain])
-        } catch {
-          // A cancelled request fails with an error of Vision's own.
-          try checkCancelled()
-          throw error
-        }
+        return try perform(image, Rect(x: 0, y: 0, width: Double(image.width), height: Double(image.height)))
+      }
+    }
+    // The words of a picture that covers `area` of the page (for a picture of its own: its pixels).
+    private func perform(_ image: CGImage, _ area: Rect) throws -> [[HandwrittenWord]] {
+      do {
+        try VNImageRequestHandler(cgImage: image).perform([corrected, plain])
+      } catch {
+        // A cancelled request fails with an error of Vision's own.
         try checkCancelled()
-        let check = Self.words(plain, area).flatMap { $0 }
-        return Self.words(corrected, area).map { line in
-          line.map { word in
-            let text = Handwriting.plain(word.text)
-            let sure = check.contains {
-              Handwriting.plain($0.text) == text && Self.samePlace($0.bounds, word.bounds)
-            }
-            return HandwrittenWord(text: word.text, bounds: word.bounds, sure: sure)
+        throw error
+      }
+      try checkCancelled()
+      let check = Self.words(plain, area).flatMap { $0 }
+      return Self.words(corrected, area).map { line in
+        line.map { word in
+          let text = Handwriting.plain(word.text)
+          let sure = check.contains {
+            Handwriting.plain($0.text) == text && Self.samePlace($0.bounds, word.bounds)
           }
+          return HandwrittenWord(text: word.text, bounds: word.bounds, sure: sure)
         }
       }
     }

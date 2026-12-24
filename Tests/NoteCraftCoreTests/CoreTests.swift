@@ -575,10 +575,10 @@ func eraserOverADensePageStaysFast(radius: Double) {
       Stroke(samples: (0..<40).map { Sample(point: Point(x + Double($0) * 0.2, y + sin(Double($0)) * 3)) }))
   }
   let path = (0..<400).map { Point(Double($0) * 1.8, 300 + sin(Double($0) / 20) * 40) }
-  let start = ContinuousClock.now
-  let result = Editing.erase(
-    strokes: strokes, along: path, radius: radius, mode: .stroke, highlighterOnly: false)
-  let elapsed = ContinuousClock.now - start
+  var result: [Stroke] = []
+  let elapsed = threadTime {
+    result = Editing.erase(strokes: strokes, along: path, radius: radius, mode: .stroke, highlighterOnly: false)
+  }
   #expect(result.count < strokes.count)
   #expect(elapsed < .milliseconds(400), "took \(elapsed)")
 }

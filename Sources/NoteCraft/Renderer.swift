@@ -111,12 +111,9 @@ private final class DecodedImages: @unchecked Sendable {
         c.saveGState()
         c.translateBy(x: 0, y: size.y)
         c.scaleBy(x: 1, y: -1)
-        c.concatenate(
-          reference.getDrawingTransform(
-            .mediaBox, rect: CGRect(x: 0, y: 0, width: size.x, height: size.y), rotate: 0,
-            preserveAspectRatio: true))
+        c.concatenate(PrintReader.placement(of: reference, in: size))
         if includePDFAnnotations {
-          p.draw(with: .mediaBox, to: c)
+          drawWithAnnotations(p, in: c)
         } else {
           c.drawPDFPage(reference)
         }
@@ -704,6 +701,12 @@ private final class DecodedImages: @unchecked Sendable {
     CGImageDestinationAddImage(destination, image, nil)
     guard CGImageDestinationFinalize(destination) else { throw PackageError.invalidPackage }
     return data as Data
+  }
+  // Draws a PDF page with its annotations in the page's own coordinates, as `drawPDFPage` does. PDFKit turns
+  // a page by the rotation written in the file, which the caller's transform has done already.
+  nonisolated static func drawWithAnnotations(_ page: PDFPage, in c: CGContext) {
+    if page.rotation % 360 != 0 { c.concatenate(page.transform(for: .mediaBox).inverted()) }
+    page.draw(with: .mediaBox, to: c)
   }
   nonisolated static func importPDF(_ data: Data) throws -> [Page] {
     guard let pdf = PDFDocument(data: data), pdf.pageCount > 0 else {
