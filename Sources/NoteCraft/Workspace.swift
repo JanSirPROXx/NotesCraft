@@ -122,6 +122,7 @@ struct Workspace: View {
   // nil offers the notebook's title (the screenshot's name); a PDF export names the page it holds.
   @State private var exportName: String?
   @State private var exportSheet = false
+  @State private var studySheet = false
   @State private var replaySource: ReplaySource?
   @State private var exportChoice = ExportChoice.page
   @State private var exportFinalCopy = false
@@ -474,6 +475,12 @@ struct Workspace: View {
   var body: some View {
     syncedContent
     .sheet(isPresented: $appSettings) { SettingsView(vault: vault) }
+    .sheet(isPresented: $studySheet) {
+      StudySheet(
+        source: StudySource(
+          notebook: notebook, assets: document.package.assets,
+          path: vault?.active?.url.vaultPath ?? notebook.title))
+    }
     .sheet(item: $replaySource) { source in
       InkReplaySheet(page: source.page, assets: source.assets)
     }
@@ -660,6 +667,8 @@ struct Workspace: View {
       Button("Save as template", systemImage: Icon.name("doc.badge.plus")) {
         saveTemplateSheet = true
       }.disabled(vault == nil)
+      Button("Study", systemImage: Icon.name("rectangle.on.rectangle.angled")) { studySheet = true }
+        .accessibilityIdentifier("studyMenu")
       Divider()
       Button("Import PDF", systemImage: Icon.name("doc")) {
         importType = .pdf
