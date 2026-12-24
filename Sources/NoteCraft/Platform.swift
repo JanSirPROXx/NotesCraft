@@ -78,3 +78,41 @@ extension View {
     #endif
   }
 }
+
+extension View {
+  // Debug builds take `--ui-test-width=<points>` (and `--ui-test-height=<points>`) to lay the app out in a
+  // window of that size, so the layout is checked at the widths an iPad gives (320 to full) without a
+  // window manager. Below 600 points the content gets the compact size class, as Split View and Slide
+  // Over do. Release builds ignore the arguments.
+  func pinsWindowWidthForTests() -> some View {
+    #if DEBUG
+      modifier(TestWindowWidth())
+    #else
+      self
+    #endif
+  }
+}
+
+#if DEBUG
+private struct TestWindowWidth: ViewModifier {
+  private static func value(_ name: String) -> CGFloat? {
+    guard let argument = CommandLine.arguments.first(where: { $0.hasPrefix("--ui-test-\(name)=") }) else {
+      return nil
+    }
+    return Double(argument.dropFirst("--ui-test-\(name)=".count)).map { CGFloat($0) }
+  }
+  func body(content: Content) -> some View {
+    let width = Self.value("width")
+    let height = Self.value("height")
+    if let width {
+      content
+        .frame(width: width, height: height)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
+        .environment(\.horizontalSizeClass, width < 600 ? .compact : .regular)
+    } else {
+      content
+    }
+  }
+}
+#endif

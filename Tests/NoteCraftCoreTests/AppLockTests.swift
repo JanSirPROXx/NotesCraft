@@ -198,3 +198,14 @@ private func leave(_ policy: inout AppLockPolicy, at seconds: TimeInterval) {
   #expect(AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .fifteenMinutes, managed: ManagedConfiguration(appLockDelay: 3)).delay == .oneMinute)
   #expect(AppLockSettings.resolve(chosenEnabled: true, chosenDelay: .fifteenMinutes, managed: ManagedConfiguration(appLockDelay: 3)).delayIsManaged)
 }
+
+// With several windows one can leave the screen while the app goes on in another.
+@Test func aWindowThatIsNotInFrontIsCoveredWhileTheAppGoesOn() {
+  var policy = AppLockPolicy(enabled: true, delay: .fiveMinutes)
+  #expect(policy.covers(windowInFront: true), "locked: every window")
+  policy.unlock()
+  #expect(!policy.covers(windowInFront: true))
+  #expect(policy.covers(windowInFront: false))
+  policy.setEnabled(false)
+  #expect(!policy.covers(windowInFront: false), "no lock, no cover")
+}
