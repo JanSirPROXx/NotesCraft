@@ -24,7 +24,7 @@ import Testing
     pencilOnly: false, selection: selected ? [box.id] : [], onStroke: { _ in },
     onGesture: { _ in }, onTap: { recorder.taps.append($0) },
     onTranslateSelection: { recorder.translations.append($0) },
-    onSelectionMenu: { recorder.menus += 1 },
+    onSelectionMenu: { _ in recorder.menus += 1 },
     onSelectObject: { recorder.selected.append($0) }, holdToShape: false)
   return (view, box)
 }

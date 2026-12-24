@@ -59,7 +59,7 @@ import Testing
     ("onViewportChange", { $0.onViewportChange = { _ in } }),
     ("onTranslateSelection", { $0.onTranslateSelection = { _ in } }),
     ("onTransformSelection", { $0.onTransformSelection = { _ in } }),
-    ("onSelectionMenu", { $0.onSelectionMenu = {} }),
+    ("onSelectionMenu", { $0.onSelectionMenu = { _ in } }),
     ("onLongPress", { $0.onLongPress = { _ in true } }),
     ("onLoopHold", { $0.onLoopHold = { _ in true } }),
     ("onSelectObject", { $0.onSelectObject = { _ in } }),

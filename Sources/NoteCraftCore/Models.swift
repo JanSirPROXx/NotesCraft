@@ -308,8 +308,11 @@ public struct TextBox: Codable, Equatable, Identifiable, Sendable {
   public var layoutBounds: Rect {
     let width = max(1, boxWidth ?? 280)
     let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+    // Bold text is wider, and a list leaves room for its markers.
+    let glyph = size * (runs == nil ? 0.55 : 0.6)
+    let room = paragraphs == nil ? width : max(size, width - size * 2)
     let count = lines.reduce(0.0) { total, line in
-      total + max(1, ceil(Double(line.count) * size * 0.55 / width))
+      total + max(1, ceil(Double(line.count) * glyph / room))
     }
     return Rect(x: origin.x, y: origin.y, width: width, height: max(size * 1.5, count * size * 1.5))
   }

@@ -1497,6 +1497,12 @@ struct Workspace: View {
             return
           }
           if tapNote(at: point, pageIndex: index, page: p, tolerance: 8 / viewScale) { return }
+          // A tap on a check box ticks it, unless the tool is one that writes.
+          if [.readOnly, .text, .lasso].contains(tool),
+            toggleCheckBox(at: point, pageIndex: index, tolerance: 14 / viewScale)
+          {
+            return
+          }
           // Reading is when tape is used: a tap peels a strip back, anywhere else it follows a link.
           if tool == .readOnly, !toggleTape(at: point, pageIndex: index, tolerance: 8 / viewScale) {
             followLink(at: point, on: p)
@@ -1539,7 +1545,10 @@ struct Workspace: View {
               ids: selection, by: transform)
           }
         },
-        onSelectionMenu: {
+        onSelectionMenu: { point in
+          if [.text, .lasso].contains(tool), toggleCheckBox(at: point, pageIndex: index, tolerance: 14 / viewScale) {
+            return
+          }
           // A tap on a selected text box edits it, like a second tap in Goodnotes.
           if tool == .text, selection.count == 1, let id = selection.first,
             let box = document.package.notebook.pages[index].texts.first(where: { $0.id == id })
@@ -1672,7 +1681,7 @@ struct Workspace: View {
               get: { inlineText ?? InlineText(origin: Point(0, 0), size: 20, width: 220, color: .ink) },
               set: { inlineText = $0 }),
             scale: viewScale, offset: boardHeight == nil ? Point(0, 0) : boardViewport.offset,
-            pageHeight: p.dimensions.y, onDone: { commitInlineText() },
+            pageWidth: boardHeight == nil ? p.dimensions.x : nil, onDone: { commitInlineText() },
             onDelete: { discardInlineText() }, onMore: { moreTextOptions() })
         }
       }
@@ -2237,6 +2246,11 @@ struct Workspace: View {
               box.id = id
               box.rotation = p.notebook.pages[activePage].texts[i].rotation
               box.note = p.notebook.pages[activePage].texts[i].note
+              // This sheet edits the plain text; bold words and lists around a change stay.
+              var formatted = p.notebook.pages[activePage].texts[i]
+              formatted.changeText(to: text)
+              box.runs = formatted.runs
+              box.paragraphs = formatted.paragraphs
               p.notebook.pages[activePage].texts[i] = box
             } else {
               box.note = p.notebook.pages[activePage].owner(startingAt: box.origin)
@@ -2368,6 +2382,25 @@ struct Workspace: View {
       point.x >= note.frame.x + note.frame.width - 44, point.y <= note.frame.y + 44
     {
       edit { $0.notebook.pages[pageIndex].setNoteFolded(note.id, true) }
+      return true
+    }
+    return false
+  }
+  // Ticks or unticks the check box under a tap. False when there is none.
+  private func toggleCheckBox(at point: Point, pageIndex: Int, tolerance: Double) -> Bool {
+    guard notebook.pages.indices.contains(pageIndex) else { return false }
+    let hidden = notebook.pages[pageIndex].coveredTextIDs
+    for box in notebook.pages[pageIndex].texts.reversed() where !hidden.contains(box.id) {
+      guard let start = CheckBoxTaps.paragraph(in: box, at: point, tolerance: tolerance) else { continue }
+      let id = box.id
+      edit { package in
+        guard let i = package.notebook.pages[pageIndex].texts.firstIndex(where: { $0.id == id })
+        else { return }
+        package.notebook.pages[pageIndex].texts[i].toggleCheckBox(atParagraph: start)
+      }
+      #if os(iOS)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+      #endif
       return true
     }
     return false
@@ -2639,7 +2672,8 @@ struct Workspace: View {
     commitInlineText()
     inlineText = InlineText(
       id: box.id, origin: box.layoutBounds.originPoint, text: box.text, size: box.size,
-      width: box.boxWidth ?? 280, color: box.color)
+      width: box.boxWidth ?? 280, color: box.color, runs: box.runs, paragraphs: box.paragraphs,
+      fontName: box.fontName, alignment: box.alignment)
     selection = []
   }
   private func commitInlineText() {
@@ -2655,6 +2689,8 @@ struct Workspace: View {
           package.notebook.pages[activePage].texts.remove(at: i)
         } else {
           package.notebook.pages[activePage].texts[i].text = draft.text
+          package.notebook.pages[activePage].texts[i].runs = draft.runs
+          package.notebook.pages[activePage].texts[i].paragraphs = draft.paragraphs
           package.notebook.pages[activePage].texts[i].size = draft.size
           package.notebook.pages[activePage].texts[i].color = draft.color
           package.notebook.pages[activePage].texts[i].boxWidth = draft.width
@@ -2666,6 +2702,8 @@ struct Workspace: View {
       box.size = draft.size
       box.color = draft.color
       box.boxWidth = draft.width
+      box.runs = draft.runs
+      box.paragraphs = draft.paragraphs
       edit { package in
         box.note = package.notebook.pages[activePage].owner(startingAt: box.origin)
         package.notebook.pages[activePage].texts.append(box)

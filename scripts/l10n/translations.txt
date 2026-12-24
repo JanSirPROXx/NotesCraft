@@ -792,3 +792,13 @@ Crop bottom edge ‖ Untere Kante zuschneiden ‖ Recadrer le bord inférieur �
 Crop corner ‖ Ecke zuschneiden ‖ Recadrer le coin ‖ Recortar la esquina ‖ Ritaglia l’angolo
 This picture could not be opened. ‖ Dieses Bild konnte nicht geöffnet werden. ‖ Cette image n’a pas pu être ouverte. ‖ No se pudo abrir esta imagen. ‖ Impossibile aprire questa immagine.
 https:// ‖ https:// ‖ https:// ‖ https:// ‖ https://
+
+# Formatted text in text boxes (format bar of the inline editor)
+Bold ‖ Fett ‖ Gras ‖ Negrita ‖ Grassetto
+Italic ‖ Kursiv ‖ Italique ‖ Cursiva ‖ Corsivo
+Underline ‖ Unterstreichen ‖ Souligné ‖ Subrayado ‖ Sottolineato
+Strikethrough ‖ Durchgestrichen ‖ Barré ‖ Tachado ‖ Barrato
+Bullet list ‖ Aufzählung ‖ Liste à puces ‖ Lista con viñetas ‖ Elenco puntato
+Numbered list ‖ Nummerierte Liste ‖ Liste numérotée ‖ Lista numerada ‖ Elenco numerato
+Check list ‖ Checkliste ‖ Liste de contrôle ‖ Lista de verificación ‖ Elenco di controllo
+Check box ‖ Kästchen ‖ Case à cocher ‖ Casilla ‖ Casella

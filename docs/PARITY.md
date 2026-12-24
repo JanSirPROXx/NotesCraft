@@ -122,7 +122,7 @@ Settings ▸ Stroke check counts what became of every touch on a real iPad.
 
 - Live handwriting caches finalized midpoint segments and redraws only the provisional/predicted tail. Starting a stroke retains the paper/PDF cache, and an ordinary pen commit appends to it. Predicted points never enter the finalized cache or saved stroke. Hold-to-shape uses one reschedulable task per stroke; stationary ink no longer triggers continuous redraws. `swift test --filter longStrokeLiveRenderingBenchmark` compares 120 frames of a 2,000-point brush stroke; measured macOS debug rendering was approximately 18–22 times faster in this workload. This measures CPU rendering work, not physical Pencil-to-screen latency.
 
-## Formatted text (in progress)
+## Formatted text
 
-- Done: model (bold, italic, underline, strikethrough, bullet, number, check box), drawing on the page, tiles, thumbnails and PDF through one builder, and list Return. Checked by Core unit tests and the app build for iPad, iPhone and Mac Catalyst; not checked on a device.
-- Not done: the inline editor shows plain text and has no format bar, no ⌘B/⌘I/⌘U, no check-box tap, no Markdown export of text boxes. Compare with GoodNotes once these exist.
+- Bold, italic, underline and strikethrough on parts of a text box, bulleted and numbered lists and check lists, from a bar above the box while it is edited or with ⌘B, ⌘I and ⌘U. Return continues a list and ends it on an empty item. A check box is ticked with a tap, on the page and in the editor. Drawn by one builder on the page, in tiles, thumbnails, PDF and pictures; Markdown gets real lists. Checked with unit tests and a UI test on the iPad simulator, not on a device.
+- Not yet: other colors, sizes or fonts within one box, nested lists, links in the text. The host app for `swift test` on macOS edits plain text only.

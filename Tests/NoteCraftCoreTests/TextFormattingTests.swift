@@ -192,3 +192,104 @@ struct TextFormattingTests {
     #expect(text.paragraphs == nil)
   }
 }
+
+@Suite("Typing in a formatted text box")
+struct FormattedTypingTests {
+  private func list(_ text: String, _ kinds: [(Int, ParagraphKind)]) -> TextBox {
+    var box = TextBox(origin: Point(0, 0), text: text)
+    for (offset, kind) in kinds { box.setParagraphKind(kind, containing: offset) }
+    return box
+  }
+
+  @Test func aNewItemIsNeverTicked() {
+    var box = list("milk", [(0, .checkDone)])
+    #expect(box.pressReturn(at: 4) == 5)
+    #expect(box.paragraphs == [TextParagraph(start: 0, kind: .checkDone), TextParagraph(start: 5, kind: .checkOpen)])
+    // In front of the text the tick goes down with it.
+    box = list("milk", [(0, .checkDone)])
+    box.type("\n", over: 0..<0)
+    #expect(box.text == "\nmilk")
+    #expect(box.paragraphs == [TextParagraph(start: 0, kind: .checkOpen), TextParagraph(start: 1, kind: .checkDone)])
+  }
+
+  @Test func returnAtTheEndOfALineBeforeAPlainOneContinuesTheList() {
+    var box = list("one\nplain", [(0, .bullet)])
+    box.type("\n", over: 3..<3)
+    #expect(box.paragraphKind(containing: 4) == .bullet && box.paragraphKind(containing: 5) == nil)
+  }
+
+  @Test func pastedLinesBecomeItems() {
+    var box = list("a", [(0, .number)])
+    box.type("b\nc\nd", over: 1..<1)
+    #expect(box.text == "ab\nc\nd" && box.paragraphs?.map(\.start) == [0, 3, 5])
+    box = list("a", [])
+    box.type("b\nc", over: 1..<1)
+    #expect(box.paragraphs == nil)
+  }
+
+  @Test func emojiThatShareHalfTheirUnitsAreReplacedWhole() {
+    var box = TextBox(origin: Point(0, 0), text: "x\u{1F600}y")
+    box.setStyle(.bold, on: true, in: 0..<4)
+    box.changeText(to: "x\u{1F601}y")
+    #expect(Array(box.text.utf16) == Array("x\u{1F601}y".utf16))
+    #expect(box.runs == [TextRun(start: 0, length: 4, style: .bold)])
+    // An accent joins the letter before it.
+    box.changeText(to: "x\u{301}\u{1F601}y")
+    #expect(Array(box.text.utf16) == Array("x\u{301}\u{1F601}y".utf16))
+    #expect(box.runs == [TextRun(start: 0, length: 5, style: .bold)])
+  }
+
+  // Whatever is typed, deleted and pasted, the text is the one asked for and the formatting fits it.
+  @Test func anyChangeKeepsTextAndFormattingTogether() {
+    var random = SystemRandomNumberGenerator()
+    let pieces = ["a", "bc ", "\n", "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}", "\u{1F600}", "\u{1F601}", "\u{301}", "\n\n", "é"]
+    var box = TextBox(origin: Point(0, 0), text: "")
+    for step in 0..<3000 {
+      let old = Array(box.text)
+      let from = Int.random(in: 0...old.count, using: &random)
+      let to = min(old.count, from + Int.random(in: 0...3, using: &random))
+      let new = String(old[..<from]) + (pieces.randomElement(using: &random) ?? "") + String(old[to...])
+      let wanted = new.count > 60 ? String(new.prefix(20)) : new
+      box.changeText(to: wanted)
+      #expect(box.text.utf16.elementsEqual(wanted.utf16), "step \(step)")
+      let count = box.text.utf16.count
+      if count > 0 {
+        let a = Int.random(in: 0..<count, using: &random)
+        box.setStyle([.bold, .italic, .underline].randomElement()!, on: .random(), in: a..<min(count, a + 4))
+        box.setParagraphKind([nil, .bullet, .number, .checkDone].randomElement()!, containing: a)
+      }
+      let units = Array(box.text.utf16)
+      #expect((box.runs ?? []).allSatisfy { $0.length > 0 && $0.start + $0.length <= count })
+      #expect((box.paragraphs ?? []).allSatisfy { $0.start == 0 || units[$0.start - 1] == 10 }, "step \(step)")
+      #expect(Set((box.paragraphs ?? []).map(\.start)).count == (box.paragraphs ?? []).count)
+    }
+  }
+
+  @Test func aLineThatMovesUpKeepsItsKind() {
+    var box = list("one\ntwo\nplain", [(0, .bullet), (4, .checkDone)])
+    box.type("", over: 0..<4)
+    #expect(box.text == "two\nplain" && box.paragraphs == [TextParagraph(start: 0, kind: .checkDone)])
+    box.type("", over: 0..<4)
+    #expect(box.text == "plain" && box.paragraphs == nil)
+  }
+
+  @Test func typedListsBecomeListsOfMarkdown() {
+    var page = Page()
+    var box = list(
+      "Shopping\neggs [6]\nmilk\nfirst\nsecond", [(9, .checkOpen), (18, .checkDone), (23, .number), (29, .number)])
+    box.setStyle(.bold, on: true, in: 0..<8)
+    page.texts = [box]
+    let lines = HandwritingText.pageLines(page, reading: [])
+    #expect(lines.map(HandwritingText.markdown) == ["Shopping", "- [ ] eggs \\[6\\]", "- [x] milk", "1. first", "2. second"])
+    #expect(HandwritingText.plain(lines) == "Shopping\n☐ eggs [6]\n☑ milk\n1. first\n2. second")
+  }
+
+  @Test func theLinesASelectionTouches() {
+    let box = list("one\ntwo\nthree", [])
+    #expect(box.paragraphStarts(in: 1..<1) == [0])
+    #expect(box.paragraphStarts(in: 1..<4) == [0], "the caret stands before the second line, nothing of it is selected")
+    #expect(box.paragraphStarts(in: 1..<5) == [0, 4])
+    #expect(box.paragraphStarts(in: 0..<13) == [0, 4, 8])
+    #expect(box.paragraphStarts(in: 13..<13) == [8])
+  }
+}

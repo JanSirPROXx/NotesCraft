@@ -225,7 +225,9 @@ import SwiftUI
       {
         addInk(stroke, alpha: stroke.tool == .highlighter ? 0.3 : 1)
       }
-      for typed in page.texts where abs(typed.rotation ?? 0) < 0.0001 && !isFolded(typed.note) {
+      // A text annotation has one font and no lists: a box with either is drawn, like one that is turned.
+      let isDrawn = { (typed: TextBox) in abs(typed.rotation ?? 0) >= 0.0001 || typed.isFormatted }
+      for typed in page.texts where !isDrawn(typed) && !isFolded(typed.note) {
         let box = typed.bounds
         let corners = [
           point(Point(box.x, box.y)), point(Point(box.x + box.width, box.y + box.height)),
@@ -291,12 +293,12 @@ import SwiftUI
       // Arbitrarily rotated text, images and fills need a vector appearance; keep interactive source annotations.
       // Sticky notes are paper, drawn with the raster layer below the writing, which stays editable.
       if !page.images.isEmpty || page.strokes.contains(where: { $0.fillColor != nil })
-        || page.texts.contains(where: { abs($0.rotation ?? 0) >= 0.0001 })
+        || page.texts.contains(where: isDrawn)
         || !(page.notes ?? []).isEmpty || text[page.id] != nil
       {
         var visual = page
         visual.strokes = page.strokes.filter { $0.fillColor != nil }
-        visual.texts = page.texts.filter { abs($0.rotation ?? 0) >= 0.0001 }
+        visual.texts = page.texts.filter(isDrawn)
         let layer = NotebookPackage(notebook: Notebook(pages: [visual]), assets: package.assets)
         if let rendered = PDFDocument(
           data: try PageRenderer.export(layer, includePDFAnnotations: false, text: text))?.page(at: 0)
