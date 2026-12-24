@@ -2171,7 +2171,9 @@ struct Workspace: View {
     if isOutlined(p) {
       outlineEdit { Outline.pagesRemoved($0, removed: [p.id]) }
     } else {
-      let title = OutlineSupport.proposedTitle(for: p, number: index + 1)
+      let read = vault?.active.flatMap { vault?.handwriting?.pages(of: $0)[p.id] }
+      let title = OutlineSupport.proposedTitle(
+        for: p, number: index + 1, reading: read?.parts.handwriting?.lines ?? [])
       outlineEdit { Outline.adding($0, page: p.id, title: title, pageOrder: pages.map(\.id)) ?? $0 }
     }
   }
