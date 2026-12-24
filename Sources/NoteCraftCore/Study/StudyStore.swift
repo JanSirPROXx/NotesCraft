@@ -3,34 +3,37 @@ import Foundation
 // The study records of the notebooks opened on this device, in the app's own container and never in the
 // notebook: an answer changes only this file, so it does not autosave the notebook, is not in undo, is not
 // synced through iCloud with the notebook and is not seen by an older build. One small file per notebook, named
-// by the notebook's id. Missing or damaged files only mean that the cards start again, so nothing is lost
-// that the notebook holds. Excluded from backups for the same reason.
+// by the record's key. The record is the learner's progress of weeks and cannot be made again from the notebook,
+// so it is kept in backups like the rest of the app's data; a missing or damaged file means the cards start
+// again, and nothing the notebook holds is lost.
 public actor StudyStore {
   private let root: URL
   private let manager = FileManager.default
 
   public init(root: URL) { self.root = root }
 
-  private func file(_ notebookID: UUID) -> URL {
-    root.appendingPathComponent(notebookID.uuidString + ".json")
+  private func file(_ key: UUID) -> URL {
+    root.appendingPathComponent(key.uuidString + ".json")
   }
 
-  public func record(_ notebookID: UUID) -> StudyRecord? {
-    guard let data = try? Data(contentsOf: file(notebookID)) else { return nil }
-    return try? JSONDecoder().decode(StudyRecord.self, from: data)
+  // The record of the document at `path` in the storage folder. A record of the same notebook id at another
+  // path is taken over only when that path is gone (the document was moved, renamed or copied away); a copy
+  // that is still there keeps its own record, so two documents never write into one.
+  public func resolve(
+    notebookID: UUID, path: String, exists: @Sendable (String) -> Bool
+  ) -> StudyRecord? {
+    let all = allRecords()
+    if let same = all.first(where: { $0.path == path }) { return same }
+    return all.first { $0.notebookID == notebookID && !exists($0.path) }
   }
 
   public func save(_ record: StudyRecord) throws {
     try manager.createDirectory(at: root, withIntermediateDirectories: true)
-    var top = root
-    var values = URLResourceValues()
-    values.isExcludedFromBackup = true
-    try? top.setResourceValues(values)
     var options: Data.WritingOptions = [.atomic]
     #if os(iOS)
       options.insert(.completeFileProtection)
     #endif
-    try JSONEncoder().encode(record).write(to: file(record.notebookID), options: options)
+    try JSONEncoder().encode(record).write(to: file(record.key), options: options)
   }
 
   // Every record kept on this device. The library reads them to count the due cards of all documents
@@ -38,8 +41,10 @@ public actor StudyStore {
   public func allRecords() -> [StudyRecord] {
     guard let names = try? manager.contentsOfDirectory(atPath: root.path) else { return [] }
     return names.compactMap { name -> StudyRecord? in
-      guard name.hasSuffix(".json"), let id = UUID(uuidString: String(name.dropLast(5))) else { return nil }
-      return record(id)
+      guard name.hasSuffix(".json"), let key = UUID(uuidString: String(name.dropLast(5))),
+        let data = try? Data(contentsOf: file(key))
+      else { return nil }
+      return try? JSONDecoder().decode(StudyRecord.self, from: data)
     }
   }
 
@@ -54,7 +59,7 @@ public actor StudyStore {
     return counts
   }
 
-  public func remove(_ notebookID: UUID) {
-    try? manager.removeItem(at: file(notebookID))
+  public func remove(_ key: UUID) {
+    try? manager.removeItem(at: file(key))
   }
 }

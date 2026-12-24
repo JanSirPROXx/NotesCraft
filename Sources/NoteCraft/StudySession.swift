@@ -52,7 +52,7 @@ import Observation
     let notebook = source.notebook
     let cards = StudyDeck.cards(in: notebook)
     var record =
-      await store.record(notebook.id)
+      await store.resolve(notebookID: notebook.id, path: source.path, exists: source.exists)
       ?? StudyRecord(notebookID: notebook.id, path: source.path, title: notebook.title)
     if record.update(path: source.path, title: notebook.title, cards: cards) {
       try? await store.save(record)
@@ -172,6 +172,14 @@ struct StudySource: Sendable {
   let notebook: Notebook
   let assets: [String: Data]
   let path: String
+  // Whether a document is still at a path of the storage folder (see `StudyStore.resolve`).
+  let exists: @Sendable (String) -> Bool
+
+  // Checks paths in the storage folder `root`; without a folder nothing is taken over.
+  static func inFolder(_ root: URL?) -> @Sendable (String) -> Bool {
+    guard let root else { return { _ in true } }
+    return { path in FileManager.default.fileExists(atPath: root.appendingPathComponent(path).path) }
+  }
 }
 
 // The study records of this device, and the number of due cards per document for the library's badges. The

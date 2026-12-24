@@ -5,6 +5,19 @@ import Testing
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 private let day: TimeInterval = 86_400
+private let utc: Calendar = {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = TimeZone(identifier: "UTC")!
+  return calendar
+}()
+
+extension Calendar {
+  fileprivate func with(timeZone: String) -> Calendar {
+    var calendar = self
+    calendar.timeZone = TimeZone(identifier: timeZone)!
+    return calendar
+  }
+}
 
 private func strip(at x: Double) -> Stroke {
   Stroke.tape(
@@ -27,13 +40,14 @@ private func notebook(strips: [[Int]]) -> Notebook {
 
 @Suite("Spaced repetition (SM-2)")
 struct SpacedRepetitionTests {
-  @Test("The first good answer is due in a day, the second in six")
+  @Test("The first good answer is due in a day, from the morning of it, the second in six")
   func firstIntervals() {
-    let first = CardState(due: now).answered(.good, at: now)
+    let first = CardState(due: now).answered(.good, at: now, calendar: utc)
     #expect(first.repetitions == 1)
     #expect(first.interval == 1)
-    #expect(first.due == now.addingTimeInterval(day))
-    let second = first.answered(.good, at: now)
+    // 2027-01-15 08:00 UTC is answered; the next day starts at 04:00 UTC.
+    #expect(first.due == utc.date(from: DateComponents(year: 2027, month: 1, day: 16, hour: 4))!)
+    let second = first.answered(.good, at: now, calendar: utc)
     #expect(second.interval == 6)
     #expect(second.repetitions == 2)
   }
@@ -54,15 +68,16 @@ struct SpacedRepetitionTests {
     #expect(abs(start.answered(.easy, at: now).easiness - 2.6) < 1e-9)
     #expect(abs(start.answered(.good, at: now).easiness - 2.5) < 1e-9)
     #expect(abs(start.answered(.hard, at: now).easiness - 2.36) < 1e-9)
-    #expect(abs(start.answered(.again, at: now).easiness - 2.18) < 1e-9)
+    // A wrong answer leaves the easiness alone, as SM-2 has it.
+    #expect(abs(start.answered(.again, at: now).easiness - 2.5) < 1e-9)
   }
 
   @Test("Easiness never falls below 1.3")
   func floor() {
     var state = CardState(due: now)
-    for _ in 0..<50 { state = state.answered(.again, at: now) }
-    #expect(state.easiness == CardState.minimumEasiness)
     for _ in 0..<50 { state = state.answered(.hard, at: now) }
+    #expect(state.easiness == CardState.minimumEasiness)
+    for _ in 0..<50 { state = state.answered(.again, at: now) }
     #expect(state.easiness == CardState.minimumEasiness)
   }
 
@@ -78,10 +93,49 @@ struct SpacedRepetitionTests {
     #expect(CardState.wait(for: .again, from: state, at: now) == CardState.relearning)
   }
 
-  @Test("The wait shown on a button is the time until the card is due")
+  @Test("The buttons of a first answer are 1, 1 and 4 days, spread by us")
+  func firstSpread() {
+    let good = CardState(due: now).answered(.good, at: now, calendar: utc)
+    let easy = CardState(due: now).answered(.easy, at: now, calendar: utc)
+    let hard = CardState(due: now).answered(.hard, at: now, calendar: utc)
+    #expect(hard.interval == 1)
+    #expect(good.interval == 1)
+    #expect(easy.interval == 4)
+  }
+
+  @Test("From the second answer on, Hard, Good and Easy are three different days, in order")
+  func spreadStaysOrdered() {
+    let second = [StudyAnswer.hard, .good, .easy].map {
+      CardState.days(for: $0, repetitions: 1, previous: 6, easiness: 2.5)
+    }
+    #expect(second == [3, 6, 8])
+    // Small intervals with a low easiness must still stay ordered.
+    for previous in 1...40 {
+      for easiness in [1.3, 1.5, 2.5] {
+        let h = CardState.days(for: .hard, repetitions: 5, previous: previous, easiness: easiness)
+        let g = CardState.days(for: .good, repetitions: 5, previous: previous, easiness: easiness)
+        let e = CardState.days(for: .easy, repetitions: 5, previous: previous, easiness: easiness)
+        #expect(h < g && g < e, "previous \(previous), easiness \(easiness)")
+      }
+    }
+  }
+
+  @Test("A card answered in the evening is due in the morning of the day it is due")
+  func dueByDay() {
+    let berlin = Calendar(identifier: .gregorian).with(timeZone: "Europe/Berlin")
+    // 20:00 local on 2026-12-24.
+    let evening = berlin.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 20))!
+    let state = CardState(due: evening).answered(.good, at: evening, calendar: berlin)
+    let morning = berlin.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 4))!
+    #expect(state.due == morning)
+    // Relearning stays a time of the clock.
+    let again = CardState(due: evening).answered(.again, at: evening, calendar: berlin)
+    #expect(again.due == evening.addingTimeInterval(CardState.relearning))
+  }
+
+  @Test("The buttons show the time until the card is due")
   func wait() {
-    #expect(CardState.wait(for: .good, from: nil, at: now) == day)
-    #expect(CardState.wait(for: .easy, from: nil, at: now) == day)
+    #expect(CardState.wait(for: .again, from: nil, at: now) == CardState.relearning)
   }
 
   @Test("Each answer is recorded on the card of its strip only")

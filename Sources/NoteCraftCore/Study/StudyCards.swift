@@ -23,7 +23,9 @@ public struct StudyCard: Identifiable, Equatable, Sendable {
 // that was answered. A card without a state has never been answered and is due. Nothing here is written into
 // the notebook, so an older build, autosave and iCloud never see it.
 public struct StudyRecord: Codable, Equatable, Sendable {
-  // The notebook this belongs to. A duplicate gets a new id and starts with no cards of its own.
+  // Names the file of the record. Two documents can have the same notebook id (a copy made in the Files app
+  // keeps it), so a record is found by its path first and the id only for a document that was moved.
+  public var key: UUID
   public var notebookID: UUID
   // Where the notebook is in the storage folder, for opening it from the study queue.
   public var path: String
@@ -33,7 +35,11 @@ public struct StudyRecord: Codable, Equatable, Sendable {
   // State of answered cards. Kept for strips that are gone too, so an undone deletion keeps its schedule.
   public var states: [UUID: CardState]
 
-  public init(notebookID: UUID, path: String, title: String, strips: [UUID] = [], states: [UUID: CardState] = [:]) {
+  public init(
+    notebookID: UUID, path: String, title: String, strips: [UUID] = [], states: [UUID: CardState] = [:],
+    key: UUID = UUID()
+  ) {
+    self.key = key
     self.notebookID = notebookID
     self.path = path
     self.title = title
@@ -64,8 +70,11 @@ public struct StudyRecord: Codable, Equatable, Sendable {
   public func dueCount(at now: Date) -> Int { due(at: now).count }
 
   // Records the answer to a card at `now`. The card must be one of the strips of this record.
-  public mutating func answer(_ answer: StudyAnswer, card strokeID: UUID, at now: Date) {
-    states[strokeID] = (states[strokeID] ?? CardState(due: now)).answered(answer, at: now)
+  public mutating func answer(
+    _ answer: StudyAnswer, card strokeID: UUID, at now: Date, calendar: Calendar = .current
+  ) {
+    states[strokeID] = (states[strokeID] ?? CardState(due: now)).answered(
+      answer, at: now, calendar: calendar)
   }
 }
 

@@ -41,36 +41,70 @@ public struct CardState: Codable, Equatable, Sendable {
   }
 
   public static let minimumEasiness = 1.3
-  // The relearning step after a wrong answer, in seconds.
+  // The relearning step after a wrong answer, in seconds. It is a time of the clock, not a day.
   public static let relearning: TimeInterval = 10 * 60
   static let day: TimeInterval = 24 * 60 * 60
+  // A day of study begins at this hour, not at midnight: a card learned in the evening is due in the
+  // morning of the day it is due, not at the evening of it.
+  static let dayStartHour: TimeInterval = 4 * 60 * 60
 
-  // The state after `answer`, given at `now`. The card is due again at the returned date.
-  public func answered(_ answer: StudyAnswer, at now: Date) -> CardState {
-    let q = Double(answer.quality)
-    let factor = easiness + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
+  // The state after `answer`, given at `now`. A wrong answer leaves the easiness alone (SM-2 starts the
+  // repetitions again without changing the E-Factor); a right one changes it by the published formula.
+  public func answered(_ answer: StudyAnswer, at now: Date, calendar: Calendar = .current) -> CardState {
     var next = self
-    next.easiness = max(Self.minimumEasiness, factor)
     if answer == .again {
       next.repetitions = 0
       next.interval = 1
       next.due = now.addingTimeInterval(Self.relearning)
       return next
     }
+    let q = Double(answer.quality)
+    next.easiness = max(Self.minimumEasiness, easiness + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
+    let days = Self.days(
+      for: answer, repetitions: repetitions, previous: interval, easiness: next.easiness)
     next.repetitions = repetitions + 1
-    switch next.repetitions {
-    case 1: next.interval = 1
-    case 2: next.interval = 6
-    default: next.interval = max(1, Int((Double(interval) * next.easiness).rounded()))
-    }
-    next.due = now.addingTimeInterval(Double(next.interval) * Self.day)
+    next.interval = days
+    next.due = Self.dueDate(afterDays: days, from: now, calendar: calendar)
     return next
   }
 
+  // Days until the card comes back after a right answer. SM-2 gives 1 day, then 6, then previous * EF for
+  // every answer, so Hard, Good and Easy would all be the same day for the first answers. The spread below
+  // is ours, not the paper's: the first answers are 1, 1 and 4 days, then 3, 6 and 8, and from the third
+  // answer on Hard = max(previous + 1, previous * 1.2), Good = previous * EF, Easy = previous * EF * 1.3,
+  // each at least one day longer than the one before it.
+  static func days(for answer: StudyAnswer, repetitions: Int, previous: Int, easiness: Double) -> Int {
+    if repetitions == 0 {
+      return answer == .easy ? 4 : 1
+    }
+    if repetitions == 1 {
+      switch answer {
+      case .hard: return 3
+      case .good: return 6
+      default: return 8
+      }
+    }
+    let hard = max(previous + 1, Int((Double(previous) * 1.2).rounded()))
+    if answer == .hard { return hard }
+    let good = max(Int((Double(previous) * easiness).rounded()), hard + 1)
+    if answer == .good { return good }
+    return max(Int((Double(previous) * easiness * 1.3).rounded()), good + 1)
+  }
+
+  // The start of the day, at 04:00 local time, that `days` later the card comes back: the card is due from
+  // then on, so it is found in the morning and not at the minute it was answered.
+  static func dueDate(afterDays days: Int, from now: Date, calendar: Calendar) -> Date {
+    let target = now.addingTimeInterval(Double(days) * day)
+    let shifted = target.addingTimeInterval(-dayStartHour)
+    return calendar.startOfDay(for: shifted).addingTimeInterval(dayStartHour)
+  }
+
   // How long until the card comes back after `answer`, for the buttons ("10 min", "6 days").
-  public static func wait(for answer: StudyAnswer, from state: CardState?, at now: Date) -> TimeInterval {
+  public static func wait(
+    for answer: StudyAnswer, from state: CardState?, at now: Date, calendar: Calendar = .current
+  ) -> TimeInterval {
     let base = state ?? CardState(due: now)
-    return base.answered(answer, at: now).due.timeIntervalSince(now)
+    return base.answered(answer, at: now, calendar: calendar).due.timeIntervalSince(now)
   }
 
   public func isDue(at now: Date) -> Bool { due <= now }

@@ -491,7 +491,8 @@ struct Workspace: View {
       StudySheet(
         source: StudySource(
           notebook: notebook, assets: document.package.assets,
-          path: vault?.active?.url.vaultPath ?? notebook.title))
+          path: vault?.active?.url.vaultPath ?? notebook.title,
+          exists: StudySource.inFolder(vault?.root)))
     }
     .sheet(item: $replaySource) { source in
       InkReplaySheet(page: source.page, assets: source.assets)
